@@ -17,11 +17,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
 
       - name: Instalar dependencias y compilar Next.js
         run: |
-          npm ci || npm install
+          npm install
           npm run build
 
       - name: Subir carpeta /out a cPanel por FTP
