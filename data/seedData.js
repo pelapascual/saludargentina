@@ -1,184 +1,159 @@
 export const DEFAULT_SALUD_DATA = {
-  "config": {
-    "whatsappNumber": "5492616521010",
-    "adminPassword": "salud2026",
-    "brandName": "Salud Argentina",
-    "regionLabel": "Luján de Cuyo, Chacras y Gran Mendoza",
-    "githubOwner": "pelapascual",
-    "githubRepo": "Saludargentina",
-    "githubBranch": "main"
+  config: {
+    whatsappNumber: "5492610000000",
+    adminPassword: "salud2026",
+    brandName: "Salud Argentina",
+    regionLabel: "Luján de Cuyo, Chacras y Gran Mendoza",
+    githubOwner: "pelapascual",
+    githubRepo: "Saludargentina",
+    githubBranch: "main"
   },
-  "entities": [
+  entities: [
     {
-      "id": 1,
-      "type": "profesional",
-      "name": "Dra. Valentina Morales",
-      "category": "Clínica Médica",
-      "province": "Mendoza",
-      "zone": "Chacras de Coria",
-      "address": "Italia 5820, Chacras de Coria",
-      "matricula": "MP 11420",
-      "insurances": [
-        "OSDE",
-        "Swiss Medical",
-        "Particular"
-      ],
-      "rating": "4.9",
-      "nextSlot": "Hoy 17:30",
-      "phone": "5492610000000",
-      "bio": "Especialista en medicina interna y atención primaria integral. Seguimiento de pacientes crónicos y chequeos preventivos."
+      id: 1,
+      type: "profesional",
+      name: "Dra. Valentina Morales",
+      category: "Clínica Médica",
+      province: "Mendoza",
+      zone: "Chacras de Coria",
+      address: "Italia 5820, Chacras de Coria",
+      matricula: "MP 11420",
+      insurances: ["OSDE", "Swiss Medical", "Particular"],
+      rating: "4.9",
+      nextSlot: "Hoy 17:30",
+      phone: "5492610000000",
+      bio: "Especialista en medicina interna y atención primaria integral. Seguimiento de pacientes crónicos y chequeos preventivos."
     },
     {
-      "id": 2,
-      "type": "profesional",
-      "name": "Dr. Martín Echegaray",
-      "category": "Cardiología",
-      "province": "Mendoza",
-      "zone": "Mendoza Capital",
-      "address": "Av. España 1240, Ciudad",
-      "matricula": "MP 9834",
-      "insurances": [
-        "OSDE",
-        "OSEP",
-        "Galeno"
-      ],
-      "rating": "4.8",
-      "nextSlot": "Mañana 09:30",
-      "phone": "5492610000000",
-      "bio": "Cardiología clínica, electrocardiogramas, ergometrías y control de riesgo cardiovascular."
+      id: 2,
+      type: "profesional",
+      name: "Dr. Martín Echegaray",
+      category: "Cardiología",
+      province: "Mendoza",
+      zone: "Mendoza Capital",
+      address: "Av. España 1240, Ciudad",
+      matricula: "MP 9834",
+      insurances: ["OSDE", "OSEP", "Galeno"],
+      rating: "4.8",
+      nextSlot: "Mañana 09:30",
+      phone: "5492610000000",
+      bio: "Cardiología clínica, electrocardiogramas, ergometrías y control de riesgo cardiovascular."
     },
     {
-      "id": 3,
-      "type": "profesional",
-      "name": "Dra. Lucía Benítez",
-      "category": "Pediatría",
-      "province": "Mendoza",
-      "zone": "Luján de Cuyo",
-      "address": "Sáenz Peña 410, Luján",
-      "matricula": "MP 12105",
-      "insurances": [
-        "OSDE",
-        "OSEP",
-        "Swiss Medical"
-      ],
-      "rating": "5.0",
-      "nextSlot": "Mañana 10:15",
-      "phone": "5492610000000",
-      "bio": "Control del niño sano, seguimiento de crecimiento, vacunación y atención pediátrica ambulatoria."
+      id: 3,
+      type: "profesional",
+      name: "Dra. Lucía Benítez",
+      category: "Pediatría",
+      province: "Mendoza",
+      zone: "Luján de Cuyo",
+      address: "Sáenz Peña 410, Luján",
+      matricula: "MP 12105",
+      insurances: ["OSDE", "OSEP", "Swiss Medical"],
+      rating: "5.0",
+      nextSlot: "Mañana 10:15",
+      phone: "5492610000000",
+      bio: "Control del niño sano, seguimiento de crecimiento, vacunación y atención pediátrica ambulatoria."
     },
     {
-      "id": 4,
-      "type": "centro",
-      "name": "Centro Médico Chacras Salud",
-      "category": "Policonsultorio & Laboratorio",
-      "province": "Mendoza",
-      "zone": "Chacras de Coria",
-      "address": "Viamonte 5120, Chacras de Coria",
-      "matricula": "Hab. Min. Salud Mza",
-      "insurances": [
-        "OSDE",
-        "OSEP",
-        "Swiss Medical",
-        "Galeno"
-      ],
-      "rating": "4.9",
-      "nextSlot": "Turnos en el día",
-      "phone": "5492610000000",
-      "bio": "Centro médico ambulatorio con análisis clínicos, ecografías, traumatología y kinesiología."
+      id: 4,
+      type: "centro",
+      name: "Centro Médico Chacras Salud",
+      category: "Policonsultorio & Laboratorio",
+      province: "Mendoza",
+      zone: "Chacras de Coria",
+      address: "Viamonte 5120, Chacras de Coria",
+      matricula: "Hab. Min. Salud Mza",
+      insurances: ["OSDE", "OSEP", "Swiss Medical", "Galeno"],
+      rating: "4.9",
+      nextSlot: "Turnos en el día",
+      phone: "5492610000000",
+      bio: "Centro médico ambulatorio con análisis clínicos, ecografías, traumatología y kinesiología."
     },
     {
-      "id": 5,
-      "type": "profesional",
-      "name": "Dra. Carolina Videla",
-      "category": "Dermatología",
-      "province": "Mendoza",
-      "zone": "Godoy Cruz",
-      "address": "San Martín Sur 980, Godoy Cruz",
-      "matricula": "MP 11890",
-      "insurances": [
-        "Swiss Medical",
-        "OSDE",
-        "Particular"
-      ],
-      "rating": "4.8",
-      "nextSlot": "Viernes 11:30",
-      "phone": "5492610000000",
-      "bio": "Dermatología clínica y estética, control de lunares con dermatoscopía digital."
+      id: 5,
+      type: "profesional",
+      name: "Dra. Carolina Videla",
+      category: "Dermatología",
+      province: "Mendoza",
+      zone: "Godoy Cruz",
+      address: "San Martín Sur 980, Godoy Cruz",
+      matricula: "MP 11890",
+      insurances: ["Swiss Medical", "OSDE", "Particular"],
+      rating: "4.8",
+      nextSlot: "Viernes 11:30",
+      phone: "5492610000000",
+      bio: "Dermatología clínica y estética, control de lunares con dermatoscopía digital."
     },
     {
-      "id": 6,
-      "type": "servicio",
-      "name": "Kinesiología & Rehab Deportiva",
-      "category": "Kinesiología",
-      "province": "Mendoza",
-      "zone": "Maipú",
-      "address": "Ozamis 345, Maipú",
-      "matricula": "MK 2140",
-      "insurances": [
-        "OSEP",
-        "OSDE",
-        "Particular"
-      ],
-      "rating": "4.9",
-      "nextSlot": "Mañana 15:00",
-      "phone": "5492610000000",
-      "bio": "Rehabilitación traumatológica, fisioterapia y recuperación deportiva personalizada."
+      id: 6,
+      type: "servicio",
+      name: "Kinesiología & Rehab Deportiva",
+      category: "Kinesiología",
+      province: "Mendoza",
+      zone: "Maipú",
+      address: "Ozamis 345, Maipú",
+      matricula: "MK 2140",
+      insurances: ["OSEP", "OSDE", "Particular"],
+      rating: "4.9",
+      nextSlot: "Mañana 15:00",
+      phone: "5492610000000",
+      bio: "Rehabilitación traumatológica, fisioterapia y recuperación deportiva personalizada."
     }
   ],
-  "pharmacies": [
+  pharmacies: [
     {
-      "id": 1,
-      "name": "Farmacia Chacras Centro",
-      "area": "Luján / Chacras",
-      "address": "Aguinaga 1320, Chacras de Coria",
-      "hours": "Abierta 24 hs (De Turno)",
-      "phone": "261 496-1120"
+      id: 1,
+      name: "Farmacia Chacras Centro",
+      area: "Luján / Chacras",
+      address: "Aguinaga 1320, Chacras de Coria",
+      hours: "Abierta 24 hs (De Turno)",
+      phone: "261 496-1120"
     },
     {
-      "id": 2,
-      "name": "Farmacia del Puente Luján",
-      "area": "Luján / Chacras",
-      "address": "San Martín 590, Luján de Cuyo",
-      "hours": "Abierta 24 hs (De Turno)",
-      "phone": "261 498-2240"
+      id: 2,
+      name: "Farmacia del Puente Luján",
+      area: "Luján / Chacras",
+      address: "San Martín 590, Luján de Cuyo",
+      hours: "Abierta 24 hs (De Turno)",
+      phone: "261 498-2240"
     },
     {
-      "id": 3,
-      "name": "Farmacia Arístides",
-      "area": "Capital / Godoy Cruz",
-      "address": "Arístides Villanueva 455, Ciudad",
-      "hours": "Abierta 24 hs (De Turno)",
-      "phone": "261 429-8810"
+      id: 3,
+      name: "Farmacia Arístides",
+      area: "Capital / Godoy Cruz",
+      address: "Arístides Villanueva 455, Ciudad",
+      hours: "Abierta 24 hs (De Turno)",
+      phone: "261 429-8810"
     }
   ],
-  "products": [
+  products: [
     {
-      "id": 101,
-      "name": "Tensiómetro Digital de Brazo",
-      "category": "Diagnóstico",
-      "price": 48500,
-      "tag": "Envío hoy"
+      id: 101,
+      name: "Tensiómetro Digital de Brazo",
+      category: "Diagnóstico",
+      price: 48500,
+      tag: "Envío hoy"
     },
     {
-      "id": 102,
-      "name": "Oxímetro de Pulso LED",
-      "category": "Monitoreo",
-      "price": 24900,
-      "tag": "Más vendido"
+      id: 102,
+      name: "Oxímetro de Pulso LED",
+      category: "Monitoreo",
+      price: 24900,
+      tag: "Más vendido"
     },
     {
-      "id": 103,
-      "name": "Nebulizador Ultrasónico Silencioso",
-      "category": "Respiratorio",
-      "price": 62000,
-      "tag": "Garantía 2 años"
+      id: 103,
+      name: "Nebulizador Ultrasónico Silencioso",
+      category: "Respiratorio",
+      price: 62000,
+      tag: "Garantía 2 años"
     },
     {
-      "id": 104,
-      "name": "Termómetro Infrarrojo Sin Contacto",
-      "category": "Pediatría",
-      "price": 31500,
-      "tag": "Stock local"
+      id: 104,
+      name: "Termómetro Infrarrojo Sin Contacto",
+      category: "Pediatría",
+      price: 31500,
+      tag: "Stock local"
     }
   ]
 };
