@@ -1,7 +1,6 @@
 export const DEFAULT_SALUD_DATA = {
   "config": {
     "whatsappNumber": "5492616521010",
-    "adminPassword": "salud2026",
     "brandName": "Salud Argentina",
     "regionLabel": "Luján de Cuyo, Chacras y Gran Mendoza",
     "githubOwner": "pelapascual",
