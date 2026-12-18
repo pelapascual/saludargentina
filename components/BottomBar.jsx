@@ -49,14 +49,13 @@ export default function BottomBar() {
         {toast && <span role="status" className="self-center ml-1 px-3 py-1.5 rounded-full bg-noche text-white text-xs font-bold">{toast}</span>}
       </div>
       <div className="h-16 sm:hidden" aria-hidden />
-      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-noche text-slate-300 border-t border-noche-3 grid grid-cols-6 pb-[env(safe-area-inset-bottom)]" aria-label="Menú">
+      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-noche text-slate-300 border-t border-noche-3 grid grid-cols-5 pb-[env(safe-area-inset-bottom)]" aria-label="Menú">
         {items.map(([h, l, I]) => {
           const cls = `h-16 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${h !== "drsal" && active(h) ? "text-menta" : ""}`;
           return h === "ajustes"
             ? <button key={h} onClick={() => setAjustes(!ajustes)} aria-expanded={ajustes} className={`${cls} ${ajustes ? "text-menta" : ""}`}><I className="w-5 h-5" />{l}</button>
             : <Link key={h} href={h} className={cls}><I className="w-5 h-5" />{l}</Link>;
         })}
-        <button onClick={() => setAjustes(!ajustes)} className={`h-16 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${ajustes ? "text-menta" : ""}`} aria-expanded={ajustes}><SlidersHorizontal className="w-5 h-5" />Ajustes</button>
       </nav>
     </>
   );
