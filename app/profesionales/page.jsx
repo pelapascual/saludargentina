@@ -13,7 +13,7 @@ import PedirTurno, { DISPONIBLE } from "../../components/PedirTurno";
 import { loadAppData } from "../../lib/store";
 import { DEFAULT_SALUD_DATA } from "../../data/seedData";
 
-const OBRAS = ["OSEP", "OSDE", "PAMI", "Swiss Medical", "Galeno", "Particular"];
+import { OBRAS_SOCIALES as OBRAS } from "../../lib/obrasSociales";
 
 function Check({ label, on, set }) {
   return (
