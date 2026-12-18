@@ -91,8 +91,8 @@ export default function InteractiveMapSection({
       subtitle: `${e.category}${e.matricula ? " • " + e.matricula : ""}`,
       zone: e.zone,
       address: e.address,
-      lat: Number(e.lat) || -32.9815 + idx * 0.004,
-      lng: Number(e.lng) || -68.8765 + idx * 0.004,
+      lat: Number(e.lat) || null,
+      lng: Number(e.lng) || null,
       nextSlot: e.nextSlot,
       insurances: e.insurances || [],
       rating: e.rating || "4.9",
@@ -108,8 +108,8 @@ export default function InteractiveMapSection({
       subtitle: p.hours || "Farmacia de Turno 24 hs",
       zone: p.zone || p.area,
       address: p.address,
-      lat: Number(p.lat) || -32.9802 - idx * 0.005,
-      lng: Number(p.lng) || -68.8758 - idx * 0.005,
+      lat: Number(p.lat) || null,
+      lng: Number(p.lng) || null,
       nextSlot: "Abierta 24 hs",
       insurances: [],
       rating: "4.9",
@@ -117,7 +117,8 @@ export default function InteractiveMapSection({
       raw: p
     }));
 
-    return [...entPoints, ...pharmPoints];
+    // Sin coordenadas no se pueden ubicar: esperan a que se geolocalicen
+    return [...entPoints, ...pharmPoints].filter((p) => p.lat && p.lng);
   }, [entities, pharmacies]);
 
   const filteredPoints = useMemo(() => {

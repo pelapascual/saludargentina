@@ -29,7 +29,10 @@ function find(data, id) {
   return (data.entities || []).find((x) => x.id === n);
 }
 
-export default function FichaView({ id }) {
+export default function FichaView({ id: idBuild }) {
+  // El id real sale de la URL (sirve también para fichas nuevas que no existían al publicar)
+  const [id, setId] = useState(idBuild);
+  useEffect(() => { const m = window.location.pathname.match(/\/ficha\/([ef]\d+)/); if (m) setId(m[1]); }, []);
   const [data] = useAppData();
   const [rate, setRate] = useState(0);
   const [copied, setCopied] = useState(false);
