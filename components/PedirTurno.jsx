@@ -4,24 +4,24 @@ import { useState } from "react";
 import { CalendarCheck, X } from "lucide-react";
 
 // Agenda de ejemplo; con base de datos sale de "Mi agenda" del profesional
-const DISPONIBLE = [
+export const DISPONIBLE = [
   { dia: "Lun 21/12", horas: ["08:00", "08:20", "09:40", "11:00"] },
   { dia: "Mié 23/12", horas: ["08:40", "10:00", "12:20"] },
   { dia: "Jue 24/12", horas: ["15:00", "16:30", "18:00"] }
 ];
 
-export default function PedirTurno({ nombre, obrasSociales = [] }) {
+export default function PedirTurno({ nombre, obrasSociales = [], label, className, presetDia = 0, presetHora = null }) {
   const [open, setOpen] = useState(false);
-  const [dia, setDia] = useState(0);
-  const [hora, setHora] = useState(null);
+  const [dia, setDia] = useState(presetDia);
+  const [hora, setHora] = useState(presetHora);
   const [enviado, setEnviado] = useState(false);
 
-  const cerrar = () => { setOpen(false); setEnviado(false); setHora(null); };
+  const cerrar = () => { setOpen(false); setEnviado(false); };
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2">
-        <CalendarCheck className="w-4 h-4" /> Pedir turno
+      <button onClick={() => { setDia(presetDia); setHora(presetHora); setOpen(true); }} className={className || "h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2"}>
+        {label || <><CalendarCheck className="w-4 h-4" /> Pedir turno</>}
       </button>
       {open && (
         <div className="fixed inset-0 z-[1000] bg-noche/70 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={`Pedir turno con ${nombre}`}>
