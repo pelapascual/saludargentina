@@ -91,7 +91,7 @@ export default function Profesionales() {
               <div className="flex gap-4">
                 <div className="w-20 h-20 rounded-full bg-celeste-50 shrink-0 flex items-center justify-center text-2xl font-extrabold text-celeste-600">{p.name.replace(/^(Dra?\.|Lic\.)\s*/, "")[0]}</div>
                 <div className="flex flex-col gap-1.5 min-w-0">
-                  <Link href={`/ficha/e${p.id}`} className="text-lg font-extrabold text-noche dark:text-slate-100 hover:underline">{p.name}</Link>
+                  <Link href={`/ficha/e${p.id}`} className="text-lg font-extrabold text-noche dark:text-slate-100 hover:underline">{p.name}</Link>{p.demo && <span className="ml-2 align-middle text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">De prueba</span>}
                   <p className="text-sm text-celeste-600 font-semibold">{p.category}</p>
                   <p className="text-sm flex items-center gap-1"><Star className="w-4 h-4 fill-amber-400 text-amber-400" /> <b>{p.rating}</b> <span className="text-slate-500">· {p.zone}</span></p>
                   {p.matricula && <a href={linkMatricula(p.profesion, p.provincia)} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-menta-700 hover:underline">✓ {p.profesion || "Matrícula"} · {p.matricula} · {p.provincia || "Mendoza"} ↗</a>}

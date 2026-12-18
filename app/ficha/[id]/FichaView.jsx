@@ -55,7 +55,7 @@ export default function FichaView({ id: idBuild }) {
         <section className="flex flex-col gap-5">
           <div className="bg-noche text-white rounded-3xl p-6 sm:p-8 flex flex-col gap-3">
             <span className="self-start text-xs font-extrabold px-2.5 py-1 rounded-lg" style={{ background: st.color }}>{st.label}</span>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{item.name}</h1>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{item.name}{item.demo && <span className="ml-2 align-middle text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">De prueba</span>}</h1>
             <p className="text-slate-300">{item.category}{item.zone ? ` · ${item.zone}` : ""}</p>
             {item.matricula && (item.profesion ? (
               <a href={linkMatricula(item.profesion, item.provincia)} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-menta underline-offset-2 hover:underline">
