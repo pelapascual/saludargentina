@@ -236,6 +236,7 @@ export default function InteractiveMapSection({
     <section id="mapa" className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
+<<<<<<< HEAD
           <button onClick={() => setMapFilter("todos")} className={chip(mapFilter === "todos")}>Todo ({allPoints.length})</button>
           {CAPAS.filter(([k]) => counts[k]).map(([k, label, color]) => (
             <button key={k} onClick={() => setMapFilter(k)} className={chip(mapFilter === k)}>
@@ -264,6 +265,67 @@ export default function InteractiveMapSection({
             </div>
           )}
         </div>
+=======
+          <button
+            onClick={() => setMapFilter("todos")}
+            className={`px-3.5 py-2 rounded-xl text-sm font-bold transition ${
+              mapFilter === "todos"
+                ? "bg-noche text-white"
+                : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200"
+            }`}
+          >
+            Todo en el mapa ({allPoints.length})
+          </button>
+          <button
+            onClick={() => setMapFilter("consultorios")}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition ${
+              mapFilter === "consultorios"
+                ? "bg-noche text-white"
+                : "bg-menta-50 dark:bg-slate-800 text-teal-900 dark:text-teal-200 border border-teal-200/70 dark:border-slate-700"
+            }`}
+          >
+            <Stethoscope className="w-4 h-4 text-noche" /> Consultorios ({counts.consultorios})
+          </button>
+          <button
+            onClick={() => setMapFilter("farmacias")}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition ${
+              mapFilter === "farmacias"
+                ? "bg-emerald-600 text-white"
+                : "bg-emerald-50/70 dark:bg-slate-800 text-emerald-900 dark:text-emerald-200 border border-emerald-200/70 dark:border-slate-700"
+            }`}
+          >
+            <Pill className="w-4 h-4 text-emerald-600" /> Farmacias de Turno ({counts.farmacias})
+          </button>
+          <button
+            onClick={() => setMapFilter("centros")}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition ${
+              mapFilter === "centros"
+                ? "bg-sky-600 text-white"
+                : "bg-sky-50/70 dark:bg-slate-800 text-sky-900 dark:text-sky-200 border border-sky-200/70 dark:border-slate-700"
+            }`}
+          >
+            <Building2 className="w-4 h-4 text-sky-600" /> Centros Médicos ({counts.centros})
+          </button>
+          <button
+            onClick={() => setMapFilter("comercios")}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition ${
+              mapFilter === "comercios"
+                ? "bg-amber-600 text-white"
+                : "bg-amber-50/70 dark:bg-slate-800 text-amber-900 dark:text-amber-200 border border-amber-200/70 dark:border-slate-700"
+            }`}
+          >
+            <Store className="w-4 h-4 text-amber-600" /> Comercios & Ortopedias ({counts.comercios})
+          </button>
+        </div>
+
+        <button
+          onClick={onRequestGeolocation}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 dark:bg-noche hover:bg-menta-700 text-white text-sm font-bold transition"
+        >
+          <Navigation className={`w-4 h-4 ${locating ? "animate-spin" : ""}`} />
+          {locating ? "Ubicando..." : userCoords ? "Ubicación activa • Actualizar" : "Geolocalizarme / Cerca mío"}
+        </button>
+>>>>>>> origin/main
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
