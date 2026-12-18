@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Search, MapPin, ShieldCheck, Star, Video } from "lucide-react";
+import { Search, MapPin, ShieldCheck, Star, Video, Phone } from "lucide-react";
+import { MEDIOS } from "../../components/MediosPago";
+import { linkMatricula } from "../../lib/matricula";
 import SiteHeader from "../../components/SiteHeader";
 import PedirTurno, { DISPONIBLE } from "../../components/PedirTurno";
 import { loadAppData } from "../../lib/store";
@@ -27,6 +29,7 @@ export default function Profesionales() {
   const [tele, setTele] = useState(false);
   const [presencial, setPresencial] = useState(false);
   const [hoy, setHoy] = useState(false);
+  const [pagos, setPagos] = useState([]);
   useEffect(() => setData(loadAppData()), []);
 
   const pros = (data.entities || []).filter((e) => e.type === "profesional");
@@ -41,8 +44,9 @@ export default function Profesionales() {
     if (esp.length && !esp.includes(p.category)) return false;
     if (tele && !p.telemedicina) return false;
     if (hoy && !/hoy/i.test(p.nextSlot || "")) return false;
+    if (pagos.length && !pagos.every((m) => (p.mediosPago || []).includes(m))) return false;
     return true;
-  }), [pros, q, zona, obra, esp, tele, hoy]);
+  }), [pros, q, zona, obra, esp, tele, hoy, pagos]);
 
   const cerca = () => navigator.geolocation?.getCurrentPosition(() => setZona(""), () => {});
   const field = "h-12 bg-white rounded-xl flex items-center gap-2 px-3 text-noche";
@@ -74,6 +78,8 @@ export default function Profesionales() {
           <div><h2 className="font-extrabold text-sm mb-1">Canal</h2>
             <Check label="Presencial" on={presencial} set={setPresencial} />
             <Check label="Telemedicina" on={tele} set={setTele} /></div>
+          <div><h2 className="font-extrabold text-sm mb-1">Medios de pago</h2>
+            {MEDIOS.map((m) => <Check key={m} label={m} on={pagos.includes(m)} set={(v) => setPagos((xs) => v ? [...xs, m] : xs.filter((x) => x !== m))} />)}</div>
         </aside>
 
         <main className="flex-[999_1_560px] min-w-0 flex flex-col gap-4">
@@ -86,7 +92,8 @@ export default function Profesionales() {
                   <Link href={`/ficha/e${p.id}`} className="text-lg font-extrabold text-noche dark:text-slate-100 hover:underline">{p.name}</Link>
                   <p className="text-sm text-celeste-600 font-semibold">{p.category}</p>
                   <p className="text-sm flex items-center gap-1"><Star className="w-4 h-4 fill-amber-400 text-amber-400" /> <b>{p.rating}</b> <span className="text-slate-500">· {p.zone}</span></p>
-                  <p className="text-xs text-slate-500">{(p.insurances || []).join(" · ")}</p>
+                  {p.matricula && <a href={linkMatricula(p.profesion, p.provincia)} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-menta-700 hover:underline">✓ {p.profesion || "Matrícula"} · {p.matricula} · {p.provincia || "Mendoza"} ↗</a>}
+                  <p className="text-xs text-slate-500">{(p.insurances || []).join(" · ")}{(p.mediosPago || []).length ? ` · ${p.mediosPago.join(", ")}` : ""}</p>
                   {(p.expertoEn || []).length > 0 && (
                     <div className="flex flex-wrap gap-1.5 items-center"><span className="text-xs font-bold">Experto en:</span>
                       {p.expertoEn.map((t) => <span key={t} className="text-xs font-semibold px-2 py-0.5 rounded-full bg-menta-50 text-menta-700">{t}</span>)}</div>
@@ -95,7 +102,12 @@ export default function Profesionales() {
                 </div>
               </div>
               <div className="flex flex-col gap-2">
-                <div className="text-xs font-bold text-slate-500">Turnos disponibles · confirmación del profesional</div>
+                <div className="flex justify-between items-baseline gap-2 flex-wrap">
+                  <span className="text-lg font-extrabold">{p.precio || ""}</span>
+                  <span className="text-xs font-bold text-slate-500">{p.modalidad}</span>
+                </div>
+                <div className="text-xs text-slate-500">{p.address}</div>
+                <div className="text-xs font-bold text-slate-500 mt-1">Turnos disponibles · confirmación del profesional</div>
                 <div className="grid grid-cols-3 gap-2">
                   {DISPONIBLE.map((d, di) => (
                     <div key={d.dia} className="flex flex-col gap-1.5">
@@ -106,6 +118,10 @@ export default function Profesionales() {
                       ))}
                     </div>
                   ))}
+                </div>
+                <div className="flex gap-2 mt-1">
+                  {p.showWhatsapp && p.phone && <a href={`tel:${p.phone}`} className="flex-1 h-10 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center justify-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
+                  <PedirTurno nombre={p.name} obrasSociales={p.insurances || []} label="Reservar" className="flex-1 h-10 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm" />
                 </div>
               </div>
             </article>
