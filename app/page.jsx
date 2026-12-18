@@ -98,7 +98,7 @@ export default function HomePage() {
         </section>
 
         <section className="flex flex-col gap-4">
-          <SectionTitle a="Buscá por" b="obra social" href="/mapa" link="Ver todas" />
+          <SectionTitle a="Buscá por" b="obra social" href="/profesionales" link="Ver todas" />
           <div className="flex gap-2 flex-wrap">
             {OBRAS.map((o) => (
               <button key={o} onClick={() => buscar(o)} className="h-10 px-4 rounded-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-bold hover:border-celeste-600">{o}</button>
@@ -161,7 +161,7 @@ export default function HomePage() {
         </section>
 
         <section className="flex flex-col gap-4">
-          <SectionTitle a="Buscá por" b="especialidad" href="/mapa" link="Ver todas" />
+          <SectionTitle a="Buscá por" b="especialidad" href="/buscar" link="Ver todas" />
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {SPECIALTIES.map((s) => (
               <button key={s} onClick={() => buscar(s)} className="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 font-bold hover:border-celeste-600">{s}</button>
