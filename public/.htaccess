@@ -1,0 +1,7 @@
+# Fichas creadas después del deploy (desde la base): se sirven con la misma página y el id sale de la URL
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ficha/([ef][0-9]+)/?$ /ficha/e1/index.html [L]
+</IfModule>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Bell, Download, Instagram, LogIn } from "lucide-react";
 import { INSTAGRAM_URL } from "../lib/social";
+import ProvinciaSelect from "./ProvinciaSelect";
 import { KEYS } from "../lib/store";
 
 export default function SiteHeader({ subtitle }) {
@@ -48,7 +49,7 @@ export default function SiteHeader({ subtitle }) {
         <Link href="/" className="text-lg sm:text-2xl font-extrabold tracking-tight text-white">
           salud<span className="text-menta">argentina</span>
         </Link>
-        {subtitle && <span className="hidden sm:inline text-sm text-celeste border border-[#2E5A7A] px-3 py-1 rounded-full">{subtitle}</span>}
+        <ProvinciaSelect />
         <div className="flex-1" />
         <button onClick={enableNotifications} className={`${iconBtn} relative`} aria-label="Activar notificaciones" title="Notificaciones">
           <Bell className="w-5 h-5" />

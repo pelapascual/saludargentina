@@ -69,7 +69,7 @@ export default function Buscar() {
           ))}
         </Grupo>
         <Grupo titulo="Lugares: clínicas, consultorios y centros" n={lugares.length} vacio="No encontramos lugares con eso.">
-          {lugares.map((e) => <Tarjeta key={e.id} href={`/ficha/e${e.id}`} titulo={e.name} sub={`${capaLabel(capaDe(e)) || ""} · ${e.category} · ${e.zone}`} />)}
+          {lugares.map((e) => <Tarjeta key={e.id} href={`/ficha/e${e.id}`} titulo={e.name} sub={[capaLabel(capaDe(e)), e.category, e.zone].filter(Boolean).join(" · ")} />)}
         </Grupo>
         {farmacias.length > 0 && words.some((w) => "farmacia turno".includes(w)) && (
           <Grupo titulo="Farmacias" n={farmacias.length}>

@@ -12,7 +12,7 @@ import { DEFAULT_SALUD_DATA } from "../../../../data/seedData";
 const TIPOS = {
   especialidades: { label: "Especialidades", cols: ["nombre", "rubro"], ejemplo: "nombre,rubro\nCardiología,Médicos\nOrtodoncia,Odontología" },
   profesionales: { label: "Profesionales", cols: ["nombre", "especialidad", "matricula", "telefono", "direccion", "zona", "obras_sociales"], ejemplo: "nombre,especialidad,matricula,telefono,direccion,zona,obras_sociales\nDra. Ana Ruiz,Pediatría,MP 1234,261 555 0000,San Martín 100,Godoy Cruz,OSEP;OSDE" },
-  lugares: { label: "Clínicas, hospitales, salitas", cols: ["nombre", "tipo", "especialidades", "telefono", "direccion", "zona", "guardia"], ejemplo: "nombre,tipo,especialidades,telefono,direccion,zona,guardia\nCAPS 12,salita,Clínica médica;Vacunación,261 555 0001,Belgrano 50,Maipú,no" },
+  lugares: { label: "Clínicas, hospitales, salitas", cols: ["nombre", "tipo", "especialidades", "telefono", "direccion", "zona", "localidad", "provincia", "guardia", "financiamiento", "web", "refes_id"], ejemplo: "nombre,tipo,especialidades,telefono,direccion,zona,localidad,provincia,guardia\nCAPS 12,salita,Clínica médica;Vacunación,261 555 0001,Belgrano 50,Maipú,Maipú,Mendoza,no" },
   negocios: { label: "Negocios (ortopedias, ópticas, etc.)", cols: ["nombre", "rubro", "telefono", "direccion", "zona", "web", "plan"], ejemplo: "nombre,rubro,telefono,direccion,zona,web,plan\nOrtopedia Andes,Ortopedia,261 555 0002,Mitre 900,Ciudad,,Básico" }
 };
 const norm = (t) => (t || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
@@ -21,6 +21,7 @@ const key = (k) => norm(k).replace(/s$/, "");
 export default function Importar() {
   const [tipo, setTipo] = useState("profesionales");
   const [filas, setFilas] = useState(null);
+  const [prov, setProv] = useState("");
   const [archivo, setArchivo] = useState("");
   const [hecho, setHecho] = useState("");
   const [data, setData] = useState(DEFAULT_SALUD_DATA);
@@ -28,7 +29,7 @@ export default function Importar() {
   const T = TIPOS[tipo];
 
   const existentes = new Set([
-    ...(data.entities || []).map((e) => norm(e.name)),
+    ...(data.entities || []).map((e) => norm(e.name) + norm(e.localidad || "")),
     ...(data.pharmacies || []).map((e) => norm(e.name)),
     ...(tipo === "especialidades" ? (data.entities || []).map((e) => norm(e.category)) : [])
   ]);
@@ -42,20 +43,22 @@ export default function Importar() {
     setFilas(rows.map((r) => {
       const o = {};
       Object.keys(r).forEach((k) => { const c = T.cols.find((c) => key(c) === key(k)); if (c) o[c] = String(r[k]).trim(); });
-      const n = norm(o.nombre);
+      const n = o.nombre ? norm(o.nombre) + norm(o.localidad || "") : "";
       const estado = !n ? "sin nombre" : existentes.has(n) ? "ya existe" : vistos.has(n) ? "repetida en el archivo" : "nueva";
       vistos.add(n);
       return { ...o, _estado: estado, _ok: estado === "nueva" };
     }));
+    setProv(rows.some((r) => r.provincia) ? "Mendoza" : "");
   };
 
   const confirmar = async () => {
-    const nuevas = filas.filter((f) => f._ok);
+    const nuevas = filas.filter((f) => f._ok && (!prov || f.provincia === prov));
     if (hasAdminToken()) {
       try {
         const filasApi = nuevas.map((f) => ({ nombre: f.nombre, rubro: f.rubro, subtipo: tipo === "lugares" ? f.tipo || undefined : undefined,
           category: f.especialidad || f.especialidades || f.rubro || "", matricula: f.matricula, phone: f.telefono, address: f.direccion, zone: f.zona,
-          insurances: (f.obras_sociales || "").split(/[;|]/).map((s) => s.trim()).filter(Boolean), web: f.web, plan: f.plan || "Básico" }));
+          insurances: (f.obras_sociales || "").split(/[;|]/).map((s) => s.trim()).filter(Boolean), web: f.web, plan: f.plan || "Básico",
+          provincia: f.provincia, localidad: f.localidad, financiamiento: f.financiamiento, refes_id: f.refes_id }));
         const r = await api("admin/importar", { method: "POST", admin: true, body: { tipo, filas: filasApi } });
         await syncDirectorio(); setData(loadAppData());
         setHecho(`Se guardaron ${r.cargados} en la base de datos.`); setFilas(null); return;
@@ -89,7 +92,9 @@ export default function Importar() {
   };
 
   const tone = { "nueva": "menta", "ya existe": "amber", "repetida en el archivo": "amber", "sin nombre": "red" };
-  const cuenta = (e) => (filas || []).filter((f) => f._estado === e).length;
+  const visibles = (filas || []).map((f, i) => [f, i]).filter(([f]) => !prov || f.provincia === prov);
+  const provincias = [...new Set((filas || []).map((f) => f.provincia).filter(Boolean))].sort();
+  const cuenta = (e) => visibles.filter(([f]) => f._estado === e).length;
 
   return (
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Importar">
@@ -118,6 +123,14 @@ export default function Importar() {
 
       {filas && (
         <Card title="3. Revisá antes de cargar">
+          {provincias.length > 0 && (
+            <label className="flex items-center gap-2 text-sm font-bold">Provincia
+              <select value={prov} onChange={(e) => setProv(e.target.value)} className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+                <option value="">Todas ({filas.length})</option>
+                {provincias.map((p) => <option key={p} value={p}>{p} ({filas.filter((f) => f.provincia === p).length})</option>)}
+              </select>
+            </label>
+          )}
           <div className="flex flex-wrap gap-2">
             <Tag>{cuenta("nueva")} nuevas</Tag>
             <Tag tone="amber">{cuenta("ya existe") + cuenta("repetida en el archivo")} duplicadas</Tag>
@@ -127,7 +140,7 @@ export default function Importar() {
             <table className="w-full text-sm">
               <thead className="text-left text-slate-500"><tr><th className="py-2">Cargar</th>{T.cols.map((c) => <th key={c} className="capitalize">{c.replace("_", " ")}</th>)}<th>Estado</th></tr></thead>
               <tbody>
-                {filas.map((f, i) => (
+                {visibles.slice(0, 300).map(([f, i]) => (
                   <tr key={i} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2"><input type="checkbox" checked={f._ok} disabled={f._estado === "sin nombre"} onChange={() => setFilas(filas.map((x, j) => j === i ? { ...x, _ok: !x._ok } : x))} /></td>
                     {T.cols.map((c) => <td key={c} className="pr-3">{f[c]}</td>)}
@@ -138,10 +151,10 @@ export default function Importar() {
             </table>
           </div>
           <div className="flex gap-2">
-            <button onClick={confirmar} className="h-11 px-5 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm">Cargar {filas.filter((f) => f._ok).length} seleccionadas</button>
+            <button onClick={confirmar} className="h-11 px-5 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm">Cargar {visibles.filter(([f]) => f._ok).length} seleccionadas</button>
             <button onClick={() => setFilas(null)} className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm">Cancelar</button>
           </div>
-          <p className="text-xs text-slate-500">Los duplicados vienen destildados; podés tildarlos si son otro lugar con el mismo nombre.</p>
+          <p className="text-xs text-slate-500">{visibles.length > 300 && `Se muestran las primeras 300 de ${visibles.length}; se cargan todas las tildadas. `}Los lugares sin coordenadas aparecen en el buscador y en su ficha; en el mapa, cuando se geolocalicen. Los duplicados vienen destildados; podés tildarlos si son otro lugar con el mismo nombre.</p>
         </Card>
       )}
     </PanelLayout>

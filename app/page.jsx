@@ -14,7 +14,7 @@ import { loadAppData } from "../lib/store";
 import { DEFAULT_SALUD_DATA } from "../data/seedData";
 
 const TABS = ["Profesionales", "Clínicas y guardias", "Farmacias de turno", "Vacunatorios", "Mercado"];
-const ZONES = ["Ciudad", "Godoy Cruz", "Guaymallén", "Las Heras", "Maipú", "Chacras", "Luján"];
+const ZONES_MZA = ["Ciudad", "Godoy Cruz", "Guaymallén", "Las Heras", "Maipú", "Chacras", "Luján"];
 const CHIPS = ["Todo", "Turno hoy", "Teleconsulta", "Acepta OSEP", "Acepta PAMI", "Abierto ahora"];
 import { OBRAS_SOCIALES as OBRAS } from "../lib/obrasSociales";
 const SPECIALTIES = ["Clínica médica", "Pediatría", "Odontología", "Psicología", "Ginecología", "Traumatología", "Kinesiología", "Nutrición", "Cardiología", "Dermatología", "Oftalmología", "Fonoaudiología"];
@@ -36,6 +36,9 @@ export default function HomePage() {
   const [todasOS, setTodasOS] = useState(false);
   const [coords, setCoords] = useState(null);
   const router = useRouter();
+  // Zonas: en Mendoza las de siempre; en otras provincias, las que más lugares tienen
+  const prov = data.provincia || "Mendoza";
+  const ZONES = prov === "Mendoza" ? ZONES_MZA : Object.entries((data.entities || []).reduce((a, e) => { if (e.zone) a[e.zone] = (a[e.zone] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([z]) => z);
 
   useEffect(() => { setHello(greeting()); }, []);
 
@@ -45,7 +48,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F6F9] dark:bg-slate-950">
-      <SiteHeader subtitle="Gran Mendoza" />
+      <SiteHeader />
 
       <section className="bg-noche text-white">
         <nav className="hidden sm:flex max-w-7xl mx-auto px-5 sm:px-8 pb-3 gap-5 flex-wrap text-sm font-semibold text-slate-400" aria-label="Zonas">
@@ -107,7 +110,7 @@ export default function HomePage() {
 
       <main className="max-w-7xl w-full mx-auto px-5 sm:px-8 py-12 flex flex-col gap-14 text-noche dark:text-slate-100">
         <section className="grid grid-cols-3 gap-3 sm:gap-5">
-          {[[`${(data.entities || []).length + (data.pharmacies || []).length}`, "lugares y profesionales"], [`${ZONES.length}`, "zonas de Gran Mendoza"], ["Directo", "contacto sin intermediarios"]].map(([n, t]) => (
+          {[[`${(data.entities || []).length + (data.pharmacies || []).length}`, "lugares y profesionales"], [`${ZONES.length}`, `zonas en ${prov === "Todas" ? "el país" : prov}`], ["Directo", "contacto sin intermediarios"]].map(([n, t]) => (
             <div key={t} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
               <div className="text-2xl sm:text-3xl font-extrabold">{n}</div><div className="text-sm text-slate-500 dark:text-slate-400">{t}</div>
             </div>
