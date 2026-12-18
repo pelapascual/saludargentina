@@ -1,0 +1,82 @@
+"use client";
+
+import Link from "next/link";
+import SiteHeader from "./SiteHeader";
+
+const ROLES = [
+  { href: "/panel/paciente", label: "Paciente" },
+  { href: "/panel/profesional", label: "Profesional" },
+  { href: "/panel/institucion", label: "Institución" },
+  { href: "/panel/comercio", label: "Comercio" },
+  { href: "/admin", label: "Superadmin" }
+];
+
+export default function PanelLayout({ role, who, nav, title, action, children }) {
+  return (
+    <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100">
+      <SiteHeader subtitle={`Modo ${role}`} />
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-4 flex gap-2 flex-wrap" aria-label="Cambiar de modo">
+        {ROLES.map((r) => (
+          <Link key={r.href} href={r.href}
+            className={`h-9 px-4 rounded-full text-sm font-semibold flex items-center ${r.label.toLowerCase() === role.toLowerCase() ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>
+            {r.label}
+          </Link>
+        ))}
+        <span className="text-xs text-slate-500 self-center">Vista de ejemplo: los datos todavía no se guardan.</span>
+      </div>
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-wrap gap-6">
+        <aside className="flex-[1_1_200px] max-w-[240px] bg-noche text-white rounded-3xl p-4 self-start">
+          <div className="text-xs text-celeste px-3 pb-3">{who}</div>
+          <nav className="flex flex-col gap-1">
+            {nav.map((n, i) => (
+              <span key={n} className={`px-3 py-2.5 rounded-xl text-sm ${i === 0 ? "bg-menta-700 font-bold" : "text-slate-300"}`}>{n}</span>
+            ))}
+          </nav>
+        </aside>
+        <main className="flex-[999_1_560px] min-w-0 flex flex-col gap-5">
+          <div className="flex justify-between items-center gap-3 flex-wrap">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{title}</h1>
+            {action}
+          </div>
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export function Card({ title, children, className = "" }) {
+  return (
+    <section className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3 ${className}`}>
+      {title && <h2 className="font-extrabold text-base">{title}</h2>}
+      {children}
+    </section>
+  );
+}
+
+export function Row({ a, b }) {
+  return (
+    <div className="flex justify-between items-center gap-3 text-sm py-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
+      <span>{a}</span><span className="text-slate-500 dark:text-slate-400 text-right">{b}</span>
+    </div>
+  );
+}
+
+export function Tag({ children, tone = "menta" }) {
+  const t = { menta: "bg-menta-50 text-menta-700", celeste: "bg-celeste-50 text-celeste-600", amber: "bg-amber-50 text-amber-800", red: "bg-red-50 text-red-700" }[tone];
+  return <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${t}`}>{children}</span>;
+}
+
+export function Btn({ children, ghost }) {
+  return (
+    <button className={`h-10 px-4 rounded-xl text-sm font-bold ${ghost ? "border border-slate-300 dark:border-slate-700" : "bg-noche text-white dark:bg-menta dark:text-noche"}`}>
+      {children}
+    </button>
+  );
+}
+
+export function Stat({ label, value, note }) {
+  return (
+    <Card><span className="text-sm text-slate-500 dark:text-slate-400">{label}</span><span className="text-3xl font-extrabold">{value}</span>{note && <span className="text-xs text-slate-500">{note}</span>}</Card>
+  );
+}
