@@ -1,4 +1,6 @@
-export const DEFAULT_SALUD_DATA = {
+import { DEMO_DATA } from "./demoData";
+
+const BASE_DATA = {
   "config": {
     "whatsappNumber": "5492616521010",
     "brandName": "Salud Argentina",
@@ -235,4 +237,12 @@ export const DEFAULT_SALUD_DATA = {
       "tag": "Stock local"
     }
   ]
+};
+
+// Lo de siempre + los datos de prueba (rotulados con demo: true)
+export const DEFAULT_SALUD_DATA = {
+  ...BASE_DATA,
+  entities: [...BASE_DATA.entities, ...DEMO_DATA.entities],
+  pharmacies: [...BASE_DATA.pharmacies, ...DEMO_DATA.pharmacies],
+  products: [...BASE_DATA.products, ...DEMO_DATA.products]
 };

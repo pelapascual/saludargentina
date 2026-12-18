@@ -36,9 +36,9 @@ export default function Buscar() {
   const farmacias = (data.pharmacies || []).filter((p) => hit(`farmacia turno ${p.name} ${p.area} ${p.address}`) && enZona(`${p.area} ${p.address}`));
   const productos = (data.products || []).filter((p) => words.length && hit(`${p.name} ${p.category}`));
 
-  const Tarjeta = ({ href, titulo, sub, extra }) => (
+  const Tarjeta = ({ href, titulo, sub, extra, demo }) => (
     <Link href={href} className="block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 hover:border-celeste-600">
-      <b>{titulo}</b><div className="text-sm text-slate-500">{sub}</div>{extra}
+      <b>{titulo}</b>{demo && <span className="ml-2 text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">De prueba</span>}<div className="text-sm text-slate-500">{sub}</div>{extra}
     </Link>
   );
   const Grupo = ({ titulo, vacio, children, n }) => (
@@ -63,7 +63,7 @@ export default function Buscar() {
         <Grupo titulo="Especialistas" n={especialistas.length} vacio="No hay especialistas cargados con eso todavía. Mirá los lugares de abajo.">
           {especialistas.map((e) => (
             <div key={e.id} className="relative">
-              <Tarjeta href={`/ficha/e${e.id}`} titulo={e.name} sub={`${e.category} · ${e.zone}`} extra={e.nextSlot && <div className="text-xs text-menta-700 font-bold mt-1">Próximo turno: {e.nextSlot}</div>} />
+              <Tarjeta demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={`${e.category} · ${e.zone}`} extra={e.nextSlot && <div className="text-xs text-menta-700 font-bold mt-1">Próximo turno: {e.nextSlot}</div>} />
               <div className="absolute top-3 right-3"><Avisarme objetoTipo="profesional" objetoId={`e${e.id}`} nombre={e.name} link={`/ficha/e${e.id}`} className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" /></div>
             </div>
           ))}
@@ -73,7 +73,7 @@ export default function Buscar() {
         </Grupo>
         {farmacias.length > 0 && words.some((w) => "farmacia turno".includes(w)) && (
           <Grupo titulo="Farmacias" n={farmacias.length}>
-            {farmacias.map((p) => <Tarjeta key={p.id} href={`/ficha/f${p.id}`} titulo={p.name} sub={`${p.hours} · ${p.area}`} />)}
+            {farmacias.map((p) => <Tarjeta key={p.id} demo={p.demo} href={`/ficha/f${p.id}`} titulo={p.name} sub={`${p.hours} · ${p.area}`} />)}
           </Grupo>
         )}
         {productos.length > 0 && (
