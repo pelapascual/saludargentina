@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Mic, MapPin, Phone } from "lucide-react";
 import SiteHeader from "../components/SiteHeader";
+import PedirNombre from "../components/PedirNombre";
 import HealthSearchBot from "../components/HealthSearchBot";
 import { loadAppData } from "../lib/store";
 import { DEFAULT_SALUD_DATA } from "../data/seedData";
@@ -27,6 +28,7 @@ export default function HomePage() {
   const [q, setQ] = useState("");
   const [donde, setDonde] = useState("");
   const [hello, setHello] = useState("Hola");
+  const [nombre, setNombre] = useState("");
 
   useEffect(() => { setData(loadAppData()); setHello(greeting()); }, []);
 
@@ -45,7 +47,7 @@ export default function HomePage() {
           ))}
         </nav>
         <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-8 pb-14 flex flex-col gap-7">
-          <p className="text-celeste font-semibold">{hello} 👋</p>
+          <p className="text-celeste font-semibold">{hello}{nombre && `, ${nombre}`} 👋</p>
           <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.03] max-w-4xl">
             Toda la salud cerca tuyo, <em className="font-serif font-medium text-menta">en un solo mapa.</em>
           </h1>
@@ -193,6 +195,7 @@ export default function HomePage() {
         </div>
       </footer>
 
+      <PedirNombre onNombre={setNombre} />
       <HealthSearchBot data={data} lang="es" onSelectEntity={() => {}} onBookEntity={() => {}} />
     </div>
   );
