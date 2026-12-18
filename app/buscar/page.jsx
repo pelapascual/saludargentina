@@ -56,7 +56,7 @@ export default function Buscar() {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Especialidad, obra social o nombre" className="flex-[1_1_260px] h-12 px-4 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900" />
           <input value={donde} onChange={(e) => setDonde(e.target.value)} placeholder="¿Dónde?" className="flex-[0_1_180px] h-12 px-4 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900" />
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("drsal:open", { detail: { query: q } }))} className="h-12 px-4 rounded-2xl border border-menta-700 text-menta-700 dark:text-menta font-bold flex items-center gap-2"><Mic className="w-4 h-4" /> Buscalo por mí</button>
-          <Link href="/mapa" className="h-12 px-4 rounded-2xl bg-celeste text-noche font-bold flex items-center gap-2"><MapPin className="w-4 h-4" /> Mapa</Link>
+          <Link href={`/mapa/${q ? "?q=" + encodeURIComponent(q) : ""}`} className="h-12 px-4 rounded-2xl bg-celeste text-noche font-bold flex items-center gap-2"><MapPin className="w-4 h-4" /> {q ? "Ver en el mapa" : "Mapa"}</Link>
         </form>
         <h1 className="text-3xl font-extrabold tracking-tight -mb-3">{q ? <>Resultados para <span className="font-serif italic font-medium text-menta-700 dark:text-menta">{q}</span></> : "Toda la guía"}{donde && ` en ${donde}`}</h1>
 
