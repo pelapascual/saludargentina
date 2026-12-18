@@ -19,6 +19,7 @@ import { DEFAULT_SALUD_DATA } from "../../data/seedData";
 import InteractiveMapSection from "../../components/InteractiveMapSection";
 import FloatingPreferences from "../../components/FloatingPreferences";
 import HealthSearchBot from "../../components/HealthSearchBot";
+import MiniMap from "../../components/MiniMap";
 
 export default function HomePage() {
   const [data, setData] = useState(DEFAULT_SALUD_DATA);
@@ -681,6 +682,8 @@ export default function HomePage() {
               </button>
             </div>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{selectedEntity.bio}</p>
+            {selectedEntity.lat && <MiniMap lat={selectedEntity.lat} lng={selectedEntity.lng} label={selectedEntity.name} height={180} />}
+            <a href={`/ficha/e${selectedEntity.id}`} className="block text-sm font-bold text-celeste-600">Ver ficha completa →</a>
             <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-sm space-y-2">
               <p className="font-semibold text-slate-800 dark:text-slate-200">
                 📍 {selectedEntity.zone} ({selectedEntity.province || "Mendoza"}) — {selectedEntity.address}

@@ -12,6 +12,21 @@ const ZONE_CENTERS = {
   Maipú: { lat: -32.9765, lng: -68.7862, zoom: 14, label: "Maipú" }
 };
 
+// Pin tipo gota, con color por rubro y letra adentro
+export function pinIcon(L, color, glyph, selected) {
+  const w = selected ? 44 : 36;
+  const h = Math.round(w * 1.25);
+  return L.divIcon({
+    className: "sa-pin",
+    html: `<div style="position:relative;width:${w}px;height:${h}px;filter:drop-shadow(0 6px 10px rgba(19,33,59,.35))">
+      <svg width="${w}" height="${h}" viewBox="0 0 36 45"><path d="M18 44C18 44 34 28 34 17A16 16 0 1 0 2 17C2 28 18 44 18 44Z" fill="${color}" stroke="#fff" stroke-width="3"/></svg>
+      <span style="position:absolute;top:0;left:0;width:${w}px;height:${Math.round(w * 0.95)}px;display:flex;align-items:center;justify-content:center;color:#fff;font:800 ${selected ? 14 : 12}px Inter,sans-serif">${glyph}</span>
+    </div>`,
+    iconSize: [w, h],
+    iconAnchor: [w / 2, h]
+  });
+}
+
 function distanceKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -117,8 +132,10 @@ export default function InteractiveMapSection({
       const map = L.map(mapContainerRef.current, {
         center: [center.lat, center.lng],
         zoom: center.zoom,
-        scrollWheelZoom: false
+        scrollWheelZoom: false,
+        zoomControl: false
       });
+      L.control.zoom({ position: "bottomright" }).addTo(map);
 
       L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
         attribution: "&copy; OpenStreetMap &copy; CARTO"
@@ -164,26 +181,18 @@ export default function InteractiveMapSection({
     }
 
     const colorByKind = {
-      profesional: "#0d9488",
-      farmacia: "#059669",
-      centro: "#0284c7",
-      comercio: "#d97706"
+      profesional: "#1C8FC7",
+      farmacia: "#0E7A55",
+      centro: "#D93A2B",
+      comercio: "#A15C00"
     };
+    const glyphByKind = { profesional: "Dr", farmacia: "F", centro: "H", comercio: "$" };
 
     filteredPoints.forEach((pt) => {
       const isSelected = activePoint && activePoint.id === pt.id;
-      const bg = colorByKind[pt.kind] || "#0d9488";
-      const size = isSelected ? 38 : 30;
-      const icon = L.divIcon({
-        className: "custom-health-pin",
-        html: `<div style="width:${size}px;height:${size}px;border-radius:9999px;background:${bg};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;border:3px solid #ffffff;box-shadow:0 6px 14px rgba(15,23,42,0.28);transform:${
-          isSelected ? "scale(1.12)" : "scale(1)"
-        };">+</div>`,
-        iconSize: [size, size],
-        iconAnchor: [size / 2, size / 2]
-      });
-
-      const marker = L.marker([pt.lat, pt.lng], { icon }).addTo(layer);
+      const icon = pinIcon(L, colorByKind[pt.kind] || "#1C8FC7", glyphByKind[pt.kind] || "+", isSelected);
+      const marker = L.marker([pt.lat, pt.lng], { icon, zIndexOffset: isSelected ? 1000 : 0 }).addTo(layer);
+      marker.bindTooltip(pt.title, { direction: "top", offset: [0, -40] });
       marker.on("click", () => {
         setActivePinId(pt.id);
         map.panTo([pt.lat, pt.lng]);

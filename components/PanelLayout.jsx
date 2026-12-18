@@ -8,7 +8,7 @@ const ROLES = [
   { href: "/panel/profesional", label: "Profesional" },
   { href: "/panel/institucion", label: "Institución" },
   { href: "/panel/comercio", label: "Comercio" },
-  { href: "/admin", label: "Superadmin" }
+  { href: "/panel/superadmin", label: "Superadmin" }
 ];
 
 export default function PanelLayout({ role, who, nav, title, action, children }) {
@@ -28,9 +28,13 @@ export default function PanelLayout({ role, who, nav, title, action, children })
         <aside className="flex-[1_1_200px] max-w-[240px] bg-noche text-white rounded-3xl p-4 self-start">
           <div className="text-xs text-celeste px-3 pb-3">{who}</div>
           <nav className="flex flex-col gap-1">
-            {nav.map((n, i) => (
-              <span key={n} className={`px-3 py-2.5 rounded-xl text-sm ${i === 0 ? "bg-menta-700 font-bold" : "text-slate-300"}`}>{n}</span>
-            ))}
+            {nav.map((n, i) =>
+              n.startsWith("# ") ? (
+                <span key={n} className="px-3 pt-4 pb-1 text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">{n.slice(2)}</span>
+              ) : (
+                <span key={n} className={`px-3 py-2.5 rounded-xl text-sm ${i === 0 ? "bg-menta-700 font-bold" : "text-slate-300"}`}>{n}</span>
+              )
+            )}
           </nav>
         </aside>
         <main className="flex-[999_1_560px] min-w-0 flex flex-col gap-5">

@@ -83,7 +83,7 @@ export default function HomePage() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {featured.map((e, i) => (
-              <article key={e.id} className="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col">
+              <Link href={`/ficha/e${e.id}`} key={e.id} className="text-noche dark:text-slate-100 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col">
                 <div className={`h-32 ${TINTS[i % TINTS.length]} flex items-end p-3 gap-1.5`}>
                   {i === 0 && <span className="text-[11px] font-bold px-2 py-1 rounded-lg bg-noche text-white">Destacado</span>}
                   {e.nextSlot && <span className="text-[11px] font-bold px-2 py-1 rounded-lg bg-menta text-[#0B1A30]">{e.nextSlot}</span>}
@@ -97,7 +97,7 @@ export default function HomePage() {
                     <span className="text-xs font-bold text-menta-700 dark:text-menta">✓ {e.matricula}</span>
                   </div>
                 </div>
-              </article>
+              </Link>
             ))}
           </div>
         </section>
@@ -120,7 +120,7 @@ export default function HomePage() {
             <h2 className="text-2xl font-extrabold mt-1 mb-2">Farmacias de turno</h2>
             {(data.pharmacies || []).map((p) => (
               <div key={p.id} className="flex justify-between items-center gap-3 py-3 border-b border-noche-3">
-                <div><div className="font-bold">{p.name}</div><div className="text-sm text-slate-400">{p.address} · {p.hours}</div></div>
+                <Link href={`/ficha/f${p.id}`} className="text-white"><div className="font-bold">{p.name}</div><div className="text-sm text-slate-400">{p.address} · {p.hours}</div></Link>
                 <a href={`tel:${(p.phone || "").replace(/\s/g, "")}`} aria-label={`Llamar a ${p.name}`} className="w-10 h-10 rounded-xl bg-noche-2 flex items-center justify-center text-menta"><Phone className="w-4 h-4" /></a>
               </div>
             ))}
