@@ -29,6 +29,11 @@ export const DEFAULT_SALUD_DATA = {
       "phone": "5492610000000",
       "expertoEn": ["Chequeos preventivos", "Hipertensión", "Pacientes crónicos"],
       "telemedicina": true,
+      "precio": "$45.000",
+      "modalidad": "Presencial y videollamada",
+      "mediosPago": ["Efectivo", "Mercado Pago", "Transferencia", "Tarjeta de débito"],
+      "profesion": "Médico/a",
+      "provincia": "Mendoza",
       "bio": "Especialista en medicina interna y atención primaria integral. Seguimiento de pacientes crónicos y chequeos preventivos."
     },
     {
@@ -52,6 +57,11 @@ export const DEFAULT_SALUD_DATA = {
       "phone": "5492610000000",
       "expertoEn": ["Ergometría", "Electrocardiograma", "Riesgo cardiovascular"],
       "telemedicina": false,
+      "precio": "$60.000",
+      "modalidad": "Presencial",
+      "mediosPago": ["Efectivo", "Tarjeta de crédito", "Tarjeta de débito"],
+      "profesion": "Médico/a",
+      "provincia": "Mendoza",
       "bio": "Cardiología clínica, electrocardiogramas, ergometrías y control de riesgo cardiovascular."
     },
     {
@@ -75,6 +85,11 @@ export const DEFAULT_SALUD_DATA = {
       "phone": "5492610000000",
       "expertoEn": ["Niño sano", "Vacunación", "Crecimiento"],
       "telemedicina": true,
+      "precio": "$40.000",
+      "modalidad": "Presencial y videollamada",
+      "mediosPago": ["Efectivo", "Mercado Pago", "Transferencia"],
+      "profesion": "Médico/a",
+      "provincia": "Mendoza",
       "bio": "Control del niño sano, seguimiento de crecimiento, vacunación y atención pediátrica ambulatoria."
     },
     {
@@ -97,6 +112,9 @@ export const DEFAULT_SALUD_DATA = {
       "rating": "4.9",
       "nextSlot": "Turnos en el día",
       "phone": "5492610000000",
+      "precio": "Desde $35.000",
+      "modalidad": "Presencial",
+      "mediosPago": ["Efectivo", "Tarjeta de crédito", "Tarjeta de débito", "Mercado Pago"],
       "bio": "Centro médico ambulatorio con análisis clínicos, ecografías, traumatología y kinesiología."
     },
     {
@@ -120,6 +138,11 @@ export const DEFAULT_SALUD_DATA = {
       "phone": "5492610000000",
       "expertoEn": ["Dermatoscopía", "Lunares", "Acné"],
       "telemedicina": false,
+      "precio": "$55.000",
+      "modalidad": "Presencial",
+      "mediosPago": ["Efectivo", "Mercado Pago", "Tarjeta de crédito"],
+      "profesion": "Médico/a",
+      "provincia": "Mendoza",
       "bio": "Dermatología clínica y estética, control de lunares con dermatoscopía digital."
     },
     {
@@ -141,6 +164,9 @@ export const DEFAULT_SALUD_DATA = {
       "rating": "4.9",
       "nextSlot": "Mañana 15:00",
       "phone": "5492610000000",
+      "precio": "Desde $25.000",
+      "modalidad": "Presencial",
+      "mediosPago": ["Efectivo", "Transferencia", "Mercado Pago"],
       "bio": "Rehabilitación traumatológica, fisioterapia y recuperación deportiva personalizada."
     }
   ],
@@ -153,6 +179,7 @@ export const DEFAULT_SALUD_DATA = {
       "area": "Luján / Chacras",
       "address": "Aguinaga 1320, Chacras de Coria",
       "hours": "Abierta 24 hs (De Turno)",
+      "mediosPago": ["Efectivo", "Tarjeta de crédito", "Tarjeta de débito", "Mercado Pago"],
       "phone": "261 496-1120"
     },
     {
@@ -163,6 +190,7 @@ export const DEFAULT_SALUD_DATA = {
       "area": "Luján / Chacras",
       "address": "San Martín 590, Luján de Cuyo",
       "hours": "Abierta 24 hs (De Turno)",
+      "mediosPago": ["Efectivo", "Tarjeta de crédito", "Tarjeta de débito", "Mercado Pago"],
       "phone": "261 498-2240"
     },
     {
@@ -173,6 +201,7 @@ export const DEFAULT_SALUD_DATA = {
       "area": "Capital / Godoy Cruz",
       "address": "Arístides Villanueva 455, Ciudad",
       "hours": "Abierta 24 hs (De Turno)",
+      "mediosPago": ["Efectivo", "Tarjeta de crédito", "Tarjeta de débito", "Mercado Pago"],
       "phone": "261 429-8810"
     }
   ],

@@ -5,6 +5,8 @@ import { Phone, MessageCircle, Share2, Star } from "lucide-react";
 import SiteHeader from "../../../components/SiteHeader";
 import MiniMap from "../../../components/MiniMap";
 import PedirTurno from "../../../components/PedirTurno";
+import MediosPago from "../../../components/MediosPago";
+import { linkMatricula } from "../../../lib/matricula";
 import { loadAppData } from "../../../lib/store";
 import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
 
@@ -50,7 +52,12 @@ export default function FichaView({ id }) {
             <span className="self-start text-xs font-extrabold px-2.5 py-1 rounded-lg" style={{ background: st.color }}>{st.label}</span>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{item.name}</h1>
             <p className="text-slate-300">{item.category}{item.zone ? ` · ${item.zone}` : ""}</p>
-            {item.matricula && <p className="text-sm font-bold text-menta">✓ {item.matricula}</p>}
+            {item.matricula && (item.profesion ? (
+              <a href={linkMatricula(item.profesion, item.provincia)} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-menta underline-offset-2 hover:underline">
+                ✓ {item.profesion} · {item.matricula} · {item.provincia} — verificar matrícula ↗
+              </a>
+            ) : <p className="text-sm font-bold text-menta">✓ {item.matricula}</p>)}
+            {(item.precio || item.modalidad) && <p className="text-sm text-slate-300">{item.precio && <b className="text-white">Consulta {item.precio}</b>}{item.modalidad ? ` · ${item.modalidad}` : ""}</p>}
             <div className="flex gap-2 flex-wrap mt-2">
               {item.type === "profesional" && <PedirTurno nombre={item.name} obrasSociales={item.insurances || []} />}
               {item.type === "profesional" ? (
@@ -67,6 +74,12 @@ export default function FichaView({ id }) {
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
               <h2 className="font-extrabold">Obras sociales</h2>
               <div className="flex flex-wrap gap-2">{item.insurances.map((i) => <span key={i} className="text-sm font-bold px-3 py-1 rounded-full bg-menta-50 text-menta-700">{i}</span>)}</div>
+            </div>
+          )}
+          {(item.mediosPago || []).length > 0 && (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
+              <h2 className="font-extrabold">Medios de pago</h2>
+              <MediosPago medios={item.mediosPago} obrasSociales={item.insurances || []} />
             </div>
           )}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex items-center justify-between gap-3 flex-wrap">
