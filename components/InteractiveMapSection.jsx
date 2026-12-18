@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapPin, Navigation, Phone, Calendar, ExternalLink, Stethoscope, Pill, Building2, Store } from "lucide-react";
+import { MapPin, Navigation, Phone, Calendar, ExternalLink } from "lucide-react";
 
 const ZONE_CENTERS = {
   todas: { lat: -32.9805, lng: -68.8755, zoom: 13, label: "Luján de Cuyo / Chacras de Coria" },
@@ -11,6 +11,31 @@ const ZONE_CENTERS = {
   "Godoy Cruz": { lat: -32.9245, lng: -68.8542, zoom: 14, label: "Godoy Cruz" },
   Maipú: { lat: -32.9765, lng: -68.7862, zoom: 14, label: "Maipú" }
 };
+
+// Capas del mapa: cada lugar cae en una (se puede forzar con e.subtipo)
+export const CAPAS = [
+  ["profesional", "Profesionales", "#1C8FC7", "Dr"],
+  ["clinica", "Clínicas", "#D93A2B", "C"],
+  ["hospital", "Hospitales", "#B0172A", "H"],
+  ["centro", "Centros médicos", "#E0663A", "+"],
+  ["salita", "Salitas / CAPS", "#C2457A", "S"],
+  ["vacunatorio", "Vacunatorios", "#6B4FC8", "V"],
+  ["farmacia", "Farmacias", "#0E7A55", "F"],
+  ["farmacia_turno", "Farmacias de turno", "#0B5E43", "F"],
+  ["comercio", "Negocios", "#A15C00", "$"]
+];
+export function capaDe(e) {
+  if (e.subtipo) return e.subtipo;
+  if (e.type === "profesional") return "profesional";
+  if (e.type === "comerciante") return "comercio";
+  const t = `${e.name} ${e.category}`.toLowerCase();
+  if (/hospital/.test(t)) return "hospital";
+  if (/salita|caps|primeros auxilios/.test(t)) return "salita";
+  if (/vacun/.test(t)) return "vacunatorio";
+  if (/cl[ií]nica|sanatorio/.test(t)) return "clinica";
+  return "centro";
+}
+const esDeTurno = (p) => p.deTurno ?? /turno/i.test(p.hours || "");
 
 // Pin tipo gota, con color por rubro y letra adentro
 export function pinIcon(L, color, glyph, selected) {
@@ -59,7 +84,7 @@ export default function InteractiveMapSection({
   const allPoints = useMemo(() => {
     const entPoints = (entities || []).map((e, idx) => ({
       id: e.id,
-      kind: e.type === "centro" ? "centro" : e.type === "comerciante" ? "comercio" : "profesional",
+      kind: capaDe(e),
       title: e.name,
       subtitle: `${e.category}${e.matricula ? " • " + e.matricula : ""}`,
       zone: e.zone,
@@ -76,6 +101,7 @@ export default function InteractiveMapSection({
     const pharmPoints = (pharmacies || []).map((p, idx) => ({
       id: p.id,
       kind: "farmacia",
+      turno: esDeTurno(p),
       title: p.name,
       subtitle: p.hours || "Farmacia de Turno 24 hs",
       zone: p.zone || p.area,
@@ -97,10 +123,7 @@ export default function InteractiveMapSection({
       .filter((pt) => {
         const matchCat =
           mapFilter === "todos" ||
-          (mapFilter === "consultorios" && pt.kind === "profesional") ||
-          (mapFilter === "farmacias" && pt.kind === "farmacia") ||
-          (mapFilter === "centros" && pt.kind === "centro") ||
-          (mapFilter === "comercios" && pt.kind === "comercio");
+          (mapFilter === "farmacia_turno" ? pt.kind === "farmacia" && pt.turno : pt.kind === mapFilter);
         const matchZone =
           !selectedZone || selectedZone === "todas" || (pt.zone || "").toLowerCase().includes(selectedZone.toLowerCase());
         return matchCat && matchZone;
@@ -180,17 +203,11 @@ export default function InteractiveMapSection({
         .bindTooltip("Tu ubicación actual", { direction: "top" });
     }
 
-    const colorByKind = {
-      profesional: "#1C8FC7",
-      farmacia: "#0E7A55",
-      centro: "#D93A2B",
-      comercio: "#A15C00"
-    };
-    const glyphByKind = { profesional: "Dr", farmacia: "F", centro: "H", comercio: "$" };
+    const capa = (pt) => CAPAS.find((c) => c[0] === (pt.kind === "farmacia" && pt.turno ? "farmacia_turno" : pt.kind)) || CAPAS[0];
 
     filteredPoints.forEach((pt) => {
       const isSelected = activePoint && activePoint.id === pt.id;
-      const icon = pinIcon(L, colorByKind[pt.kind] || "#1C8FC7", glyphByKind[pt.kind] || "+", isSelected);
+      const icon = pinIcon(L, capa(pt)[2], capa(pt)[3], isSelected);
       const marker = L.marker([pt.lat, pt.lng], { icon, zIndexOffset: isSelected ? 1000 : 0 }).addTo(layer);
       marker.bindTooltip(pt.title, { direction: "top", offset: [0, -40] });
       marker.on("click", () => {
@@ -208,77 +225,45 @@ export default function InteractiveMapSection({
   }, [filteredPoints, activePoint, userCoords, selectedZone]);
 
   const counts = useMemo(() => {
-    return {
-      consultorios: allPoints.filter((p) => p.kind === "profesional").length,
-      farmacias: allPoints.filter((p) => p.kind === "farmacia").length,
-      centros: allPoints.filter((p) => p.kind === "centro").length,
-      comercios: allPoints.filter((p) => p.kind === "comercio").length
-    };
+    const c = {};
+    allPoints.forEach((p) => { c[p.kind] = (c[p.kind] || 0) + 1; if (p.turno) c.farmacia_turno = (c.farmacia_turno || 0) + 1; });
+    return c;
   }, [allPoints]);
+  const [cercaOpen, setCercaOpen] = useState(false);
+  const chip = (on) => `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200"}`;
 
   return (
     <section id="mapa" className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setMapFilter("todos")}
-            className={`px-3.5 py-2 rounded-xl text-sm font-bold transition ${
-              mapFilter === "todos"
-                ? "bg-noche text-white"
-                : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200"
-            }`}
-          >
-            Todo en el mapa ({allPoints.length})
-          </button>
-          <button
-            onClick={() => setMapFilter("consultorios")}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition ${
-              mapFilter === "consultorios"
-                ? "bg-noche text-white"
-                : "bg-menta-50 dark:bg-slate-800 text-teal-900 dark:text-teal-200 border border-teal-200/70 dark:border-slate-700"
-            }`}
-          >
-            <Stethoscope className="w-4 h-4 text-noche" /> Consultorios ({counts.consultorios})
-          </button>
-          <button
-            onClick={() => setMapFilter("farmacias")}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition ${
-              mapFilter === "farmacias"
-                ? "bg-emerald-600 text-white"
-                : "bg-emerald-50/70 dark:bg-slate-800 text-emerald-900 dark:text-emerald-200 border border-emerald-200/70 dark:border-slate-700"
-            }`}
-          >
-            <Pill className="w-4 h-4 text-emerald-600" /> Farmacias de Turno ({counts.farmacias})
-          </button>
-          <button
-            onClick={() => setMapFilter("centros")}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition ${
-              mapFilter === "centros"
-                ? "bg-sky-600 text-white"
-                : "bg-sky-50/70 dark:bg-slate-800 text-sky-900 dark:text-sky-200 border border-sky-200/70 dark:border-slate-700"
-            }`}
-          >
-            <Building2 className="w-4 h-4 text-sky-600" /> Centros Médicos ({counts.centros})
-          </button>
-          <button
-            onClick={() => setMapFilter("comercios")}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition ${
-              mapFilter === "comercios"
-                ? "bg-amber-600 text-white"
-                : "bg-amber-50/70 dark:bg-slate-800 text-amber-900 dark:text-amber-200 border border-amber-200/70 dark:border-slate-700"
-            }`}
-          >
-            <Store className="w-4 h-4 text-amber-600" /> Comercios & Ortopedias ({counts.comercios})
-          </button>
+          <button onClick={() => setMapFilter("todos")} className={chip(mapFilter === "todos")}>Todo ({allPoints.length})</button>
+          {CAPAS.filter(([k]) => counts[k]).map(([k, label, color]) => (
+            <button key={k} onClick={() => setMapFilter(k)} className={chip(mapFilter === k)}>
+              <span className="w-2.5 h-2.5 rounded-full" style={{ background: color }} /> {label} ({counts[k]})
+            </button>
+          ))}
         </div>
 
-        <button
-          onClick={onRequestGeolocation}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 dark:bg-noche hover:bg-menta-700 text-white text-sm font-bold transition"
-        >
-          <Navigation className={`w-4 h-4 ${locating ? "animate-spin" : ""}`} />
-          {locating ? "Ubicando..." : userCoords ? "Ubicación activa • Actualizar" : "Geolocalizarme / Cerca mío"}
-        </button>
+        <div className="relative">
+          <button
+            onClick={() => setCercaOpen(!cercaOpen)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-menta text-noche text-sm font-bold"
+          >
+            <Navigation className={`w-4 h-4 ${locating ? "animate-spin" : ""}`} />
+            {locating ? "Ubicando..." : "Cerca mío"}
+          </button>
+          {cercaOpen && (
+            <div className="absolute right-0 z-30 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-3">
+              <p className="text-xs font-bold text-slate-500 px-1 pb-2">¿Qué buscás cerca tuyo?</p>
+              <div className="flex flex-wrap gap-1.5">
+                {[["todos", "Todo"], ...CAPAS.map(([k, l]) => [k, l])].map(([k, l]) => (
+                  <button key={k} onClick={() => { setMapFilter(k); setCercaOpen(false); onRequestGeolocation && onRequestGeolocation(); }}
+                    className="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-menta-50">{l}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">

@@ -30,6 +30,7 @@ export default function HomePage() {
 
   useEffect(() => { setData(loadAppData()); setHello(greeting()); }, []);
 
+  const buscar = (q, donde = "") => (window.location.href = `/buscar?q=${encodeURIComponent(q)}${donde ? "&donde=" + encodeURIComponent(donde) : ""}`);
   const ask = (opts) => window.dispatchEvent(new CustomEvent("drsal:open", { detail: opts }));
   const featured = (data.entities || []).slice(0, 4);
 
@@ -57,7 +58,7 @@ export default function HomePage() {
                 </button>
               ))}
             </div>
-            <form className="flex gap-2.5 flex-wrap" onSubmit={(e) => { e.preventDefault(); ask({ query: `${q} ${tab ? TABS[tab] : ""} ${donde}`.trim() || TABS[tab] }); }}>
+            <form className="flex gap-2.5 flex-wrap" onSubmit={(e) => { e.preventDefault(); buscar(q.trim() || TABS[tab], donde); }}>
               <label className="flex-[1_1_320px] h-14 bg-white rounded-2xl flex items-center px-4">
                 <span className="sr-only">Especialidad u obra social</span>
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Especialidad, obra social o nombre"
@@ -70,8 +71,9 @@ export default function HomePage() {
                   {ZONES.map((z) => <option key={z} value={z}>{z}</option>)}
                 </select>
               </label>
-              <button type="button" onClick={() => ask({ voice: true })} className="h-14 px-5 rounded-2xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2">
-                <Mic className="w-5 h-5" /> Preguntale a Dr. Sal
+              <button type="submit" className="h-14 px-6 rounded-2xl bg-menta text-[#0B1A30] font-extrabold">Buscar</button>
+              <button type="button" onClick={() => ask({ voice: true })} title="Dr. Sal busca por vos, escribiendo o por audio" className="h-14 px-5 rounded-2xl border border-menta text-menta font-bold flex items-center gap-2">
+                <Mic className="w-5 h-5" /> Buscalo por mí
               </button>
               <Link href="/mapa" className="h-14 px-5 rounded-2xl bg-celeste text-[#0B1A30] font-bold flex items-center gap-2">
                 <MapPin className="w-5 h-5" /> Ver en el mapa
@@ -95,7 +97,7 @@ export default function HomePage() {
           <SectionTitle a="Buscá por" b="obra social" href="/mapa" link="Ver todas" />
           <div className="flex gap-2 flex-wrap">
             {OBRAS.map((o) => (
-              <button key={o} onClick={() => ask({ query: o })} className="h-10 px-4 rounded-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-bold hover:border-celeste-600">{o}</button>
+              <button key={o} onClick={() => buscar(o)} className="h-10 px-4 rounded-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-bold hover:border-celeste-600">{o}</button>
             ))}
           </div>
         </section>
@@ -158,7 +160,7 @@ export default function HomePage() {
           <SectionTitle a="Buscá por" b="especialidad" href="/mapa" link="Ver todas" />
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {SPECIALTIES.map((s) => (
-              <button key={s} onClick={() => ask({ query: s })} className="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 font-bold hover:border-celeste-600">{s}</button>
+              <button key={s} onClick={() => buscar(s)} className="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 font-bold hover:border-celeste-600">{s}</button>
             ))}
           </div>
         </section>

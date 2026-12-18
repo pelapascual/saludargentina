@@ -22,7 +22,7 @@ const MEDS = [
 export default function PanelPaciente() {
   return (
     <PanelLayout role="Paciente" who="Juan P."
-      nav={["Inicio", "Mis turnos", "Mis estudios", "Mi historia clínica", "Ficha de emergencia", "Mi familia", "Favoritos", "Mercado", "Mis publicaciones", "Configuración"]}
+      nav={["Inicio", "Mis turnos", "Mis estudios", "Mi historia clínica", "Ficha de emergencia", "Mi familia", "Favoritos", "Mis alertas|/panel/alertas", "Mercado", "Mis publicaciones", "Configuración"]}
       title="Hola, Juan" action={<Btn>Cargar un estudio</Btn>}>
       <div className="grid md:grid-cols-3 gap-5">
         <Card title="Próximo turno">
