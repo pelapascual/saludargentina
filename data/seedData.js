@@ -27,6 +27,8 @@ export const DEFAULT_SALUD_DATA = {
       "rating": "4.9",
       "nextSlot": "Hoy 17:30",
       "phone": "5492610000000",
+      "expertoEn": ["Chequeos preventivos", "Hipertensión", "Pacientes crónicos"],
+      "telemedicina": true,
       "bio": "Especialista en medicina interna y atención primaria integral. Seguimiento de pacientes crónicos y chequeos preventivos."
     },
     {
@@ -48,6 +50,8 @@ export const DEFAULT_SALUD_DATA = {
       "rating": "4.8",
       "nextSlot": "Mañana 09:30",
       "phone": "5492610000000",
+      "expertoEn": ["Ergometría", "Electrocardiograma", "Riesgo cardiovascular"],
+      "telemedicina": false,
       "bio": "Cardiología clínica, electrocardiogramas, ergometrías y control de riesgo cardiovascular."
     },
     {
@@ -69,6 +73,8 @@ export const DEFAULT_SALUD_DATA = {
       "rating": "5.0",
       "nextSlot": "Mañana 10:15",
       "phone": "5492610000000",
+      "expertoEn": ["Niño sano", "Vacunación", "Crecimiento"],
+      "telemedicina": true,
       "bio": "Control del niño sano, seguimiento de crecimiento, vacunación y atención pediátrica ambulatoria."
     },
     {
@@ -112,6 +118,8 @@ export const DEFAULT_SALUD_DATA = {
       "rating": "4.8",
       "nextSlot": "Viernes 11:30",
       "phone": "5492610000000",
+      "expertoEn": ["Dermatoscopía", "Lunares", "Acné"],
+      "telemedicina": false,
       "bio": "Dermatología clínica y estética, control de lunares con dermatoscopía digital."
     },
     {

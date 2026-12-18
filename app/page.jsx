@@ -101,7 +101,7 @@ export default function HomePage() {
         </section>
 
         <section className="flex flex-col gap-4">
-          <SectionTitle a="Destacados" b="de esta semana" href="/mapa" link="Ver todos" />
+          <SectionTitle a="Destacados" b="de esta semana" href="/profesionales" link="Ver todos los profesionales" />
           <div className="flex gap-2 flex-wrap">
             {CHIPS.map((c, i) => (
               <button key={c} onClick={() => setChip(i)} className={`h-9 px-4 rounded-full text-sm font-semibold ${chip === i ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{c}</button>
