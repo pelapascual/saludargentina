@@ -1,5 +1,7 @@
 "use client";
 
+import useAppData from "../../lib/useAppData";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SiteHeader from "../../components/SiteHeader";
@@ -11,12 +13,11 @@ import { DEFAULT_SALUD_DATA } from "../../data/seedData";
 // Mapa nuevo: mismo encabezado que la portada; cada pin lleva a su ficha.
 export default function MapaPage() {
   const router = useRouter();
-  const [data, setData] = useState(DEFAULT_SALUD_DATA);
+  const [data] = useAppData();
   const [userCoords, setUserCoords] = useState(null);
   const [locating, setLocating] = useState(false);
 
-  useEffect(() => setData(loadAppData()), []);
-
+  
   const ficha = (ent) => router.push(`/ficha/${(data.pharmacies || []).includes(ent) ? "f" : "e"}${ent.id}`);
 
   const geolocate = () => {

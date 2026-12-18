@@ -1,5 +1,7 @@
 "use client";
 
+import useAppData from "../lib/useAppData";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Mic, MapPin, Phone } from "lucide-react";
@@ -22,7 +24,7 @@ function greeting() {
 }
 
 export default function HomePage() {
-  const [data, setData] = useState(DEFAULT_SALUD_DATA);
+  const [data] = useAppData();
   const [tab, setTab] = useState(0);
   const [chip, setChip] = useState(0);
   const [q, setQ] = useState("");
@@ -30,7 +32,7 @@ export default function HomePage() {
   const [hello, setHello] = useState("Hola");
   const [nombre, setNombre] = useState("");
 
-  useEffect(() => { setData(loadAppData()); setHello(greeting()); }, []);
+  useEffect(() => { setHello(greeting()); }, []);
 
   const buscar = (q, donde = "") => (window.location.href = `/buscar?q=${encodeURIComponent(q)}${donde ? "&donde=" + encodeURIComponent(donde) : ""}`);
   const ask = (opts) => window.dispatchEvent(new CustomEvent("drsal:open", { detail: opts }));

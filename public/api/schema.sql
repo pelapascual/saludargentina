@@ -1,0 +1,70 @@
+-- Etapa 1: usuarios y directorio. MySQL 5.7+/MariaDB 10.3+, utf8mb4.
+CREATE TABLE IF NOT EXISTS usuarios (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  pass_hash VARCHAR(255) NOT NULL,
+  rol ENUM('paciente','profesional','institucion','comercio','superadmin') NOT NULL DEFAULT 'paciente',
+  creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS sesiones (
+  token_hash CHAR(64) PRIMARY KEY,
+  usuario_id INT UNSIGNED NULL,
+  rol VARCHAR(20) NOT NULL,
+  expira DATETIME NOT NULL,
+  INDEX (usuario_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS entidades (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT UNSIGNED NULL,
+  tipo ENUM('profesional','centro','comerciante','servicio') NOT NULL,
+  subtipo VARCHAR(30) NULL,
+  nombre VARCHAR(190) NOT NULL,
+  categoria VARCHAR(190) NULL,
+  matricula VARCHAR(60) NULL,
+  telefono VARCHAR(60) NULL,
+  direccion VARCHAR(255) NULL,
+  zona VARCHAR(120) NULL,
+  provincia VARCHAR(60) NULL,
+  lat DECIMAL(10,7) NULL,
+  lng DECIMAL(10,7) NULL,
+  plan VARCHAR(20) NOT NULL DEFAULT 'Básico',
+  verificado TINYINT(1) NOT NULL DEFAULT 0,
+  datos JSON NULL,
+  creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX (tipo), INDEX (zona), INDEX (nombre)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS farmacias (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(190) NOT NULL,
+  direccion VARCHAR(255) NULL,
+  zona VARCHAR(120) NULL,
+  telefono VARCHAR(60) NULL,
+  horario VARCHAR(120) NULL,
+  de_turno TINYINT(1) NOT NULL DEFAULT 0,
+  lat DECIMAL(10,7) NULL,
+  lng DECIMAL(10,7) NULL,
+  datos JSON NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS especialidades (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(120) NOT NULL UNIQUE,
+  rubro VARCHAR(120) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS productos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  comercio_id INT UNSIGNED NULL,
+  sku VARCHAR(60) NULL,
+  nombre VARCHAR(190) NOT NULL,
+  categoria VARCHAR(120) NULL,
+  precio DECIMAL(12,2) NOT NULL DEFAULT 0,
+  stock INT NOT NULL DEFAULT 0,
+  estado VARCHAR(20) NOT NULL DEFAULT 'activo',
+  datos JSON NULL,
+  INDEX (comercio_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

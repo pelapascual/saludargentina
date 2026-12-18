@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
+import { api, hasAdminToken, syncDirectorio } from "../../../../lib/api";
 import { loadAppData, saveAppData } from "../../../../lib/store";
 import { DEFAULT_SALUD_DATA } from "../../../../data/seedData";
 
@@ -48,8 +49,18 @@ export default function Importar() {
     }));
   };
 
-  const confirmar = () => {
+  const confirmar = async () => {
     const nuevas = filas.filter((f) => f._ok);
+    if (hasAdminToken()) {
+      try {
+        const filasApi = nuevas.map((f) => ({ nombre: f.nombre, rubro: f.rubro, subtipo: tipo === "lugares" ? f.tipo || undefined : undefined,
+          category: f.especialidad || f.especialidades || f.rubro || "", matricula: f.matricula, phone: f.telefono, address: f.direccion, zone: f.zona,
+          insurances: (f.obras_sociales || "").split(/[;|]/).map((s) => s.trim()).filter(Boolean), web: f.web, plan: f.plan || "Básico" }));
+        const r = await api("admin/importar", { method: "POST", admin: true, body: { tipo, filas: filasApi } });
+        await syncDirectorio(); setData(loadAppData());
+        setHecho(`Se guardaron ${r.cargados} en la base de datos.`); setFilas(null); return;
+      } catch (x) { setHecho(`No se pudo guardar en la base (${x.message}). Se guardó solo en este navegador.`); }
+    }
     if (tipo !== "especialidades") {
       let id = Math.max(0, ...(data.entities || []).map((e) => e.id)) + 1;
       const ents = nuevas.map((f) => ({

@@ -1,5 +1,7 @@
 "use client";
 
+import useAppData from "../../lib/useAppData";
+
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Search, MapPin, ShieldCheck, Star, Video, Phone } from "lucide-react";
@@ -22,7 +24,7 @@ function Check({ label, on, set }) {
 }
 
 export default function Profesionales() {
-  const [data, setData] = useState(DEFAULT_SALUD_DATA);
+  const [data] = useAppData();
   const [q, setQ] = useState("");
   const [zona, setZona] = useState("");
   const [obra, setObra] = useState("");
@@ -31,8 +33,7 @@ export default function Profesionales() {
   const [presencial, setPresencial] = useState(false);
   const [hoy, setHoy] = useState(false);
   const [pagos, setPagos] = useState([]);
-  useEffect(() => setData(loadAppData()), []);
-
+  
   const pros = (data.entities || []).filter((e) => e.type === "profesional");
   const especialidades = [...new Set(pros.map((p) => p.category))];
   const zonas = [...new Set(pros.map((p) => p.zone))];

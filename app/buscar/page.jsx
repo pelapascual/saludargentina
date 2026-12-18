@@ -1,5 +1,7 @@
 "use client";
 
+import useAppData from "../../lib/useAppData";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Mic, MapPin } from "lucide-react";
@@ -16,11 +18,10 @@ const norm = (t) => (t || "").toString().toLowerCase().normalize("NFD").replace(
 const capaLabel = (k) => (CAPAS.find((c) => c[0] === k) || [])[1];
 
 export default function Buscar() {
-  const [data, setData] = useState(DEFAULT_SALUD_DATA);
+  const [data] = useAppData();
   const [q, setQ] = useState("");
   const [donde, setDonde] = useState("");
   useEffect(() => {
-    setData(loadAppData());
     const sp = new URLSearchParams(window.location.search);
     setQ(sp.get("q") || ""); setDonde(sp.get("donde") || "");
   }, []);

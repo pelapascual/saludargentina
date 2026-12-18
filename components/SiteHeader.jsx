@@ -101,7 +101,7 @@ export default function SiteHeader({ subtitle }) {
         <button onClick={install} className="hidden sm:flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white">
           <Download className="w-4 h-4" /> {installable ? "Instalar la app" : "Descargá la app"}
         </button>
-        <Link href="/registro" className="text-sm font-semibold text-slate-300 hover:text-white">Ingresar</Link>
+        <Link href="/registro?modo=ingresar" className="text-sm font-semibold text-slate-300 hover:text-white">Ingresar</Link>
         <Link href="/registro" className="bg-menta text-[#0B1A30] text-sm font-extrabold px-4 py-2.5 rounded-xl hover:brightness-95">
           Sumá tu consultorio o negocio
         </Link>

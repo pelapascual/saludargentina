@@ -1,5 +1,7 @@
 "use client";
 
+import useAppData from "../../../lib/useAppData";
+
 import { useEffect, useState } from "react";
 import { Phone, MessageCircle, Share2, Star } from "lucide-react";
 import SiteHeader from "../../../components/SiteHeader";
@@ -28,11 +30,10 @@ function find(data, id) {
 }
 
 export default function FichaView({ id }) {
-  const [data, setData] = useState(DEFAULT_SALUD_DATA);
+  const [data] = useAppData();
   const [rate, setRate] = useState(0);
   const [copied, setCopied] = useState(false);
-  useEffect(() => setData(loadAppData()), []);
-
+  
   const item = find(data, id);
   if (!item) return <div className="p-10">No encontramos esta ficha.</div>;
   const st = STYLE[item.type] || STYLE.profesional;
