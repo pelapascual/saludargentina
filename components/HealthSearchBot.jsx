@@ -269,7 +269,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
 
       <button
         onClick={() => setOpen((v) => !v)}
-        className="hidden sm:flex group items-center gap-3 pl-4 pr-3 py-3 rounded-full bg-gradient-to-r from-noche to-menta-700 text-white shadow-xl shadow-teal-900/25 transition"
+        className="flex group items-center gap-3 pl-4 pr-3 py-3 rounded-full bg-gradient-to-r from-noche to-menta-700 text-white shadow-xl shadow-teal-900/25 transition"
       >
         <div className="text-left hidden sm:block">
           <div className="text-xs font-extrabold leading-tight flex items-center gap-1">
