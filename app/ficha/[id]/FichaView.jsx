@@ -1,0 +1,84 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Phone, MessageCircle, Share2, Star } from "lucide-react";
+import SiteHeader from "../../../components/SiteHeader";
+import MiniMap from "../../../components/MiniMap";
+import { loadAppData } from "../../../lib/store";
+import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
+
+const STYLE = {
+  profesional: { color: "#1C8FC7", glyph: "Dr", label: "Profesional" },
+  centro: { color: "#D93A2B", glyph: "H", label: "Centro de salud" },
+  servicio: { color: "#A15C00", glyph: "$", label: "Servicio" },
+  farmacia: { color: "#0E7A55", glyph: "F", label: "Farmacia" }
+};
+
+function find(data, id) {
+  const n = Number(id.slice(1));
+  if (id.startsWith("f")) {
+    const p = (data.pharmacies || []).find((x) => x.id === n);
+    return p && { ...p, type: "farmacia", category: p.hours, zone: p.area };
+  }
+  return (data.entities || []).find((x) => x.id === n);
+}
+
+export default function FichaView({ id }) {
+  const [data, setData] = useState(DEFAULT_SALUD_DATA);
+  const [rate, setRate] = useState(0);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => setData(loadAppData()), []);
+
+  const item = find(data, id);
+  if (!item) return <div className="p-10">No encontramos esta ficha.</div>;
+  const st = STYLE[item.type] || STYLE.profesional;
+  const url = typeof window !== "undefined" ? window.location.href : "";
+  const phone = (item.phone || "").replace(/\D/g, "");
+
+  const share = async () => {
+    if (navigator.share) { try { await navigator.share({ title: item.name, url }); } catch {} return; }
+    await navigator.clipboard?.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2500);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100">
+      <SiteHeader subtitle={st.label} />
+      <main className="max-w-6xl mx-auto px-5 sm:px-8 py-8 grid lg:grid-cols-[3fr_2fr] gap-6">
+        <section className="flex flex-col gap-5">
+          <div className="bg-noche text-white rounded-3xl p-6 sm:p-8 flex flex-col gap-3">
+            <span className="self-start text-xs font-extrabold px-2.5 py-1 rounded-lg" style={{ background: st.color }}>{st.label}</span>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{item.name}</h1>
+            <p className="text-slate-300">{item.category}{item.zone ? ` · ${item.zone}` : ""}</p>
+            {item.matricula && <p className="text-sm font-bold text-menta">✓ {item.matricula}</p>}
+            <div className="flex gap-2 flex-wrap mt-2">
+              {phone && <a href={`https://wa.me/${phone}`} className="h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> WhatsApp</a>}
+              {phone && <a href={`tel:${phone}`} className="h-11 px-4 rounded-xl bg-celeste text-[#0B1A30] font-bold flex items-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
+              <button onClick={share} className="h-11 px-4 rounded-xl border border-noche-3 font-bold flex items-center gap-2"><Share2 className="w-4 h-4" /> {copied ? "Link copiado" : "Compartir"}</button>
+            </div>
+          </div>
+          {item.bio && <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 leading-relaxed">{item.bio}</div>}
+          {(item.insurances || []).length > 0 && (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
+              <h2 className="font-extrabold">Obras sociales</h2>
+              <div className="flex flex-wrap gap-2">{item.insurances.map((i) => <span key={i} className="text-sm font-bold px-3 py-1 rounded-full bg-menta-50 text-menta-700">{i}</span>)}</div>
+            </div>
+          )}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex items-center justify-between gap-3 flex-wrap">
+            <div><h2 className="font-extrabold">Puntuación</h2><p className="text-sm text-slate-500">★ {item.rating || "Sin puntaje"} · {rate ? `Tu puntaje: ${rate} de 5` : "Puntuá tu experiencia"}</p></div>
+            <div className="flex">{[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} onClick={() => setRate(n)} aria-label={`Puntuar ${n} de 5`} className="p-1"><Star className={`w-7 h-7 ${n <= rate ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} /></button>
+            ))}</div>
+          </div>
+        </section>
+        <aside className="flex flex-col gap-4">
+          {item.lat && <MiniMap lat={item.lat} lng={item.lng} color={st.color} glyph={st.glyph} label={item.name} address={item.address} height={300} />}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-sm flex flex-col gap-2">
+            <p><b>Dirección:</b> {item.address}</p>
+            {item.nextSlot && <p><b>Próximo turno:</b> {item.nextSlot}</p>}
+            {item.hours && <p><b>Horario:</b> {item.hours}</p>}
+          </div>
+        </aside>
+      </main>
+    </div>
+  );
+}

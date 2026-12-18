@@ -10,6 +10,8 @@ export const DEFAULT_SALUD_DATA = {
   "entities": [
     {
       "id": 1,
+      "lat": -32.9812,
+      "lng": -68.8789,
       "type": "profesional",
       "name": "Dra. Valentina Morales",
       "category": "Clínica Médica",
@@ -29,6 +31,8 @@ export const DEFAULT_SALUD_DATA = {
     },
     {
       "id": 2,
+      "lat": -32.8895,
+      "lng": -68.841,
       "type": "profesional",
       "name": "Dr. Martín Echegaray",
       "category": "Cardiología",
@@ -48,6 +52,8 @@ export const DEFAULT_SALUD_DATA = {
     },
     {
       "id": 3,
+      "lat": -33.0352,
+      "lng": -68.8795,
       "type": "profesional",
       "name": "Dra. Lucía Benítez",
       "category": "Pediatría",
@@ -67,6 +73,8 @@ export const DEFAULT_SALUD_DATA = {
     },
     {
       "id": 4,
+      "lat": -32.977,
+      "lng": -68.8751,
       "type": "centro",
       "name": "Centro Médico Chacras Salud",
       "category": "Policonsultorio & Laboratorio",
@@ -87,6 +95,8 @@ export const DEFAULT_SALUD_DATA = {
     },
     {
       "id": 5,
+      "lat": -32.9268,
+      "lng": -68.853,
       "type": "profesional",
       "name": "Dra. Carolina Videla",
       "category": "Dermatología",
@@ -106,6 +116,8 @@ export const DEFAULT_SALUD_DATA = {
     },
     {
       "id": 6,
+      "lat": -32.9805,
+      "lng": -68.7865,
       "type": "servicio",
       "name": "Kinesiología & Rehab Deportiva",
       "category": "Kinesiología",
@@ -127,6 +139,8 @@ export const DEFAULT_SALUD_DATA = {
   "pharmacies": [
     {
       "id": 1,
+      "lat": -32.984,
+      "lng": -68.877,
       "name": "Farmacia Chacras Centro",
       "area": "Luján / Chacras",
       "address": "Aguinaga 1320, Chacras de Coria",
@@ -135,6 +149,8 @@ export const DEFAULT_SALUD_DATA = {
     },
     {
       "id": 2,
+      "lat": -33.0335,
+      "lng": -68.877,
       "name": "Farmacia del Puente Luján",
       "area": "Luján / Chacras",
       "address": "San Martín 590, Luján de Cuyo",
@@ -143,6 +159,8 @@ export const DEFAULT_SALUD_DATA = {
     },
     {
       "id": 3,
+      "lat": -32.889,
+      "lng": -68.853,
       "name": "Farmacia Arístides",
       "area": "Capital / Godoy Cruz",
       "address": "Arístides Villanueva 455, Ciudad",

@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Bot, X, Send, MapPin, Calendar, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Bot, X, Send, MapPin, Calendar, Sparkles, Mic } from "lucide-react";
 
 export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, lang }) {
   const [open, setOpen] = useState(false);
@@ -12,9 +12,45 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
       text:
         lang === "en"
           ? "Hi! Ask me for doctors, clinics, pharmacies on duty or medical supplies loaded on the site."
-          : "¡Hola! Preguntame por médicos, especialidades, farmacias de turno o insumos cargados en la web."
+          : "¡Hola! Soy Dr. Sal. Escribime o mandame un audio y te busco médicos, especialidades, farmacias de turno o insumos cargados en la web."
     }
   ]);
+
+  const [listening, setListening] = useState(false);
+  const recRef = useRef(null);
+  const sendRef = useRef(null);
+
+  // Abrir Dr. Sal desde cualquier parte: window.dispatchEvent(new CustomEvent("drsal:open", { detail: { voice: true } }))
+  useEffect(() => {
+    const onOpen = (e) => {
+      setOpen(true);
+      if (e.detail?.query) sendRef.current?.(e.detail.query);
+      if (e.detail?.voice) setTimeout(() => startVoice(), 150);
+    };
+    window.addEventListener("drsal:open", onOpen);
+    return () => window.removeEventListener("drsal:open", onOpen);
+  }, []);
+
+  const startVoice = () => {
+    const SR = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SR) {
+      setMessages((m) => [...m, { role: "bot", text: "Tu navegador no permite dictar por voz. Probá desde Chrome o escribime." }]);
+      return;
+    }
+    if (listening) { recRef.current?.stop(); return; }
+    const rec = new SR();
+    rec.lang = "es-AR";
+    rec.interimResults = false;
+    rec.onresult = (ev) => {
+      const text = ev.results[0][0].transcript;
+      sendRef.current?.(text);
+    };
+    rec.onend = () => setListening(false);
+    rec.onerror = () => setListening(false);
+    recRef.current = rec;
+    setListening(true);
+    rec.start();
+  };
 
   const searchSite = (text) => {
     const q = text.toLowerCase().trim();
@@ -80,6 +116,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
     ]);
     setInput("");
   };
+  sendRef.current = sendQuery;
 
   const quickPrompts = useMemo(
     () => ["Clínica en Chacras con OSDE", "Farmacias de turno hoy", "Cardiología en Mendoza", "Tensiómetro"],
@@ -96,7 +133,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
                 <Bot className="w-5 h-5" />
               </div>
               <div>
-                <h4 className="font-extrabold text-sm leading-tight">Asistente Salud IA</h4>
+                <h4 className="font-extrabold text-sm leading-tight">Dr. Sal</h4>
                 <span className="text-xs text-teal-100 flex items-center gap-1">
                   <span className="w-2 h-2 rounded-full bg-emerald-300" /> Buscador interno activo
                 </span>
@@ -211,6 +248,14 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
               className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
             <button
+              type="button"
+              onClick={startVoice}
+              className={`p-2.5 rounded-xl text-white transition ${listening ? "bg-red-600 animate-pulse" : "bg-sky-500 hover:bg-sky-600"}`}
+              aria-label={listening ? "Dejar de escuchar" : "Hablarle a Dr. Sal"}
+            >
+              <Mic className="w-4 h-4" />
+            </button>
+            <button
               type="submit"
               className="p-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white transition"
               aria-label="Buscar"
@@ -227,7 +272,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
       >
         <div className="text-left hidden sm:block">
           <div className="text-xs font-extrabold leading-tight flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-200" /> Asistente Salud IA
+            <Sparkles className="w-3.5 h-3.5 text-emerald-200" /> Dr. Sal
           </div>
           <div className="text-[11px] text-teal-100">Buscá en toda la web</div>
         </div>

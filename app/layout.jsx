@@ -1,10 +1,15 @@
 import "./globals.css";
+import PwaRegister from "../components/PwaRegister";
 
 export const metadata = {
   title: "Salud Argentina | Red Médica, Farmacias y Servicios en Mendoza",
   description:
-    "Encontrá profesionales, entidades, negocios de salud, farmacias de turno e insumos en Mendoza y toda Argentina."
+    "Encontrá profesionales, entidades, negocios de salud, farmacias de turno e insumos en Mendoza y toda Argentina.",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon.svg", apple: "/icon.svg" }
 };
+
+export const viewport = { themeColor: "#13213B" };
 
 export default function RootLayout({ children }) {
   return (
@@ -13,7 +18,7 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:ital,wght@1,500&display=swap"
           rel="stylesheet"
         />
         <link
@@ -24,6 +29,7 @@ export default function RootLayout({ children }) {
       </head>
       <body className="antialiased text-base bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
         {children}
+        <PwaRegister />
       </body>
     </html>
   );

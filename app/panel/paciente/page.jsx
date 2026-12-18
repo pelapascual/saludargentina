@@ -1,0 +1,96 @@
+"use client";
+
+import PanelLayout, { Card, Row, Tag, Btn } from "../../../components/PanelLayout";
+
+const ESTUDIOS = [
+  { fecha: "02/12/2026", tipo: "Análisis de sangre", valor: "Glucemia 92 mg/dL · Colesterol 185 mg/dL", quien: "Dra. Valentina Morales", donde: "Laboratorio Andes", link: true },
+  { fecha: "15/10/2026", tipo: "Radiografía de rodilla", valor: "Sin lesiones óseas", quien: "Dr. Pablo Ortiz", donde: "Clínica Chacras Salud", link: true },
+  { fecha: "03/08/2026", tipo: "Electrocardiograma", valor: "Normal", quien: "Dr. Martín Echegaray", donde: "Consultorio Av. España", link: false }
+];
+
+const CONTROLES = [
+  ["Odontólogo", "03/2026", "Vence en marzo", false],
+  ["Análisis de sangre", "12/2026", "Diciembre 2027", false],
+  ["Oculista", "05/2024", "Atrasado", true],
+  ["Cardiólogo", "08/2026", "Agosto 2027", false]
+];
+const MEDS = [
+  ["Enalapril 10 mg", "1 cada 24 h · 9:00", 4],
+  ["Vitamina D", "1 por semana · lunes", 40]
+];
+
+export default function PanelPaciente() {
+  return (
+    <PanelLayout role="Paciente" who="Juan P."
+      nav={["Inicio", "Mis turnos", "Mis estudios", "Mi historia clínica", "Ficha de emergencia", "Mi familia", "Favoritos", "Mercado", "Mis publicaciones", "Configuración"]}
+      title="Hola, Juan" action={<Btn>Cargar un estudio</Btn>}>
+      <div className="grid md:grid-cols-3 gap-5">
+        <Card title="Próximo turno">
+          <p className="font-bold">Dra. Lucía Benítez · Pediatría</p>
+          <p className="text-sm text-slate-500">Mañana 10:15 · Sáenz Peña 410, Luján · OSEP</p>
+          <div className="flex gap-2"><Btn>Cómo llegar</Btn><Btn ghost>Reprogramar</Btn></div>
+        </Card>
+        <Card title="Mi cobertura">
+          <Row a="Obra social" b="OSEP" />
+          <Row a="N° de afiliado" b="[NÚMERO]" />
+          <Row a="Plan" b="[PLAN]" />
+        </Card>
+        <Card title="Ficha de emergencia" className="border-red-200">
+          <Row a="Contacto" b="María P. · [TELÉFONO]" />
+          <Row a="Grupo sanguíneo" b="0+" />
+          <Row a="Alergias" b={<Tag tone="red">Penicilina</Tag>} />
+          <p className="text-xs text-slate-500">Se abre desde la pantalla de inicio del celular sin mostrar tu historia clínica. Vos elegís qué datos aparecen.</p>
+        </Card>
+      </div>
+      <Card title="Mis estudios">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm min-w-[720px]">
+            <thead><tr className="text-left text-slate-500">{["Fecha", "Estudio", "Valor o resultado", "Lo pidió", "Dónde", "Resultado"].map((h) => <th key={h} className="py-2 pr-3 font-semibold">{h}</th>)}</tr></thead>
+            <tbody>
+              {ESTUDIOS.map((e) => (
+                <tr key={e.fecha} className="border-t border-slate-100 dark:border-slate-800">
+                  <td className="py-3 pr-3 whitespace-nowrap">{e.fecha}</td>
+                  <td className="py-3 pr-3 font-bold">{e.tipo}</td>
+                  <td className="py-3 pr-3">{e.valor}</td>
+                  <td className="py-3 pr-3 text-celeste-600 font-semibold">{e.quien}</td>
+                  <td className="py-3 pr-3 text-celeste-600 font-semibold">{e.donde}</td>
+                  <td className="py-3">{e.link ? <a href="#" className="font-bold text-menta-700">Ver link →</a> : <span className="text-slate-400">Sin link</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-slate-500">Guardás el link que te da el laboratorio en vez del archivo, así no ocupa espacio. El especialista y el centro quedan vinculados a sus fichas. Fase 2: si ellos usan la app, el estudio les llega solo.</p>
+      </Card>
+      <div className="grid md:grid-cols-2 gap-5">
+        <Card title="Mis controles">
+          {CONTROLES.map(([t, u, n, late]) => (
+            <div key={t} className="flex items-center gap-3 text-sm py-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
+              <b className="flex-1">{t}</b><span className="text-slate-500">Última: {u}</span><Tag tone={late ? "red" : "celeste"}>{n}</Tag>
+            </div>
+          ))}
+          <p className="text-xs text-slate-500">Te avisamos con una notificación cuando te toque volver.</p>
+        </Card>
+        <Card title="Mis medicamentos">
+          {MEDS.map(([m, f, d]) => (
+            <div key={m} className="flex items-center gap-3 text-sm py-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
+              <b className="flex-1">{m}</b><span className="text-slate-500">{f}</span><Tag tone={d <= 5 ? "amber" : "menta"}>{d <= 5 ? `Te quedan ${d} días` : `${d} días`}</Tag>
+            </div>
+          ))}
+          <p className="text-xs text-slate-500">Cargás cuándo compraste y cuántas pastillas trae la caja; la app calcula cuándo se te terminan y te avisa antes, con las farmacias cercanas.</p>
+        </Card>
+      </div>
+      <div className="grid md:grid-cols-2 gap-5">
+        <Card title="Puntuá tus últimas atenciones">
+          <Row a="Clínica Chacras Salud · Guardia 14/12" b={<span className="text-xl text-slate-300">★★★★★</span>} />
+          <Row a="Farmacia Chacras Centro · 10/12" b={<span className="text-xl text-amber-500">★★★★<span className="text-slate-300">★</span></span>} />
+        </Card>
+        <Card title="Mercado: cerca tuyo">
+          <Row a="Silla de ruedas plegable · usada" b="$180.000" />
+          <Row a="Tensiómetro digital · Ortopedia Cuyo" b="$48.500" />
+          <Btn ghost>Publicar algo que ya no uso</Btn>
+        </Card>
+      </div>
+    </PanelLayout>
+  );
+}

@@ -1,0 +1,13 @@
+{
+  "name": "Salud Argentina",
+  "short_name": "Salud AR",
+  "description": "Toda la salud cerca tuyo, en un solo mapa.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#13213B",
+  "theme_color": "#13213B",
+  "lang": "es-AR",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
