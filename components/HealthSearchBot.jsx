@@ -174,13 +174,13 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
                         </div>
                         <div className="mt-2 flex items-center gap-2">
                           <button
-                            onClick={() => onSelectEntity(ent)}
+                            onClick={() => (window.location.href = `/ficha/e${ent.id}`)}
                             className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100"
                           >
                             Ver ficha
                           </button>
                           <button
-                            onClick={() => onBookEntity(ent)}
+                            onClick={() => (window.location.href = `/ficha/e${ent.id}`)}
                             className="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold inline-flex items-center gap-1"
                           >
                             <Calendar className="w-3 h-3" /> Turno
@@ -192,7 +192,8 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
                     {m.results.pharmacies.map((ph) => (
                       <div
                         key={ph.id}
-                        className="p-3 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800"
+                        onClick={() => (window.location.href = `/ficha/f${ph.id}`)}
+                        className="cursor-pointer p-3 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800"
                       >
                         <div className="font-extrabold text-emerald-950 dark:text-emerald-200 text-sm">{ph.name}</div>
                         <div className="text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-1 mt-0.5">
