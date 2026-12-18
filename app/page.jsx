@@ -11,6 +11,7 @@ import { DEFAULT_SALUD_DATA } from "../data/seedData";
 const TABS = ["Profesionales", "Clínicas y guardias", "Farmacias de turno", "Vacunatorios", "Mercado"];
 const ZONES = ["Ciudad", "Godoy Cruz", "Guaymallén", "Las Heras", "Maipú", "Chacras", "Luján"];
 const CHIPS = ["Todo", "Turno hoy", "Teleconsulta", "Acepta OSEP", "Acepta PAMI", "Abierto ahora"];
+const OBRAS = ["OSEP", "OSDE", "PAMI", "Swiss Medical", "Galeno", "Sancor Salud", "Medifé", "IOSFA", "Particular"];
 const SPECIALTIES = ["Clínica médica", "Pediatría", "Odontología", "Psicología", "Ginecología", "Traumatología", "Kinesiología", "Nutrición", "Cardiología", "Dermatología", "Oftalmología", "Fonoaudiología"];
 const TINTS = ["bg-celeste-50", "bg-menta-50", "bg-red-50", "bg-amber-50", "bg-indigo-50", "bg-slate-100"];
 
@@ -24,6 +25,7 @@ export default function HomePage() {
   const [tab, setTab] = useState(0);
   const [chip, setChip] = useState(0);
   const [q, setQ] = useState("");
+  const [donde, setDonde] = useState("");
   const [hello, setHello] = useState("Hola");
 
   useEffect(() => { setData(loadAppData()); setHello(greeting()); }, []);
@@ -55,11 +57,18 @@ export default function HomePage() {
                 </button>
               ))}
             </div>
-            <form className="flex gap-2.5 flex-wrap" onSubmit={(e) => { e.preventDefault(); ask({ query: `${q} ${tab ? TABS[tab] : ""}`.trim() || TABS[tab] }); }}>
-              <label className="flex-[1_1_380px] h-14 bg-white rounded-2xl flex items-center px-4">
-                <span className="sr-only">Qué buscás</span>
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="¿Qué buscás? Ej: pediatra que atienda OSEP"
+            <form className="flex gap-2.5 flex-wrap" onSubmit={(e) => { e.preventDefault(); ask({ query: `${q} ${tab ? TABS[tab] : ""} ${donde}`.trim() || TABS[tab] }); }}>
+              <label className="flex-[1_1_320px] h-14 bg-white rounded-2xl flex items-center px-4">
+                <span className="sr-only">Especialidad u obra social</span>
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Especialidad, obra social o nombre"
                   className="w-full bg-transparent outline-none text-slate-900 text-base sm:text-lg" />
+              </label>
+              <label className="flex-[0_1_200px] h-14 bg-white rounded-2xl flex items-center px-3">
+                <span className="sr-only">¿Dónde?</span>
+                <select value={donde} onChange={(e) => setDonde(e.target.value)} className="w-full bg-transparent outline-none text-slate-900 text-base">
+                  <option value="">¿Dónde? Todas</option>
+                  {ZONES.map((z) => <option key={z} value={z}>{z}</option>)}
+                </select>
               </label>
               <button type="button" onClick={() => ask({ voice: true })} className="h-14 px-5 rounded-2xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2">
                 <Mic className="w-5 h-5" /> Preguntale a Dr. Sal
@@ -74,6 +83,23 @@ export default function HomePage() {
       </section>
 
       <main className="max-w-7xl w-full mx-auto px-5 sm:px-8 py-12 flex flex-col gap-14 text-noche dark:text-slate-100">
+        <section className="grid grid-cols-3 gap-3 sm:gap-5 -mt-4">
+          {[[`${(data.entities || []).length + (data.pharmacies || []).length}`, "lugares y profesionales"], [`${ZONES.length}`, "zonas de Gran Mendoza"], ["Directo", "contacto sin intermediarios"]].map(([n, t]) => (
+            <div key={t} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
+              <div className="text-2xl sm:text-3xl font-extrabold">{n}</div><div className="text-sm text-slate-500 dark:text-slate-400">{t}</div>
+            </div>
+          ))}
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <SectionTitle a="Buscá por" b="obra social" href="/mapa" link="Ver todas" />
+          <div className="flex gap-2 flex-wrap">
+            {OBRAS.map((o) => (
+              <button key={o} onClick={() => ask({ query: o })} className="h-10 px-4 rounded-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-bold hover:border-celeste-600">{o}</button>
+            ))}
+          </div>
+        </section>
+
         <section className="flex flex-col gap-4">
           <SectionTitle a="Destacados" b="de esta semana" href="/mapa" link="Ver todos" />
           <div className="flex gap-2 flex-wrap">
@@ -137,8 +163,22 @@ export default function HomePage() {
           </div>
         </section>
 
+        <section className="flex flex-col gap-4">
+          <SectionTitle a="Buscá por" b="zona" href="/mapa" link="Ver el mapa" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {ZONES.map((z) => {
+              const n = (data.entities || []).filter((e) => (e.zone || "").toLowerCase().includes(z.toLowerCase().split(" ")[0])).length;
+              return (
+                <Link key={z} href={`/mapa?zona=${encodeURIComponent(z)}`} className="flex justify-between items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 font-bold text-noche dark:text-slate-100 hover:border-celeste-600">
+                  <span>{z}</span><span className="text-sm text-slate-500">{n} {n === 1 ? "lugar" : "lugares"}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
         <section className="grid md:grid-cols-3 gap-5">
-          <CTA bg="bg-menta-50" title="Sos profesional" text="Ficha con tu CV, especialidades, agenda online y reseñas verificadas." href="/panel/profesional" link="Ver mi panel" />
+          <CTA bg="bg-menta-50" title="Sos profesional" text="Publicá tu ficha gratis: CV, especialidades, agenda y turnos online." href="/panel/profesional" link="Publicá tu ficha gratis" />
           <CTA bg="bg-celeste-50" title="Tenés una clínica o salita" text="Servicios, guardia, obras sociales y tu equipo en el mapa." href="/panel/institucion" link="Ver mi panel" />
           <CTA bg="bg-amber-50" title="Tenés un comercio" text="Farmacia, óptica u ortopedia: planes de Básico a Tienda." href="/panel/comercio" link="Ver mi panel" />
         </section>
