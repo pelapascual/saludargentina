@@ -78,6 +78,9 @@ export default function InteractiveMapSection({
   locating
 }) {
   const [mapFilter, setMapFilter] = useState("todos");
+  const [esp, setEsp] = useState(""); // especialidad, solo para profesionales
+  const [radio, setRadio] = useState(5); // km alrededor tuyo cuando usás "Cerca mío"
+  const [cercaTipo, setCercaTipo] = useState("farmacia_turno");
   const [activePinId, setActivePinId] = useState(null);
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
@@ -129,17 +132,19 @@ export default function InteractiveMapSection({
           (mapFilter === "farmacia_turno" ? pt.kind === "farmacia" && pt.turno : pt.kind === mapFilter);
         const matchZone =
           !selectedZone || selectedZone === "todas" || `${pt.zone} ${pt.address}`.toLowerCase().includes(selectedZone.toLowerCase().split(" ")[0]);
-        return matchCat && matchZone;
+        const matchEsp = !esp || (pt.kind === "profesional" && (pt.raw.category || "") === esp);
+        return matchCat && matchZone && matchEsp;
       })
       .map((pt) => ({
         ...pt,
         distance: userCoords ? distanceKm(userCoords.lat, userCoords.lng, pt.lat, pt.lng) : null
       }))
+      .filter((pt) => pt.distance == null || !radio || pt.distance <= radio)
       .sort((a, b) => {
         if (a.distance != null && b.distance != null) return a.distance - b.distance;
         return 0;
       });
-  }, [allPoints, mapFilter, selectedZone, userCoords]);
+  }, [allPoints, mapFilter, selectedZone, userCoords, esp, radio]);
 
   const activePoint = useMemo(
     () => filteredPoints.find((p) => p.id === activePinId) || filteredPoints[0] || null,
@@ -235,20 +240,27 @@ export default function InteractiveMapSection({
     return c;
   }, [allPoints]);
   const [cercaOpen, setCercaOpen] = useState(false);
+  const especialidades = useMemo(() => [...new Set(allPoints.filter((p) => p.kind === "profesional").map((p) => p.raw.category).filter(Boolean))].sort(), [allPoints]);
   const chip = (on) => `shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[13px] sm:text-sm font-bold transition ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200"}`;
 
   return (
     <section id="mapa" className="bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4 flex items-center justify-between gap-2 sm:gap-3">
         <div className="flex-1 min-w-0 flex overflow-x-auto sm:flex-wrap items-center gap-1.5 sm:gap-2 -mx-1 px-1">
-          <button onClick={() => setMapFilter("todos")} className={chip(mapFilter === "todos")}>Todo ({allPoints.length})</button>
+          <button onClick={() => { setMapFilter("todos"); setEsp(""); }} className={chip(mapFilter === "todos")}>Todo ({allPoints.length})</button>
           {CAPAS.filter(([k]) => counts[k]).map(([k, label, color]) => (
-            <button key={k} onClick={() => setMapFilter(k)} className={chip(mapFilter === k)}>
+            <button key={k} onClick={() => { setMapFilter(k); if (k !== "profesional") setEsp(""); }} className={chip(mapFilter === k)}>
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: color }} /> {label} ({counts[k]})
             </button>
           ))}
         </div>
 
+        {mapFilter === "profesional" && especialidades.length > 0 && (
+          <select value={esp} onChange={(e) => setEsp(e.target.value)} aria-label="Especialidad" className="shrink-0 h-9 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px] sm:text-sm font-bold max-w-[150px]">
+            <option value="">Todas las especialidades</option>
+            {especialidades.map((x) => <option key={x}>{x}</option>)}
+          </select>
+        )}
         <div className="relative shrink-0">
           <button
             onClick={() => setCercaOpen(!cercaOpen)}
@@ -258,14 +270,24 @@ export default function InteractiveMapSection({
             {locating ? "Ubicando..." : "Cerca mío"}
           </button>
           {cercaOpen && (
-            <div className="absolute right-0 z-30 mt-2 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-3">
-              <p className="text-xs font-bold text-slate-500 px-1 pb-2">¿Qué buscás cerca tuyo?</p>
-              <div className="flex flex-wrap gap-1.5">
-                {[["todos", "Todo"], ...CAPAS.map(([k, l]) => [k, l])].map(([k, l]) => (
-                  <button key={k} onClick={() => { setMapFilter(k); setCercaOpen(false); onRequestGeolocation && onRequestGeolocation(); }}
-                    className="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-menta-50">{l}</button>
-                ))}
-              </div>
+            <div className="absolute right-0 z-30 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-4 grid gap-3 text-sm">
+              <b>¿Qué buscás cerca tuyo?</b>
+              <select value={cercaTipo} onChange={(e) => setCercaTipo(e.target.value)} className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+                {CAPAS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+              {cercaTipo === "profesional" && (
+                <select value={esp} onChange={(e) => setEsp(e.target.value)} className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+                  <option value="">Cualquier especialidad</option>
+                  {especialidades.map((x) => <option key={x}>{x}</option>)}
+                </select>
+              )}
+              <label className="grid gap-1">A no más de
+                <select value={radio} onChange={(e) => setRadio(Number(e.target.value))} className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
+                  {[1, 2, 5, 10, 20, 50].map((r) => <option key={r} value={r}>{r} km</option>)}
+                </select>
+              </label>
+              <button onClick={() => { setMapFilter(cercaTipo); if (cercaTipo !== "profesional") setEsp(""); setCercaOpen(false); onRequestGeolocation && onRequestGeolocation(); }}
+                className="h-10 rounded-xl bg-menta text-noche font-extrabold">Buscar cerca mío</button>
             </div>
           )}
         </div>
