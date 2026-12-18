@@ -1,5 +1,7 @@
 "use client";
 
+import AgendaEditor from "../../../components/AgendaEditor";
+import SolicitudesTurno from "../../../components/SolicitudesTurno";
 import PanelLayout, { Card, Row, Tag, Btn, Stat } from "../../../components/PanelLayout";
 
 const TURNOS = [
@@ -13,7 +15,7 @@ const TAGS = ["Pediatría", "Neonatología", "Control niño sano", "Vacunación"
 export default function PanelProfesional() {
   return (
     <PanelLayout role="Profesional" who="Dra. Lucía Benítez"
-      nav={["Agenda", "Mi ficha y CV", "Especialidades", "Dónde atiendo", "Pacientes", "Estudios y resúmenes", "Reseñas", "Estadísticas", "Plan"]}
+      nav={["Agenda", "Mi agenda: días y horarios", "Mi ficha y CV", "Especialidades", "Dónde atiendo", "Pacientes", "Estudios y resúmenes", "Reseñas", "Estadísticas", "Plan"]}
       title="Agenda de hoy" action={<div className="flex gap-2"><Btn ghost>Bloquear horario</Btn><Btn>Nuevo turno</Btn></div>}>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
         <Stat label="Turnos hoy" value="12" />
@@ -34,9 +36,12 @@ export default function PanelProfesional() {
           <p className="text-sm text-slate-500">80% · falta foto y video de presentación</p>
           <Row a="Matrícula MP 12105" b={<Tag>Verificada</Tag>} />
           <Row a="Atiende en" b="2 lugares" />
+          <label className="flex items-center justify-between gap-3 text-sm py-2"><span>Mostrar mi WhatsApp en la ficha <span className="text-slate-500">(opcional)</span></span><input type="checkbox" className="w-5 h-5 accent-[#0E7A55]" /></label>
           <Btn ghost>Editar CV y formación</Btn>
         </Card>
       </div>
+      <SolicitudesTurno />
+      <AgendaEditor />
       <Card title="Mis especialidades (etiquetas)">
         <div className="flex flex-wrap gap-2">
           {TAGS.map((t) => <span key={t} className="h-9 px-4 rounded-full bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center">{t} ✓</span>)}

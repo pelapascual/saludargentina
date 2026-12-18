@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Phone, MessageCircle, Share2, Star } from "lucide-react";
 import SiteHeader from "../../../components/SiteHeader";
 import MiniMap from "../../../components/MiniMap";
+import PedirTurno from "../../../components/PedirTurno";
 import { loadAppData } from "../../../lib/store";
 import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
 
@@ -51,8 +52,13 @@ export default function FichaView({ id }) {
             <p className="text-slate-300">{item.category}{item.zone ? ` · ${item.zone}` : ""}</p>
             {item.matricula && <p className="text-sm font-bold text-menta">✓ {item.matricula}</p>}
             <div className="flex gap-2 flex-wrap mt-2">
-              {phone && <a href={`https://wa.me/${phone}`} className="h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> WhatsApp</a>}
-              {phone && <a href={`tel:${phone}`} className="h-11 px-4 rounded-xl bg-celeste text-[#0B1A30] font-bold flex items-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
+              {item.type === "profesional" && <PedirTurno nombre={item.name} obrasSociales={item.insurances || []} />}
+              {item.type === "profesional" ? (
+                phone && item.showWhatsapp && <a href={`https://wa.me/${phone}`} className="h-11 px-4 rounded-xl border border-noche-3 font-bold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> WhatsApp</a>
+              ) : (
+                phone && <a href={`https://wa.me/${phone}`} className="h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> WhatsApp</a>
+              )}
+              {phone && item.type !== "profesional" && <a href={`tel:${phone}`} className="h-11 px-4 rounded-xl bg-celeste text-[#0B1A30] font-bold flex items-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
               <button onClick={share} className="h-11 px-4 rounded-xl border border-noche-3 font-bold flex items-center gap-2"><Share2 className="w-4 h-4" /> {copied ? "Link copiado" : "Compartir"}</button>
             </div>
           </div>
