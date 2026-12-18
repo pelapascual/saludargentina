@@ -14,7 +14,7 @@ import { DEFAULT_SALUD_DATA } from "../data/seedData";
 const TABS = ["Profesionales", "Clínicas y guardias", "Farmacias de turno", "Vacunatorios", "Mercado"];
 const ZONES = ["Ciudad", "Godoy Cruz", "Guaymallén", "Las Heras", "Maipú", "Chacras", "Luján"];
 const CHIPS = ["Todo", "Turno hoy", "Teleconsulta", "Acepta OSEP", "Acepta PAMI", "Abierto ahora"];
-const OBRAS = ["OSEP", "OSDE", "PAMI", "Swiss Medical", "Galeno", "Sancor Salud", "Medifé", "IOSFA", "Particular"];
+import { OBRAS_SOCIALES as OBRAS } from "../lib/obrasSociales";
 const SPECIALTIES = ["Clínica médica", "Pediatría", "Odontología", "Psicología", "Ginecología", "Traumatología", "Kinesiología", "Nutrición", "Cardiología", "Dermatología", "Oftalmología", "Fonoaudiología"];
 const TINTS = ["bg-celeste-50", "bg-menta-50", "bg-red-50", "bg-amber-50", "bg-indigo-50", "bg-slate-100"];
 
@@ -31,6 +31,7 @@ export default function HomePage() {
   const [donde, setDonde] = useState("");
   const [hello, setHello] = useState("Hola");
   const [nombre, setNombre] = useState("");
+  const [todasOS, setTodasOS] = useState(false);
 
   useEffect(() => { setHello(greeting()); }, []);
 
@@ -100,9 +101,10 @@ export default function HomePage() {
         <section className="flex flex-col gap-4">
           <SectionTitle a="Buscá por" b="obra social" href="/profesionales" link="Ver todas" />
           <div className="flex gap-2 flex-wrap">
-            {OBRAS.map((o) => (
+            {(todasOS ? OBRAS : OBRAS.slice(0, 9)).map((o) => (
               <button key={o} onClick={() => buscar(o)} className="h-10 px-4 rounded-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-bold hover:border-celeste-600">{o}</button>
             ))}
+            <button onClick={() => setTodasOS(!todasOS)} className="h-10 px-4 rounded-full bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold">{todasOS ? "Ver menos" : `Ver todas (${OBRAS.length})`}</button>
           </div>
         </section>
 

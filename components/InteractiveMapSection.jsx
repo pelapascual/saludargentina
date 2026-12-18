@@ -1,5 +1,7 @@
 "use client";
 
+import { TILE_URL, TILE_ATTR } from "../lib/leaflet";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, Navigation, Phone, Calendar, ExternalLink } from "lucide-react";
 
@@ -160,8 +162,8 @@ export default function InteractiveMapSection({
       });
       L.control.zoom({ position: "bottomright" }).addTo(map);
 
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-        attribution: "&copy; OpenStreetMap &copy; CARTO"
+      L.tileLayer(TILE_URL, {
+        attribution: TILE_ATTR
       }).addTo(map);
 
       markersLayerRef.current = L.layerGroup().addTo(map);
