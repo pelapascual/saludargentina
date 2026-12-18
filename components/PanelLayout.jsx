@@ -32,7 +32,11 @@ export default function PanelLayout({ role, who, nav, title, action, children })
               n.startsWith("# ") ? (
                 <span key={n} className="px-3 pt-4 pb-1 text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">{n.slice(2)}</span>
               ) : (
-                <span key={n} className={`px-3 py-2.5 rounded-xl text-sm ${i === 0 ? "bg-menta-700 font-bold" : "text-slate-300"}`}>{n}</span>
+                (() => {
+                  const [label, href] = n.split("|");
+                  const cls = `px-3 py-2.5 rounded-xl text-sm ${label === title || (i === 0 && !nav.some((x) => x.split("|")[0] === title)) ? "bg-menta-700 font-bold" : "text-slate-300"} ${href ? "hover:bg-noche-2" : ""}`;
+                  return href ? <a key={n} href={href} className={cls}>{label}</a> : <span key={n} className={cls}>{label}</span>;
+                })()
               )
             )}
           </nav>

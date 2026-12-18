@@ -2,15 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { SUPERADMIN_NAV as NAV } from "../../../lib/superadminNav";
 import PanelLayout, { Card, Btn, Stat } from "../../../components/PanelLayout";
 
-const NAV = [
-  "Inicio",
-  "# Directorio", "Profesionales", "Instituciones", "Comercios", "Moderación", "Reseñas", "Destacados", "Etiquetas de especialidades",
-  "# Clientes y plata", "CRM", "Cobros", "Planes y precios", "Facturación",
-  "# El sitio", "Portada y textos", "Banners y publicidad", "Zonas y mapa", "Farmacias de turno", "Actualizar sitio",
-  "# Avisos", "Notificaciones push", "Mensajes"
-];
 // Visitas a fichas por día (datos de ejemplo, últimos 30 días)
 const VISITAS = [0, 0, 1, 0, 2, 1, 0, 3, 2, 4, 3, 5, 2, 6, 4, 8, 7, 5, 9, 12, 10, 8, 14, 11, 16, 13, 18, 22, 19, 25];
 const PLANES = [["Básico", 64], ["Intermedio", 18], ["Pro", 9], ["Full", 5], ["Tienda", 3]];
