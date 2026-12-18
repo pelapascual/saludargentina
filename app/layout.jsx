@@ -1,5 +1,6 @@
 import "./globals.css";
 import PwaRegister from "../components/PwaRegister";
+import BottomBar from "../components/BottomBar";
 
 export const metadata = {
   title: "Salud Argentina | Red Médica, Farmacias y Servicios en Mendoza",
@@ -29,6 +30,7 @@ export default function RootLayout({ children }) {
       </head>
       <body className="antialiased text-base bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
         {children}
+        <BottomBar />
         <PwaRegister />
       </body>
     </html>

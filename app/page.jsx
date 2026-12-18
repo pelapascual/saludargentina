@@ -43,47 +43,47 @@ export default function HomePage() {
       <SiteHeader subtitle="Gran Mendoza" />
 
       <section className="bg-noche text-white">
-        <nav className="max-w-7xl mx-auto px-5 sm:px-8 pb-3 flex gap-5 flex-wrap text-sm font-semibold text-slate-400" aria-label="Zonas">
+        <nav className="hidden sm:flex max-w-7xl mx-auto px-5 sm:px-8 pb-3 gap-5 flex-wrap text-sm font-semibold text-slate-400" aria-label="Zonas">
           {ZONES.map((z) => (
             <Link key={z} href={`/mapa?zona=${encodeURIComponent(z)}`} className="text-slate-400 hover:text-white">{z}</Link>
           ))}
         </nav>
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-8 pb-14 flex flex-col gap-7">
-          <p className="text-celeste font-semibold">{hello}{nombre && `, ${nombre}`} 👋</p>
-          <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.03] max-w-4xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-4 sm:pt-8 pb-6 sm:pb-14 flex flex-col gap-3 sm:gap-7">
+          <p className="text-celeste font-semibold text-sm sm:text-base">{hello}{nombre && `, ${nombre}`} 👋</p>
+          <h1 className="text-[28px] sm:text-6xl font-extrabold tracking-tight leading-[1.03] max-w-4xl">
             Toda la salud cerca tuyo, <em className="font-serif font-medium text-menta">en un solo mapa.</em>
           </h1>
-          <div className="bg-noche-2 border border-noche-3 rounded-3xl p-4 sm:p-5 flex flex-col gap-4 max-w-5xl">
-            <div className="flex gap-1.5 flex-wrap" role="tablist">
+          <div className="bg-noche-2 border border-noche-3 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col gap-3 sm:gap-4 max-w-5xl">
+            <div className="flex gap-1 overflow-x-auto -mx-1 px-1 sm:flex-wrap" role="tablist">
               {TABS.map((t, i) => (
                 <button key={t} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
-                  className={`px-4 py-2.5 rounded-xl text-[15px] font-bold transition ${tab === i ? "bg-menta text-[#0B1A30]" : "text-slate-300 hover:text-white"}`}>
+                  className={`shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-sm sm:text-[15px] font-bold transition ${tab === i ? "bg-menta text-[#0B1A30]" : "text-slate-300 hover:text-white"}`}>
                   {t}
                 </button>
               ))}
             </div>
-            <form className="flex gap-2.5 flex-wrap" onSubmit={(e) => { e.preventDefault(); buscar(q.trim() || TABS[tab], donde); }}>
-              <label className="flex-[1_1_320px] h-14 bg-white rounded-2xl flex items-center px-4">
+            <form className="flex gap-2 sm:gap-2.5 flex-wrap" onSubmit={(e) => { e.preventDefault(); buscar(q.trim() || TABS[tab], donde); }}>
+              <label className="flex-[1_1_100%] sm:flex-[1_1_320px] h-12 sm:h-14 bg-white rounded-2xl flex items-center px-4">
                 <span className="sr-only">Especialidad u obra social</span>
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Especialidad, obra social o nombre"
                   className="w-full bg-transparent outline-none text-slate-900 text-base sm:text-lg" />
               </label>
-              <label className="flex-[0_1_200px] h-14 bg-white rounded-2xl flex items-center px-3">
+              <label className="flex-[1_1_0] sm:flex-[0_1_200px] h-12 sm:h-14 bg-white rounded-2xl flex items-center px-3">
                 <span className="sr-only">¿Dónde?</span>
                 <select value={donde} onChange={(e) => setDonde(e.target.value)} className="w-full bg-transparent outline-none text-slate-900 text-base">
                   <option value="">¿Dónde? Todas</option>
                   {ZONES.map((z) => <option key={z} value={z}>{z}</option>)}
                 </select>
               </label>
-              <button type="submit" className="h-14 px-6 rounded-2xl bg-menta text-[#0B1A30] font-extrabold">Buscar</button>
-              <button type="button" onClick={() => ask({ voice: true })} title="Dr. Sal busca por vos, escribiendo o por audio" className="h-14 px-5 rounded-2xl border border-menta text-menta font-bold flex items-center gap-2">
+              <button type="submit" className="h-12 sm:h-14 px-6 rounded-2xl bg-menta text-[#0B1A30] font-extrabold">Buscar</button>
+              <button type="button" onClick={() => ask({ voice: true })} title="Dr. Sal busca por vos, escribiendo o por audio" className="hidden sm:flex h-14 px-5 rounded-2xl border border-menta text-menta font-bold items-center gap-2">
                 <Mic className="w-5 h-5" /> Buscalo por mí
               </button>
-              <Link href="/mapa" className="h-14 px-5 rounded-2xl bg-celeste text-[#0B1A30] font-bold flex items-center gap-2">
+              <Link href="/mapa" className="hidden sm:flex h-14 px-5 rounded-2xl bg-celeste text-[#0B1A30] font-bold items-center gap-2">
                 <MapPin className="w-5 h-5" /> Ver en el mapa
               </Link>
             </form>
-            <p className="text-sm text-slate-400"><span className="text-celeste font-bold">Probá:</span> “farmacia de turno abierta ahora” · “dentista de urgencia en Godoy Cruz” · “vacuna antigripal sin turno”</p>
+            <p className="hidden sm:block text-sm text-slate-400"><span className="text-celeste font-bold">Probá:</span> “farmacia de turno abierta ahora” · “dentista de urgencia en Godoy Cruz” · “vacuna antigripal sin turno”</p>
           </div>
         </div>
       </section>

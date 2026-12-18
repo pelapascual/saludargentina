@@ -35,11 +35,11 @@ export default function MapaPage() {
   return (
     <div className="min-h-screen bg-[#F6F8F7] dark:bg-noche text-noche dark:text-white">
       <SiteHeader />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        <h1 className="text-3xl font-extrabold tracking-tight">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-6">
+        <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight">
           Toda la salud <span className="font-serif italic font-medium text-menta-700 dark:text-menta">en el mapa</span>
         </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-300 mt-1">Profesionales, farmacias de turno, centros y comercios cerca tuyo.</p>
+        <p className="hidden sm:block text-sm text-slate-500 dark:text-slate-300 mt-1">Profesionales, farmacias de turno, centros y comercios cerca tuyo.</p>
         {zona !== "todas" && <button onClick={() => { setZona("todas"); window.history.replaceState(null, "", "/mapa"); }} className="mt-3 h-9 px-3 rounded-full bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold">Zona: {zona} ✕</button>}
       </div>
       <InteractiveMapSection
