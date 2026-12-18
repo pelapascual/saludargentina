@@ -21,9 +21,22 @@ export default function AdminPage() {
     setToken(savedToken);
   }, []);
 
-  const handleLogin = (e) => {
+  // La contraseña nunca se guarda en el código: el build recibe solo su hash SHA-256
+  // desde el secreto ADMIN_PASSWORD_SHA256 de GitHub Actions.
+  const ADMIN_HASH = (process.env.NEXT_PUBLIC_ADMIN_PASSWORD_SHA256 || "").trim().toLowerCase();
+
+  const sha256Hex = async (text) => {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  };
+
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (passInput === (data.config.adminPassword || "salud2026")) {
+    if (!ADMIN_HASH) {
+      setStatusMsg("El panel está bloqueado: falta configurar el secreto ADMIN_PASSWORD_SHA256 en GitHub.");
+      return;
+    }
+    if ((await sha256Hex(passInput)) === ADMIN_HASH) {
       setAuthed(true);
       setStatusMsg("");
     } else {
@@ -65,7 +78,9 @@ export default function AdminPage() {
         sha = meta.sha;
       }
 
-      const fileSource = `export const DEFAULT_SALUD_DATA = ${JSON.stringify(data, null, 2)};\n`;
+      const { adminPassword: _omit, ...publicConfig } = data.config || {};
+      const publicData = { ...data, config: publicConfig };
+      const fileSource = `export const DEFAULT_SALUD_DATA = ${JSON.stringify(publicData, null, 2)};\n`;
       const encoded = btoa(unescape(encodeURIComponent(fileSource)));
 
       const putRes = await fetch(apiUrl, {
@@ -454,17 +469,6 @@ export default function AdminPage() {
         {tab === "config" && (
           <div className="bg-white p-7 rounded-3xl border border-slate-200 max-w-2xl space-y-4">
             <h2 className="text-xl font-extrabold text-slate-900">Configuración General & GitHub</h2>
-            <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Contraseña Admin</label>
-              <input
-                type="text"
-                value={data.config.adminPassword}
-                onChange={(e) =>
-                  updateAndSave({ ...data, config: { ...data.config, adminPassword: e.target.value } })
-                }
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm"
-              />
-            </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1">Usuario GitHub</label>
