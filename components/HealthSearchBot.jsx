@@ -163,7 +163,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
 
                 {m.results && (
                   <div className="mt-2 w-full space-y-2">
-                    {m.results.entities.map((ent) => (
+                    {[["Especialistas", m.results.entities.filter((x) => x.type === "profesional")], ["Lugares", m.results.entities.filter((x) => x.type !== "profesional")]].map(([g, arr]) => arr.length > 0 && (<div key={g} className="space-y-2"><div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">{g}</div>{arr.map((ent) => (
                       <div
                         key={ent.id}
                         className="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs"
@@ -187,7 +187,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
                           </button>
                         </div>
                       </div>
-                    ))}
+                    ))}</div>))}
 
                     {m.results.pharmacies.map((ph) => (
                       <div

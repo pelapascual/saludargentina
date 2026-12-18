@@ -1,5 +1,7 @@
 "use client";
 
+import useAppData from "../../lib/useAppData";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import SiteHeader from "../../components/SiteHeader";
@@ -11,12 +13,13 @@ import { DEFAULT_SALUD_DATA } from "../../data/seedData";
 // Mapa nuevo: mismo encabezado que la portada; cada pin lleva a su ficha.
 export default function MapaPage() {
   const router = useRouter();
-  const [data, setData] = useState(DEFAULT_SALUD_DATA);
+  const [data] = useAppData();
   const [userCoords, setUserCoords] = useState(null);
   const [locating, setLocating] = useState(false);
+  const [zona, setZona] = useState("todas");
+  useEffect(() => { const z = new URLSearchParams(window.location.search).get("zona"); if (z) setZona(z); }, []);
 
-  useEffect(() => setData(loadAppData()), []);
-
+  
   const ficha = (ent) => router.push(`/ficha/${(data.pharmacies || []).includes(ent) ? "f" : "e"}${ent.id}`);
 
   const geolocate = () => {
@@ -37,11 +40,12 @@ export default function MapaPage() {
           Toda la salud <span className="font-serif italic font-medium text-menta-700 dark:text-menta">en el mapa</span>
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-300 mt-1">Profesionales, farmacias de turno, centros y comercios cerca tuyo.</p>
+        {zona !== "todas" && <button onClick={() => { setZona("todas"); window.history.replaceState(null, "", "/mapa"); }} className="mt-3 h-9 px-3 rounded-full bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold">Zona: {zona} ✕</button>}
       </div>
       <InteractiveMapSection
         entities={data.entities}
         pharmacies={data.pharmacies}
-        selectedZone="todas"
+        selectedZone={zona}
         onSelectEntity={ficha}
         onBookEntity={ficha}
         userCoords={userCoords}

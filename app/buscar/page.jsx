@@ -1,0 +1,93 @@
+"use client";
+
+import useAppData from "../../lib/useAppData";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Mic, MapPin } from "lucide-react";
+import SiteHeader from "../../components/SiteHeader";
+import HealthSearchBot from "../../components/HealthSearchBot";
+import Avisarme from "../../components/Avisarme";
+import { capaDe, CAPAS } from "../../components/InteractiveMapSection";
+import { loadAppData } from "../../lib/store";
+import { DEFAULT_SALUD_DATA } from "../../data/seedData";
+
+// Resultados de la guía: especialistas y lugares por separado, porque un consultorio
+// puede ofrecer una especialidad sin tener a sus profesionales cargados (y al revés).
+const norm = (t) => (t || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const capaLabel = (k) => (CAPAS.find((c) => c[0] === k) || [])[1];
+
+export default function Buscar() {
+  const [data] = useAppData();
+  const [q, setQ] = useState("");
+  const [donde, setDonde] = useState("");
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    setQ(sp.get("q") || ""); setDonde(sp.get("donde") || "");
+  }, []);
+
+  const words = norm(q).split(/\s+/).filter((w) => w.length > 2);
+  const hit = (txt) => !words.length || words.some((w) => norm(txt).includes(w));
+  const enZona = (z) => !donde || norm(z).includes(norm(donde));
+  const texto = (e) => `${e.name} ${e.category} ${(e.expertoEn || []).join(" ")} ${(e.tags || e.especialidades || []).join(" ")} ${(e.insurances || []).join(" ")} ${e.zone}`;
+  const ents = (data.entities || []).filter((e) => hit(texto(e)) && enZona(`${e.zone} ${e.address}`));
+  const especialistas = ents.filter((e) => e.type === "profesional");
+  const lugares = ents.filter((e) => e.type !== "profesional");
+  const farmacias = (data.pharmacies || []).filter((p) => hit(`farmacia turno ${p.name} ${p.area} ${p.address}`) && enZona(`${p.area} ${p.address}`));
+  const productos = (data.products || []).filter((p) => words.length && hit(`${p.name} ${p.category}`));
+
+  const Tarjeta = ({ href, titulo, sub, extra }) => (
+    <Link href={href} className="block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 hover:border-celeste-600">
+      <b>{titulo}</b><div className="text-sm text-slate-500">{sub}</div>{extra}
+    </Link>
+  );
+  const Grupo = ({ titulo, vacio, children, n }) => (
+    <section className="grid gap-3">
+      <h2 className="text-xl font-extrabold">{titulo} <span className="text-slate-400 font-medium">({n})</span></h2>
+      {n ? <div className="grid sm:grid-cols-2 gap-3">{children}</div> : <p className="text-sm text-slate-500">{vacio}</p>}
+    </section>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#F6F8F7] dark:bg-noche text-noche dark:text-white">
+      <SiteHeader />
+      <main className="max-w-5xl mx-auto px-4 py-6 grid gap-7">
+        <form onSubmit={(e) => { e.preventDefault(); window.history.replaceState(null, "", `/buscar?q=${encodeURIComponent(q)}${donde ? "&donde=" + encodeURIComponent(donde) : ""}`); }} className="flex flex-wrap gap-2">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Especialidad, obra social o nombre" className="flex-[1_1_260px] h-12 px-4 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900" />
+          <input value={donde} onChange={(e) => setDonde(e.target.value)} placeholder="¿Dónde?" className="flex-[0_1_180px] h-12 px-4 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900" />
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("drsal:open", { detail: { query: q } }))} className="h-12 px-4 rounded-2xl border border-menta-700 text-menta-700 dark:text-menta font-bold flex items-center gap-2"><Mic className="w-4 h-4" /> Buscalo por mí</button>
+          <Link href="/mapa" className="h-12 px-4 rounded-2xl bg-celeste text-noche font-bold flex items-center gap-2"><MapPin className="w-4 h-4" /> Mapa</Link>
+        </form>
+        <h1 className="text-3xl font-extrabold tracking-tight -mb-3">{q ? <>Resultados para <span className="font-serif italic font-medium text-menta-700 dark:text-menta">{q}</span></> : "Toda la guía"}{donde && ` en ${donde}`}</h1>
+
+        <Grupo titulo="Especialistas" n={especialistas.length} vacio="No hay especialistas cargados con eso todavía. Mirá los lugares de abajo.">
+          {especialistas.map((e) => (
+            <div key={e.id} className="relative">
+              <Tarjeta href={`/ficha/e${e.id}`} titulo={e.name} sub={`${e.category} · ${e.zone}`} extra={e.nextSlot && <div className="text-xs text-menta-700 font-bold mt-1">Próximo turno: {e.nextSlot}</div>} />
+              <div className="absolute top-3 right-3"><Avisarme objetoTipo="profesional" objetoId={`e${e.id}`} nombre={e.name} link={`/ficha/e${e.id}`} className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" /></div>
+            </div>
+          ))}
+        </Grupo>
+        <Grupo titulo="Lugares: clínicas, consultorios y centros" n={lugares.length} vacio="No encontramos lugares con eso.">
+          {lugares.map((e) => <Tarjeta key={e.id} href={`/ficha/e${e.id}`} titulo={e.name} sub={`${capaLabel(capaDe(e)) || ""} · ${e.category} · ${e.zone}`} />)}
+        </Grupo>
+        {farmacias.length > 0 && words.some((w) => "farmacia turno".includes(w)) && (
+          <Grupo titulo="Farmacias" n={farmacias.length}>
+            {farmacias.map((p) => <Tarjeta key={p.id} href={`/ficha/f${p.id}`} titulo={p.name} sub={`${p.hours} · ${p.area}`} />)}
+          </Grupo>
+        )}
+        {productos.length > 0 && (
+          <Grupo titulo="Productos" n={productos.length}>
+            {productos.map((p) => (
+              <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex justify-between items-center gap-3">
+                <div><b>{p.name}</b><div className="text-sm text-slate-500">{p.category} · ${Number(p.price).toLocaleString("es-AR")}</div></div>
+                <Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link="/buscar" precio={p.price} className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" />
+              </div>
+            ))}
+          </Grupo>
+        )}
+      </main>
+      <HealthSearchBot data={data} lang="es" />
+    </div>
+  );
+}

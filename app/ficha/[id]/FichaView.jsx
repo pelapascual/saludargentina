@@ -1,10 +1,13 @@
 "use client";
 
+import useAppData from "../../../lib/useAppData";
+
 import { useEffect, useState } from "react";
 import { Phone, MessageCircle, Share2, Star } from "lucide-react";
 import SiteHeader from "../../../components/SiteHeader";
 import MiniMap from "../../../components/MiniMap";
 import PedirTurno from "../../../components/PedirTurno";
+import Avisarme from "../../../components/Avisarme";
 import MediosPago from "../../../components/MediosPago";
 import { linkMatricula } from "../../../lib/matricula";
 import { loadAppData } from "../../../lib/store";
@@ -27,11 +30,10 @@ function find(data, id) {
 }
 
 export default function FichaView({ id }) {
-  const [data, setData] = useState(DEFAULT_SALUD_DATA);
+  const [data] = useAppData();
   const [rate, setRate] = useState(0);
   const [copied, setCopied] = useState(false);
-  useEffect(() => setData(loadAppData()), []);
-
+  
   const item = find(data, id);
   if (!item) return <div className="p-10">No encontramos esta ficha.</div>;
   const st = STYLE[item.type] || STYLE.profesional;
@@ -66,6 +68,7 @@ export default function FichaView({ id }) {
                 phone && <a href={`https://wa.me/${phone}`} className="h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> WhatsApp</a>
               )}
               {phone && item.type !== "profesional" && <a href={`tel:${phone}`} className="h-11 px-4 rounded-xl bg-celeste text-[#0B1A30] font-bold flex items-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
+              <Avisarme objetoTipo={item.type === "profesional" ? "profesional" : "lugar"} objetoId={id} nombre={item.name} link={`/ficha/${id}`} />
               <button onClick={share} className="h-11 px-4 rounded-xl border border-noche-3 font-bold flex items-center gap-2"><Share2 className="w-4 h-4" /> {copied ? "Link copiado" : "Compartir"}</button>
             </div>
           </div>
