@@ -5,6 +5,8 @@ import useAppData from "../lib/useAppData";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Mic, MapPin, Phone } from "lucide-react";
+import { useRouter } from "next/navigation";
+import InteractiveMapSection from "../components/InteractiveMapSection";
 import SiteHeader from "../components/SiteHeader";
 import PedirNombre from "../components/PedirNombre";
 import HealthSearchBot from "../components/HealthSearchBot";
@@ -32,6 +34,8 @@ export default function HomePage() {
   const [hello, setHello] = useState("Hola");
   const [nombre, setNombre] = useState("");
   const [todasOS, setTodasOS] = useState(false);
+  const [coords, setCoords] = useState(null);
+  const router = useRouter();
 
   useEffect(() => { setHello(greeting()); }, []);
 
@@ -49,7 +53,7 @@ export default function HomePage() {
             <Link key={z} href={`/mapa?zona=${encodeURIComponent(z)}`} className="text-slate-400 hover:text-white">{z}</Link>
           ))}
         </nav>
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-4 sm:pt-8 pb-6 sm:pb-14 flex flex-col gap-3 sm:gap-7">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 pt-4 sm:pt-8 pb-5 sm:pb-8 flex flex-col gap-3 sm:gap-7">
           <p className="text-celeste font-semibold text-sm sm:text-base">{hello}{nombre && `, ${nombre}`} 👋</p>
           <h1 className="text-[28px] sm:text-6xl font-extrabold tracking-tight leading-[1.03] max-w-4xl">
             Toda la salud cerca tuyo, <em className="font-serif font-medium text-menta">en un solo mapa.</em>
@@ -89,8 +93,20 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Mapa en vivo como vista principal, debajo del buscador */}
+      <InteractiveMapSection
+        entities={data.entities}
+        pharmacies={data.pharmacies}
+        selectedZone="todas"
+        onSelectEntity={(e) => router.push(`/ficha/${(data.pharmacies || []).includes(e) ? "f" : "e"}${e.id}`)}
+        onBookEntity={(e) => router.push(`/ficha/${(data.pharmacies || []).includes(e) ? "f" : "e"}${e.id}`)}
+        userCoords={coords}
+        onRequestGeolocation={() => navigator.geolocation && navigator.geolocation.getCurrentPosition((p) => setCoords({ lat: p.coords.latitude, lng: p.coords.longitude }))}
+        locating={false}
+      />
+
       <main className="max-w-7xl w-full mx-auto px-5 sm:px-8 py-12 flex flex-col gap-14 text-noche dark:text-slate-100">
-        <section className="grid grid-cols-3 gap-3 sm:gap-5 -mt-4">
+        <section className="grid grid-cols-3 gap-3 sm:gap-5">
           {[[`${(data.entities || []).length + (data.pharmacies || []).length}`, "lugares y profesionales"], [`${ZONES.length}`, "zonas de Gran Mendoza"], ["Directo", "contacto sin intermediarios"]].map(([n, t]) => (
             <div key={t} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5">
               <div className="text-2xl sm:text-3xl font-extrabold">{n}</div><div className="text-sm text-slate-500 dark:text-slate-400">{t}</div>
@@ -136,19 +152,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="grid lg:grid-cols-[3fr_2fr] gap-5">
-          <Link href="/mapa" className="relative rounded-3xl overflow-hidden min-h-[320px] bg-[#E6EDE9] block">
-            <svg className="absolute inset-0 w-full h-full" viewBox="0 0 700 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <path d="M60 40h160v110H60zM460 220h200v120H460z" fill="#D2E5D0" />
-              <path d="M0 180H700M0 80H700M150 0V360M380 0V360M560 0V360" stroke="#fff" strokeWidth="12" />
-              {[[200,120,"#1C8FC7"],[420,150,"#D93A2B"],[320,240,"#0E7A55"],[520,100,"#1C8FC7"],[610,260,"#A15C00"]].map(([x,y,c]) => <circle key={x} cx={x} cy={y} r="13" fill={c} stroke="#fff" strokeWidth="4" />)}
-            </svg>
-            <div className="absolute left-5 top-5 bg-white rounded-2xl p-4 max-w-[280px] text-noche">
-              <h2 className="font-extrabold text-xl">Explorá el mapa</h2>
-              <p className="text-sm text-slate-600 mt-1">Médicos, clínicas, salitas, farmacias y vacunatorios con capas por rubro.</p>
-            </div>
-            <span className="absolute right-5 bottom-5 bg-noche text-white px-4 py-3 rounded-xl font-extrabold">Abrir mapa completo →</span>
-          </Link>
+        <section className="grid gap-5">
           <div className="bg-noche text-white rounded-3xl p-6 flex flex-col">
             <p className="text-xs font-extrabold text-menta tracking-wider">HOY</p>
             <h2 className="text-2xl font-extrabold mt-1 mb-2">Farmacias de turno</h2>
