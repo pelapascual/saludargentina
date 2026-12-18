@@ -71,6 +71,7 @@ export default function InteractiveMapSection({
   entities,
   pharmacies,
   selectedZone,
+  busqueda = "",
   onSelectEntity,
   onBookEntity,
   userCoords,
@@ -133,7 +134,9 @@ export default function InteractiveMapSection({
         const matchZone =
           !selectedZone || selectedZone === "todas" || `${pt.zone} ${pt.address}`.toLowerCase().includes(selectedZone.toLowerCase().split(" ")[0]);
         const matchEsp = !esp || (pt.kind === "profesional" && (pt.raw.category || "") === esp);
-        return matchCat && matchZone && matchEsp;
+        const sinTilde = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const matchQ = !busqueda || sinTilde(busqueda).split(/\s+/).filter(Boolean).every((w) => sinTilde(`${pt.title} ${pt.subtitle} ${pt.raw.category || ""} ${pt.raw.subtipo || ""} ${(pt.raw.tags || []).join(" ")}`).includes(w));
+        return matchCat && matchZone && matchEsp && matchQ;
       })
       .map((pt) => ({
         ...pt,
@@ -144,7 +147,7 @@ export default function InteractiveMapSection({
         if (a.distance != null && b.distance != null) return a.distance - b.distance;
         return 0;
       });
-  }, [allPoints, mapFilter, selectedZone, userCoords, esp, radio]);
+  }, [allPoints, mapFilter, selectedZone, userCoords, esp, radio, busqueda]);
 
   const activePoint = useMemo(
     () => filteredPoints.find((p) => p.id === activePinId) || filteredPoints[0] || null,
@@ -247,7 +250,7 @@ export default function InteractiveMapSection({
     <section id="mapa" className="bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4 flex items-center justify-between gap-2 sm:gap-3">
         <div className="flex-1 min-w-0 flex overflow-x-auto sm:flex-wrap items-center gap-1.5 sm:gap-2 -mx-1 px-1">
-          <button onClick={() => { setMapFilter("todos"); setEsp(""); }} className={chip(mapFilter === "todos")}>Todo ({allPoints.length})</button>
+          <button onClick={() => { setMapFilter("todos"); setEsp(""); setRadio(0); }} className={chip(mapFilter === "todos")}>Todo ({allPoints.length})</button>
           {CAPAS.filter(([k]) => counts[k]).map(([k, label, color]) => (
             <button key={k} onClick={() => { setMapFilter(k); if (k !== "profesional") setEsp(""); }} className={chip(mapFilter === k)}>
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: color }} /> {label} ({counts[k]})
@@ -284,9 +287,10 @@ export default function InteractiveMapSection({
               <label className="grid gap-1">A no más de
                 <select value={radio} onChange={(e) => setRadio(Number(e.target.value))} className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent">
                   {[1, 2, 5, 10, 20, 50].map((r) => <option key={r} value={r}>{r} km</option>)}
+                  <option value={0}>Sin límite (ver todo)</option>
                 </select>
               </label>
-              <button onClick={() => { setMapFilter(cercaTipo); if (cercaTipo !== "profesional") setEsp(""); setCercaOpen(false); onRequestGeolocation && onRequestGeolocation(); }}
+              <button onClick={() => { setMapFilter(cercaTipo); if (cercaTipo !== "profesional") setEsp(""); setRadio(radio || 5); setCercaOpen(false); onRequestGeolocation && onRequestGeolocation(); }}
                 className="h-10 rounded-xl bg-menta text-noche font-extrabold">Buscar cerca mío</button>
             </div>
           )}

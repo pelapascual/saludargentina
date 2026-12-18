@@ -17,7 +17,9 @@ export default function MapaPage() {
   const [userCoords, setUserCoords] = useState(null);
   const [locating, setLocating] = useState(false);
   const [zona, setZona] = useState("todas");
-  useEffect(() => { const z = new URLSearchParams(window.location.search).get("zona"); if (z) setZona(z); }, []);
+  const [q, setQ] = useState("");
+  useEffect(() => { const sp = new URLSearchParams(window.location.search); const z = sp.get("zona"); if (z) setZona(z); setQ(sp.get("q") || ""); }, []);
+  const quitar = (k) => { const sp = new URLSearchParams(window.location.search); sp.delete(k); const t = sp.toString(); window.history.replaceState(null, "", "/mapa/" + (t ? "?" + t : "")); };
 
   
   const ficha = (ent) => router.push(`/ficha/${(data.pharmacies || []).includes(ent) ? "f" : "e"}${ent.id}`);
@@ -40,12 +42,18 @@ export default function MapaPage() {
           Toda la salud <span className="font-serif italic font-medium text-menta-700 dark:text-menta">en el mapa</span>
         </h1>
         <p className="hidden sm:block text-sm text-slate-500 dark:text-slate-300 mt-1">Profesionales, farmacias de turno, centros y comercios cerca tuyo.</p>
-        {zona !== "todas" && <button onClick={() => { setZona("todas"); window.history.replaceState(null, "", "/mapa"); }} className="mt-3 h-9 px-3 rounded-full bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold">Zona: {zona} ✕</button>}
+        <form onSubmit={(e) => e.preventDefault()} className="mt-3 flex flex-wrap items-center gap-2">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="¿Qué buscás? Ej: pediatra, cardiología, vacunatorio" className="flex-[1_1_240px] h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm" />
+          {q && <button type="button" onClick={() => { setQ(""); quitar("q"); }} className="h-10 px-3 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold">Ver todo ✕</button>}
+          {zona !== "todas" && <button type="button" onClick={() => { setZona("todas"); quitar("zona"); }} className="h-10 px-3 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold">Zona: {zona} ✕</button>}
+        </form>
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Escribí lo que buscás y tocá <b>Cerca mío</b> para verlo alrededor tuyo, o dejalo vacío para ver todo.</p>
       </div>
       <InteractiveMapSection
         entities={data.entities}
         pharmacies={data.pharmacies}
         selectedZone={zona}
+        busqueda={q}
         onSelectEntity={ficha}
         onBookEntity={ficha}
         userCoords={userCoords}
