@@ -24,7 +24,7 @@ const PASOS = [
 export default function PanelComercio() {
   return (
     <PanelLayout role="Comercio" who="Ortopedia Cuyo · plan Full"
-      nav={["Inicio", "# Catálogo", "Productos", "Stock por sucursal", "# Clientes", "Consultas", "Pedidos", "Opiniones", "# Mi negocio", "Mi ficha", "Estadísticas", "Publicitar", "# Cuenta", "Pagos", "Mi plan"]}
+      nav={["Inicio|/panel/comercio", "# Catálogo", "Productos|/panel/comercio/productos", "Stock por sucursal", "# Clientes", "Consultas", "Pedidos", "Opiniones", "# Mi negocio", "Mi ficha", "Estadísticas", "Publicitar", "# Cuenta", "Pagos", "Mi plan"]}
       title="Hola, Ortopedia Cuyo" action={<Btn>Publicar producto</Btn>}>
       <Card title="Completá tu perfil (cuando quieras)">
         <div className="h-2 rounded bg-slate-200 dark:bg-slate-800"><div className="h-2 rounded bg-menta-700" style={{ width: "60%" }} /></div>
@@ -41,6 +41,7 @@ export default function PanelComercio() {
         <Stat label="Búsquedas que te mostraron" value="610" />
       </div>
       <Card title="Catálogo y stock">
+        <a href="/panel/comercio/productos" className="text-sm font-bold text-celeste-600">Carga masiva, edición en tabla, fotos y conectar tienda →</a>
         <div className="flex gap-2 flex-wrap">
           {["Todos (42)", "Activos (38)", "Sin stock (3)", "Pausados (1)", "En revisión (0)"].map((f, i) => (
             <span key={f} className={`h-8 px-3 rounded-full text-xs font-bold flex items-center ${i === 0 ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`}>{f}</span>
