@@ -232,12 +232,12 @@ export default function InteractiveMapSection({
     return c;
   }, [allPoints]);
   const [cercaOpen, setCercaOpen] = useState(false);
-  const chip = (on) => `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200"}`;
+  const chip = (on) => `shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[13px] sm:text-sm font-bold transition ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200"}`;
 
   return (
     <section id="mapa" className="bg-transparent">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="flex-1 min-w-0 flex overflow-x-auto sm:flex-wrap items-center gap-1.5 sm:gap-2 -mx-1 px-1">
           <button onClick={() => setMapFilter("todos")} className={chip(mapFilter === "todos")}>Todo ({allPoints.length})</button>
           {CAPAS.filter(([k]) => counts[k]).map(([k, label, color]) => (
             <button key={k} onClick={() => setMapFilter(k)} className={chip(mapFilter === k)}>
@@ -246,10 +246,10 @@ export default function InteractiveMapSection({
           ))}
         </div>
 
-        <div className="relative">
+        <div className="relative shrink-0">
           <button
             onClick={() => setCercaOpen(!cercaOpen)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-menta text-noche text-sm font-bold"
+            className="inline-flex items-center gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-menta text-noche text-[13px] sm:text-sm whitespace-nowrap font-bold"
           >
             <Navigation className={`w-4 h-4 ${locating ? "animate-spin" : ""}`} />
             {locating ? "Ubicando..." : "Cerca mío"}
@@ -268,12 +268,12 @@ export default function InteractiveMapSection({
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 relative rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-sm min-h-[430px] bg-slate-100">
-          <div ref={mapContainerRef} className="w-full h-[430px] sm:h-[490px] z-10" />
+      <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8 py-0 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6">
+        <div className="lg:col-span-8 relative sm:rounded-3xl overflow-hidden sm:border border-slate-200 dark:border-slate-700 shadow-sm bg-slate-100">
+          <div ref={mapContainerRef} className="w-full h-[58vh] sm:h-[490px] z-10" />
 
           {activePoint && (
-            <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-slate-200 dark:border-slate-700">
+            <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-md z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-slate-200 dark:border-slate-700">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <span className="text-xs font-extrabold uppercase tracking-wider text-menta-700 dark:text-menta">
@@ -333,7 +333,7 @@ export default function InteractiveMapSection({
           )}
         </div>
 
-        <div className="lg:col-span-4 flex flex-col max-h-[490px]">
+        <div className="lg:col-span-4 flex flex-col lg:max-h-[490px] px-4 sm:px-0 pb-4">
           <div className="mb-3">
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
               {selectedZone && selectedZone !== "todas" ? `En ${selectedZone}` : "Cerca"} ({filteredPoints.length})

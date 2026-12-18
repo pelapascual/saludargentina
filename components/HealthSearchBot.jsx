@@ -124,10 +124,10 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
   );
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+    <div className="fixed bottom-[76px] right-3 sm:bottom-5 sm:right-5 z-50 flex flex-col items-end">
       {open && (
-        <div className="mb-3 w-[340px] sm:w-[390px] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col">
-          <div className="bg-gradient-to-r from-teal-700 to-emerald-600 text-white px-5 py-4 flex items-center justify-between">
+        <div className="mb-3 w-[calc(100vw-24px)] max-h-[70vh] sm:max-h-none sm:w-[390px] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col">
+          <div className="bg-gradient-to-r from-noche to-noche-2 text-white px-5 py-4 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center">
                 <Bot className="w-5 h-5" />
@@ -269,7 +269,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
 
       <button
         onClick={() => setOpen((v) => !v)}
-        className="group flex items-center gap-3 pl-4 pr-3 py-3 rounded-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white shadow-xl shadow-teal-900/25 transition"
+        className="hidden sm:flex group items-center gap-3 pl-4 pr-3 py-3 rounded-full bg-gradient-to-r from-noche to-menta-700 text-white shadow-xl shadow-teal-900/25 transition"
       >
         <div className="text-left hidden sm:block">
           <div className="text-xs font-extrabold leading-tight flex items-center gap-1">
