@@ -61,7 +61,9 @@ export default function Buscar() {
   const rubros = [...new Set(ents0.map((e) => e.category).filter(Boolean))].sort();
   const zonasLista = [...new Set(ents0.map((e) => e.zone).filter(Boolean))].sort();
   const ents = ordenar(ents0.filter((e) => (!rubro || e.category === rubro) && (!zonaSel || e.zone === zonaSel)), orden, ubic.yo);
-  const ver = (k) => tipo === "todo" || tipo === k;
+  // Filtro de farmacias de turno (o tipo farmacias): solo farmacias, sin las secciones vacías de profesionales, clínicas, comercios y productos
+  const soloFarm = tipo === "farmacias" || (deTurno && !words.length);
+  const ver = (k) => !soloFarm && (tipo === "todo" || tipo === k);
   const esComercio = (e) => e.type === "comerciante" || e.type === "servicio";
   const especialistas = ver("profesionales") ? ents.filter((e) => e.type === "profesional") : [];
   const conGuardia = (e) => e.guardia === true || /guardia|24\s*h/i.test(`${e.hours || ""} ${e.category || ""} ${(e.tags || []).join(" ")}`);
@@ -115,7 +117,7 @@ export default function Buscar() {
         {ubic.aviso && <p role="status" className="text-sm font-bold text-celeste-600 dark:text-celeste -mt-4">{ubic.aviso}</p>}
         <h1 className="text-3xl font-extrabold tracking-tight -mb-3">{q ? <>{t("Resultados para")} <span className="font-serif italic font-medium text-menta-700 dark:text-menta">{q}</span></> : t("Toda la guía")}{donde && t(" en {d}", { d: donde })}</h1>
 
-        {(productos.length > 0 || tipo === "productos") && (
+        {!soloFarm && (productos.length > 0 || tipo === "productos") && (
           <Grupo titulo={conStock ? t("Productos con stock") : t("Productos")} n={productos.length} vacio={t("No encontramos productos con eso. Probá en el Market.")}>
             {productos.map((p) => (
               <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
@@ -128,6 +130,11 @@ export default function Buscar() {
         )}
         {q && !(productos.length || especialistas.length || lugares.length || hospitales.length || farmacias.length) && (
           <p className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 font-bold">No encontramos «{q}». Probá con otra palabra, o sin zona y filtros.</p>
+        )}
+        {verFarmacias && (
+          <Grupo titulo={deTurno ? t("Farmacias de turno") : t("Farmacias")} n={farmacias.length} vacio={t("No encontramos farmacias con esos filtros.")}>
+            {farmacias.map((p) => <Tarjeta key={p.id} dist={km(ubic.yo, p)} demo={p.demo} href={`/ficha/f${p.id}`} titulo={p.name} sub={`${p.hours} · ${p.area}`} extra={<Estado x={p} />} />)}
+          </Grupo>
         )}
         {ver("profesionales") && <Grupo titulo={t("Profesionales")} n={especialistas.length} vacio={t("No hay especialistas cargados con eso todavía. Mirá los lugares de abajo.")}>
           {especialistas.map((e) => (
@@ -146,11 +153,6 @@ export default function Buscar() {
         {ver("servicios") && servicios.length > 0 && <Grupo titulo={t("Comercios y servicios")} n={servicios.length}>
           {servicios.map((e) => <Tarjeta key={e.id} dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={[e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
         </Grupo>}
-        {verFarmacias && (
-          <Grupo titulo={deTurno ? t("Farmacias de turno") : t("Farmacias")} n={farmacias.length} vacio={t("No encontramos farmacias con esos filtros.")}>
-            {farmacias.map((p) => <Tarjeta key={p.id} dist={km(ubic.yo, p)} demo={p.demo} href={`/ficha/f${p.id}`} titulo={p.name} sub={`${p.hours} · ${p.area}`} extra={<Estado x={p} />} />)}
-          </Grupo>
-        )}
       </main>
       <HealthSearchBot data={data} lang="es" />
     </div>
