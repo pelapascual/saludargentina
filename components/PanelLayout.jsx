@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import SiteHeader from "./SiteHeader";
 
 const ROLES = [
@@ -24,8 +27,9 @@ export default function PanelLayout({ role, who, nav, title, action, children })
         ))}
         <span className="text-xs text-slate-500 self-center">Vista de ejemplo: los datos todavía no se guardan.</span>
       </div>
+      {nav?.groups && <TopMenu groups={nav.groups} />}
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-wrap gap-6">
-        <aside className="flex-[1_1_200px] max-w-[240px] bg-noche text-white rounded-3xl p-4 self-start">
+        {!nav?.groups && <aside className="flex-[1_1_200px] max-w-[240px] bg-noche text-white rounded-3xl p-4 self-start">
           <div className="text-xs text-celeste px-3 pb-3">{who}</div>
           <nav className="flex flex-col gap-1">
             {nav.map((n, i) =>
@@ -40,7 +44,7 @@ export default function PanelLayout({ role, who, nav, title, action, children })
               )
             )}
           </nav>
-        </aside>
+        </aside>}
         <main className="flex-[999_1_560px] min-w-0 flex flex-col gap-5">
           <div className="flex justify-between items-center gap-3 flex-wrap">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{title}</h1>
@@ -86,5 +90,47 @@ export function Btn({ children, ghost }) {
 export function Stat({ label, value, note }) {
   return (
     <Card><span className="text-sm text-slate-500 dark:text-slate-400">{label}</span><span className="text-3xl font-extrabold">{value}</span>{note && <span className="text-xs text-slate-500">{note}</span>}</Card>
+  );
+}
+
+// Menú horizontal en dos niveles (grupos arriba, secciones abajo). Funciona igual
+// en celular: cada fila se desliza de costado, sin menús flotantes que se corten.
+function TopMenu({ groups }) {
+  const path = (usePathname() || "").replace(/\/$/, "");
+  const clean = (h) => h.split("#")[0].replace(/\/$/, "");
+  const isActive = (h) => !h.includes("#") && clean(h) === path;
+  const current = groups.find((g) => (g.items ? g.items.some(([, h]) => isActive(h)) : isActive(g.href)));
+  const [open, setOpen] = useState(current?.label);
+  useEffect(() => setOpen(current?.label), [current?.label]);
+  const shown = groups.find((g) => g.label === open && g.items);
+
+  const tab = (on) => `shrink-0 h-10 px-4 rounded-xl text-sm font-bold flex items-center gap-1.5 transition ${on ? "bg-celeste text-[#0B1A30]" : "text-slate-200 hover:bg-noche-2"}`;
+  return (
+    <nav aria-label="Menú del superadmin" className="sticky top-0 z-30 mt-4 bg-noche text-white shadow-md">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-2 flex gap-1 overflow-x-auto">
+        {groups.map((g) =>
+          g.items ? (
+            <button key={g.label} onClick={() => setOpen(open === g.label ? current?.label : g.label)} aria-expanded={open === g.label}
+              className={tab(current?.label === g.label || open === g.label)}>
+              {g.label} <ChevronDown className={`w-4 h-4 transition ${open === g.label ? "rotate-180" : ""}`} />
+            </button>
+          ) : (
+            <Link key={g.label} href={g.href} className={tab(current?.label === g.label)}>{g.label}</Link>
+          )
+        )}
+      </div>
+      {shown && (
+        <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-noche dark:text-slate-100">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 py-2 flex gap-1 overflow-x-auto">
+            {shown.items.map(([label, href]) => (
+              <a key={label} href={href} aria-current={isActive(href) ? "page" : undefined}
+                className={`shrink-0 h-9 px-3.5 rounded-lg text-sm flex items-center border-b-2 ${isActive(href) ? "border-celeste-600 font-bold text-celeste-600 dark:text-celeste" : "border-transparent hover:bg-celeste-50 dark:hover:bg-slate-800"}`}>
+                {label}
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </nav>
   );
 }
