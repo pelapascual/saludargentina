@@ -3686,10 +3686,6 @@ export const DEMO_DATA = {
   }
  ],
  "products": [
-  {"id": 1016, "demo": true, "name": "Curitas x 20 (prueba)", "category": "Botiquín", "price": 3200, "stock": 30, "comercioId": 1049, "descripcion": "Apósitos adhesivos (curitas) surtidos, resistentes al agua.", "presentacion": "Caja x 20", "marca": "Curita (prueba)"},
-  {"id": 1017, "demo": true, "name": "Curitas x 20 (prueba)", "category": "Botiquín", "price": 2900, "stock": 0, "comercioId": 1051, "descripcion": "Apósitos adhesivos (curitas) surtidos.", "presentacion": "Caja x 20"},
-  {"id": 1018, "demo": true, "name": "Curitas x 40 (prueba)", "category": "Botiquín", "price": 5400, "stock": 12, "farmaciaId": 1001, "descripcion": "Apósitos adhesivos (curitas) transparentes y de tela.", "presentacion": "Caja x 40", "venta": "Venta libre"},
-  {"id": 1019, "demo": true, "name": "Curitas x 20 (prueba)", "category": "Botiquín", "price": 3500, "stock": 5, "farmaciaId": 1004, "descripcion": "Apósitos adhesivos (curitas) surtidos.", "presentacion": "Caja x 20", "venta": "Venta libre"},
   {
    "id": 1001,
    "demo": true,
@@ -3699,87 +3695,6 @@ export const DEMO_DATA = {
    "tag": "Nuevo",
    "stock": 4,
    "comercioId": 1049,
-   "descripcion": "Silla con inodoro portátil y balde extraíble, con apoyabrazos.",
-   "uso": "Higiene en el cuarto",
-   "medidas": "55 x 50 x 80 cm",
-   "pesoMaximo": "110 kg",
-   "material": "Acero y plástico",
-   "descripcion": "Plantillas hechas a medida a partir de un estudio de la pisada.",
-   "talle": "A medida",
-   "material": "EVA y cuero",
-   "incluye": "Estudio de pisada",
-   "entrega": "Retiro en el local (7 días)",
-   "descripcion": "Tensiómetro automático de muñeca con detección de arritmia.",
-   "uso": "Medir presión arterial",
-   "alimentacion": "2 pilas AAA",
-   "memoria": "2 x 60 mediciones",
-   "precision": "±3 mmHg",
-   "garantia": "24 meses",
-   "descripcion": "Termómetro digital de punta flexible, mide en 60 segundos.",
-   "uso": "Medir temperatura",
-   "alimentacion": "Pila LR41",
-   "precision": "±0,1 °C",
-   "presentacion": "Unidad",
-   "descripcion": "Nebulizador a pistón, silencioso, para adultos y chicos.",
-   "uso": "Nebulizaciones",
-   "incluye": "Máscara adulto, máscara pediátrica y kit de tubos",
-   "alimentacion": "220 V",
-   "garantia": "12 meses",
-   "descripcion": "Glucómetro con 50 tiras reactivas y lancetas.",
-   "uso": "Medir glucosa en sangre",
-   "incluye": "Glucómetro, 50 tiras, lancetero y 10 lancetas",
-   "memoria": "500 mediciones",
-   "alimentacion": "Pila CR2032",
-   "garantia": "De por vida (fabricante)",
-   "descripcion": "Oxímetro de dedo que mide saturación de oxígeno y pulso.",
-   "uso": "Medir oxígeno en sangre y pulso",
-   "alimentacion": "2 pilas AAA (incluidas)",
-   "precision": "±2 %",
-   "marca": "Saludmed",
-   "garantia": "6 meses",
-   "anmat": "PM 2222-10 (prueba)",
-   "descripcion": "Faja lumbar con ballenas y doble ajuste, para sostener la zona baja de la espalda.",
-   "talle": "S a XXL",
-   "material": "Elástico respirable",
-   "color": "Negro, beige",
-   "descripcion": "Rodillera con articulación lateral y regulación de flexión.",
-   "talle": "S, M, L, XL",
-   "lado": "Sirve para los dos",
-   "material": "Neoprene",
-   "regulable": "Sí, flexión 0° a 120°",
-   "descripcion": "Bota walker corta para esguinces de tobillo y fracturas estables del pie.",
-   "talle": "S, M, L",
-   "lado": "Sirve para los dos",
-   "material": "Plástico y espuma, cierre abrojo",
-   "condicion": "Nuevo",
-   "descripcion": "Colchón de aire con celdas alternantes y compresor, para prevenir escaras en personas que pasan mucho tiempo en cama.",
-   "uso": "Prevención de escaras",
-   "medidas": "190 x 90 cm",
-   "pesoMaximo": "130 kg",
-   "incluye": "Colchón y compresor",
-   "condicion": "Nuevo o alquiler",
-   "garantia": "12 meses",
-   "descripcion": "Par de muletas canadienses de aluminio, con apoyo de antebrazo.",
-   "material": "Aluminio",
-   "regulable": "Sí",
-   "talle": "Adulto",
-   "pesoMaximo": "100 kg",
-   "presentacion": "Par",
-   "condicion": "Nuevo o alquiler",
-   "descripcion": "Bastón de aluminio con altura regulable y mango anatómico.",
-   "material": "Aluminio",
-   "regulable": "Sí, 75 a 98 cm",
-   "color": "Negro, azul",
-   "pesoMaximo": "100 kg",
-   "condicion": "Nuevo",
-   "descripcion": "Andador con dos ruedas delanteras y regatones traseros. Se pliega con un botón.",
-   "marca": "Movil",
-   "material": "Aluminio",
-   "regulable": "Sí, altura 78 a 95 cm",
-   "pesoMaximo": "100 kg",
-   "peso": "2,8 kg",
-   "condicion": "Nuevo",
-   "garantia": "6 meses",
    "descripcion": "Silla de ruedas plegable de acero, con apoyabrazos y apoyapiés rebatibles. Ideal para traslados y uso diario.",
    "marca": "Movil",
    "modelo": "Clásica 46",
@@ -3787,9 +3702,10 @@ export const DEMO_DATA = {
    "peso": "16 kg",
    "pesoMaximo": "100 kg",
    "material": "Acero pintado",
-   "condicion": "Nuevo",
+   "condicion": "nuevo",
    "garantia": "12 meses",
-   "entrega": "Retiro en el local o envío a domicilio",
+   "envio": true,
+   "retiro": true,
    "anmat": "PM 1234-56 (prueba)"
   },
   {
@@ -3800,7 +3716,16 @@ export const DEMO_DATA = {
    "price": 98000,
    "tag": "Stock local",
    "stock": 11,
-   "comercioId": 1050
+   "comercioId": 1050,
+   "descripcion": "Andador con dos ruedas delanteras y regatones traseros. Se pliega con un botón.",
+   "marca": "Movil",
+   "material": "Aluminio",
+   "regulable": "Sí, altura 78 a 95 cm",
+   "pesoMaximo": "100 kg",
+   "peso": "2,8 kg",
+   "condicion": "nuevo",
+   "garantia": "6 meses",
+   "retiro": true
   },
   {
    "id": 1003,
@@ -3810,7 +3735,13 @@ export const DEMO_DATA = {
    "price": 22000,
    "tag": "Stock local",
    "stock": 0,
-   "comercioId": 1051
+   "comercioId": 1051,
+   "descripcion": "Bastón de aluminio con altura regulable y mango anatómico.",
+   "material": "Aluminio",
+   "regulable": "Sí, 75 a 98 cm",
+   "color": "Negro, azul",
+   "pesoMaximo": "100 kg",
+   "condicion": "nuevo"
   },
   {
    "id": 1004,
@@ -3820,7 +3751,16 @@ export const DEMO_DATA = {
    "price": 45000,
    "tag": "Envío hoy",
    "stock": 0,
-   "comercioId": 1052
+   "comercioId": 1052,
+   "descripcion": "Par de muletas canadienses de aluminio, con apoyo de antebrazo.",
+   "material": "Aluminio",
+   "regulable": "Sí",
+   "talle": "Adulto",
+   "pesoMaximo": "100 kg",
+   "presentacion": "Par",
+   "condicion": "alquiler",
+   "alquilerPeriodo": "mes",
+   "cubreObraSocial": true
   },
   {
    "id": 1005,
@@ -3830,7 +3770,16 @@ export const DEMO_DATA = {
    "price": 120000,
    "tag": "Usado en buen estado",
    "stock": 11,
-   "comercioId": 1049
+   "comercioId": 1049,
+   "descripcion": "Colchón de aire con celdas alternantes y compresor, para prevenir escaras en personas que pasan mucho tiempo en cama.",
+   "uso": "Prevención de escaras",
+   "medidas": "190 x 90 cm",
+   "pesoMaximo": "130 kg",
+   "incluye": "Colchón y compresor",
+   "condicion": "nuevo",
+   "garantia": "12 meses",
+   "precioAnterior": 135000,
+   "envio": true
   },
   {
    "id": 1006,
@@ -3840,7 +3789,12 @@ export const DEMO_DATA = {
    "price": 68000,
    "tag": "Usado en buen estado",
    "stock": 12,
-   "comercioId": 1050
+   "comercioId": 1050,
+   "descripcion": "Bota walker corta para esguinces de tobillo y fracturas estables del pie.",
+   "talle": "S, M, L",
+   "lado": "Sirve para los dos",
+   "material": "Plástico y espuma, cierre abrojo",
+   "condicion": "nuevo"
   },
   {
    "id": 1007,
@@ -3850,7 +3804,12 @@ export const DEMO_DATA = {
    "price": 39000,
    "tag": "Usado en buen estado",
    "stock": 12,
-   "comercioId": 1051
+   "comercioId": 1051,
+   "descripcion": "Rodillera con articulación lateral y regulación de flexión.",
+   "talle": "S, M, L, XL",
+   "lado": "Sirve para los dos",
+   "material": "Neoprene",
+   "regulable": "Sí, flexión 0° a 120°"
   },
   {
    "id": 1008,
@@ -3860,7 +3819,11 @@ export const DEMO_DATA = {
    "price": 27000,
    "tag": "Nuevo",
    "stock": 6,
-   "comercioId": 1052
+   "comercioId": 1052,
+   "descripcion": "Faja lumbar con ballenas y doble ajuste, para sostener la zona baja de la espalda.",
+   "talle": "S a XXL",
+   "material": "Elástico respirable",
+   "color": "Negro, beige"
   },
   {
    "id": 1009,
@@ -3870,7 +3833,14 @@ export const DEMO_DATA = {
    "price": 24900,
    "tag": "Usado en buen estado",
    "stock": 0,
-   "comercioId": 1049
+   "comercioId": 1049,
+   "descripcion": "Oxímetro de dedo que mide saturación de oxígeno y pulso.",
+   "uso": "Medir oxígeno en sangre y pulso",
+   "alimentacion": "2 pilas AAA (incluidas)",
+   "precision": "±2 %",
+   "marca": "Saludmed",
+   "garantia": "6 meses",
+   "anmat": "PM 2222-10 (prueba)"
   },
   {
    "id": 1010,
@@ -3880,7 +3850,14 @@ export const DEMO_DATA = {
    "price": 42000,
    "tag": "Usado en buen estado",
    "stock": 2,
-   "comercioId": 1050
+   "comercioId": 1050,
+   "descripcion": "Glucómetro con 50 tiras reactivas y lancetas.",
+   "uso": "Medir glucosa en sangre",
+   "incluye": "Glucómetro, 50 tiras, lancetero y 10 lancetas",
+   "memoria": "500 mediciones",
+   "alimentacion": "Pila CR2032",
+   "garantia": "De por vida (fabricante)",
+   "cubreObraSocial": true
   },
   {
    "id": 1011,
@@ -3890,7 +3867,12 @@ export const DEMO_DATA = {
    "price": 58000,
    "tag": "Stock local",
    "stock": 12,
-   "comercioId": 1051
+   "comercioId": 1051,
+   "descripcion": "Nebulizador a pistón, silencioso, para adultos y chicos.",
+   "uso": "Nebulizaciones",
+   "incluye": "Máscara adulto, máscara pediátrica y kit de tubos",
+   "alimentacion": "220 V",
+   "garantia": "12 meses"
   },
   {
    "id": 1012,
@@ -3900,7 +3882,12 @@ export const DEMO_DATA = {
    "price": 9800,
    "tag": "Nuevo",
    "stock": 11,
-   "comercioId": 1052
+   "comercioId": 1052,
+   "descripcion": "Termómetro digital de punta flexible, mide en 60 segundos.",
+   "uso": "Medir temperatura",
+   "alimentacion": "Pila LR41",
+   "precision": "±0,1 °C",
+   "presentacion": "Unidad"
   },
   {
    "id": 1013,
@@ -3910,7 +3897,13 @@ export const DEMO_DATA = {
    "price": 36000,
    "tag": "Envío hoy",
    "stock": 9,
-   "comercioId": 1049
+   "comercioId": 1049,
+   "descripcion": "Tensiómetro automático de muñeca con detección de arritmia.",
+   "uso": "Medir presión arterial",
+   "alimentacion": "2 pilas AAA",
+   "memoria": "2 x 60 mediciones",
+   "precision": "±3 mmHg",
+   "garantia": "24 meses"
   },
   {
    "id": 1014,
@@ -3920,7 +3913,12 @@ export const DEMO_DATA = {
    "price": 55000,
    "tag": "Envío hoy",
    "stock": 0,
-   "comercioId": 1050
+   "comercioId": 1050,
+   "descripcion": "Plantillas hechas a medida a partir de un estudio de la pisada.",
+   "talle": "A medida",
+   "material": "EVA y cuero",
+   "incluye": "Estudio de pisada",
+   "retiro": true
   },
   {
    "id": 1015,
@@ -3930,7 +3928,60 @@ export const DEMO_DATA = {
    "price": 64000,
    "tag": "Nuevo",
    "stock": 7,
-   "comercioId": 1051
+   "comercioId": 1051,
+   "descripcion": "Silla con inodoro portátil y balde extraíble, con apoyabrazos.",
+   "uso": "Higiene en el cuarto",
+   "medidas": "55 x 50 x 80 cm",
+   "pesoMaximo": "110 kg",
+   "material": "Acero y plástico"
+  },
+  {
+   "id": 1016,
+   "demo": true,
+   "name": "Curitas x 20 (prueba)",
+   "category": "Botiquín",
+   "price": 3200,
+   "stock": 30,
+   "comercioId": 1049,
+   "descripcion": "Apósitos adhesivos (curitas) surtidos, resistentes al agua.",
+   "presentacion": "Caja x 20",
+   "marca": "Curita (prueba)",
+   "retiro": true
+  },
+  {
+   "id": 1017,
+   "demo": true,
+   "name": "Curitas x 20 (prueba)",
+   "category": "Botiquín",
+   "price": 2900,
+   "stock": 0,
+   "comercioId": 1051,
+   "descripcion": "Apósitos adhesivos (curitas) surtidos.",
+   "presentacion": "Caja x 20"
+  },
+  {
+   "id": 1018,
+   "demo": true,
+   "name": "Curitas x 40 (prueba)",
+   "category": "Botiquín",
+   "price": 5400,
+   "stock": 12,
+   "farmaciaId": 1001,
+   "descripcion": "Apósitos adhesivos (curitas) transparentes y de tela.",
+   "presentacion": "Caja x 40",
+   "bajoReceta": false
+  },
+  {
+   "id": 1019,
+   "demo": true,
+   "name": "Curitas x 20 (prueba)",
+   "category": "Botiquín",
+   "price": 3500,
+   "stock": 5,
+   "farmaciaId": 1004,
+   "descripcion": "Apósitos adhesivos (curitas) surtidos.",
+   "presentacion": "Caja x 20",
+   "bajoReceta": false
   }
  ]
 };
