@@ -12,6 +12,7 @@ import PedirNombre from "../components/PedirNombre";
 import Deslizar from "../components/Deslizar";
 import Compartir from "../components/Compartir";
 import Columnas, { useColumnas, gridCols } from "../components/Columnas";
+import { pastel } from "../lib/pastel";
 import HealthSearchBot from "../components/HealthSearchBot";
 import { loadAppData } from "../lib/store";
 import { DEFAULT_SALUD_DATA } from "../data/seedData";
@@ -207,8 +208,8 @@ export default function HomePage() {
         <section className="flex flex-col gap-4">
           <SectionTitle a="Buscá por" b="especialidad" href="/buscar" link="Ver todas" cols={<Columnas value={colEsp} onChange={setColEsp} opciones={[2, 3, 4, 6]} />} />
           <div className={`${gridCols(colEsp, "grid-cols-2", colEspOk)} gap-3`}>
-            {SPECIALTIES.map((s) => (
-              <button key={s} onClick={() => buscar(s)} className="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 font-bold hover:border-celeste-600">{s}</button>
+            {SPECIALTIES.map((s, i) => (
+              <button key={s} onClick={() => buscar(s)} className={`${pastel(i)} min-h-[76px] flex items-center text-left border rounded-2xl p-4 font-bold text-noche dark:text-slate-100 leading-snug hover:shadow-md hover:-translate-y-0.5 transition`}>{s}</button>
             ))}
           </div>
         </section>
@@ -216,11 +217,11 @@ export default function HomePage() {
         <section className="flex flex-col gap-4">
           <SectionTitle a="Buscá por" b="zona" href="/mapa" link="Ver el mapa" cols={<Columnas value={colZona} onChange={setColZona} />} />
           <div className={`${gridCols(colZona, "grid-cols-2", colZonaOk)} gap-3`}>
-            {ZONES.map((z) => {
+            {ZONES.map((z, i) => {
               const n = (data.entities || []).filter((e) => (e.zone || "").toLowerCase().includes(z.toLowerCase().split(" ")[0])).length;
               return (
-                <Link key={z} href={`/mapa?zona=${encodeURIComponent(z)}`} className="flex justify-between items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 font-bold text-noche dark:text-slate-100 hover:border-celeste-600">
-                  <span>{z}</span><span className="text-sm text-slate-500">{n} {n === 1 ? "lugar" : "lugares"}</span>
+                <Link key={z} href={`/mapa?zona=${encodeURIComponent(z)}`} className={`${pastel(i + 3)} min-h-[88px] flex flex-col justify-center gap-0.5 border rounded-2xl p-4 font-bold text-noche dark:text-slate-100 leading-snug hover:shadow-md hover:-translate-y-0.5 transition`}>
+                  <span>{z}</span><span className="text-sm font-semibold text-slate-600 dark:text-slate-400">{n} {n === 1 ? "lugar" : "lugares"}</span>
                 </Link>
               );
             })}
