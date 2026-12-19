@@ -24,6 +24,8 @@ function db(): PDO {
 function body(): array { $b = json_decode(file_get_contents('php://input') ?: '[]', true); return is_array($b) ? $b : []; }
 function token(): string {
   $h = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+  // Respaldo: algunos hostings borran Authorization, así que el sitio también manda X-Sa-Token
+  if (!$h && !empty($_SERVER['HTTP_X_SA_TOKEN'])) $h = 'Bearer ' . $_SERVER['HTTP_X_SA_TOKEN'];
   return preg_match('/Bearer\s+([a-f0-9]{64})/i', $h, $m) ? $m[1] : '';
 }
 function nueva_sesion(?int $uid, string $rol): string {
