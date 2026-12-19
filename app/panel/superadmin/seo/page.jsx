@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Stat } from "../../../../components/PanelLayout";
 import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
-import { api, hasAdminToken } from "../../../../lib/api";
+import { api, hasAdminToken, pedirIngreso } from "../../../../lib/api";
 
 const PAGINAS = [["inicio", "Inicio", "/"], ["buscar", "Buscar", "/buscar/"], ["mapa", "Mapa", "/mapa/"], ["mercado", "Market", "/mercado/"], ["profesionales", "Profesionales", "/profesionales/"]];
 const inp = "w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
@@ -31,7 +31,7 @@ export default function Seo() {
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
   useEffect(() => {
-    if (!hasAdminToken()) { setError("Ingresá como superadmin en Inicio → Base de datos para ver esta sección."); return; }
+    if (!hasAdminToken()) { setError(pedirIngreso()); return; }
     api("admin/seo", { admin: true }).then((r) => { setS({ dominio: "https://saludargentina.com.ar", paginas: {}, ...r.seo }); setSt(r.estado); }).catch((x) => setError(x.message));
   }, []);
   const set = (k, v) => setS((x) => ({ ...x, [k]: v }));

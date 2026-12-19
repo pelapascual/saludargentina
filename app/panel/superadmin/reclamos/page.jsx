@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
-import { api, hasAdminToken } from "../../../../lib/api";
+import { api, hasAdminToken, pedirIngreso } from "../../../../lib/api";
 
 // Pedidos de dueños y profesionales para administrar una ficha.
 export default function Reclamos() {
@@ -11,7 +11,7 @@ export default function Reclamos() {
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(null);
   const cargar = () => api("admin/reclamos", { admin: true }).then((r) => setLista(r.reclamos)).catch((x) => setError(x.message));
-  useEffect(() => { if (hasAdminToken()) cargar(); else setError("Ingresá como superadmin en Inicio → Base de datos para ver los pedidos."); }, []);
+  useEffect(() => { if (hasAdminToken()) cargar(); else setError(pedirIngreso()); }, []);
   const cambiar = async (id, estado) => {
     setOcupado(id);
     try { await api("admin/reclamo", { method: "POST", admin: true, body: { id, estado } }); await cargar(); } catch (x) { setError(x.message); }

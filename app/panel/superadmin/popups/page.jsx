@@ -5,7 +5,7 @@ import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import { TarjetaPopup } from "../../../../components/PopUp";
 import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
 import { SECCIONES_POPUP, COLORES_POPUP } from "../../../../lib/popups";
-import { api, hasAdminToken } from "../../../../lib/api";
+import { api, hasAdminToken, pedirIngreso } from "../../../../lib/api";
 
 const inp = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm w-full";
 const VACIO = { titulo: "", texto: "", boton: "Ver más", link: "", secciones: [], demora: 3, frecuencia: "una", color: "noche", desde: "", hasta: "", activo: 1, imagen: "" };
@@ -28,7 +28,7 @@ export default function Popups() {
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const cargar = () => {
-    if (!hasAdminToken()) { setError("Ingresá como superadmin en Inicio → Sistema → Base de datos para crear pop-ups."); return; }
+    if (!hasAdminToken()) { setError(pedirIngreso()); return; }
     api("admin/popups", { admin: true }).then((r) => setLista(r.popups)).catch((x) => setError(x.message));
   };
   useEffect(cargar, []);
