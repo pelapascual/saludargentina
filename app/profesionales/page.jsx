@@ -135,7 +135,7 @@ export default function Profesionales() {
                     </div>
                   ))}
                 </div>
-                <div className="flex gap-2 mt-1">
+                <div className="flex flex-wrap gap-2 mt-1">
                   {p.showWhatsapp && p.phone && <a href={`tel:${p.phone}`} className="flex-1 h-10 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center justify-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
                   <Compartir titulo={p.name} url={`/ficha/e${p.id}`} className="h-10 w-10 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center" />
                   <Avisarme objetoTipo="profesional" objetoId={`e${p.id}`} nombre={p.name} link={`/ficha/e${p.id}`} className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center gap-1.5" />
