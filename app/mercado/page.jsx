@@ -113,6 +113,9 @@ export default function Mercado() {
             const serv = p.tipo === "servicio"; const sin = !serv && Number(p.stock) <= 0;
             return (
               <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col gap-2">
+                <Link href={`/mercado/producto?id=${p.id}`} className="block aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800">
+                  {p.foto ? <img src={p.foto} alt={p.name} loading="lazy" className="w-full h-full object-cover" /> : <span className="w-full h-full grid place-items-center text-slate-400 text-xs font-bold">Sin foto</span>}
+                </Link>
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-xs font-bold text-slate-500">{p.category}{dist(p) != null && <span className="text-celeste-600 dark:text-celeste"> · a {kmTexto(dist(p))}</span>}</span>
                   <div className="flex gap-1">
