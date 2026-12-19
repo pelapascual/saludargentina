@@ -208,6 +208,12 @@ switch ("$m $r") {
     $filas = array_map(function ($f) { $f['datos'] = json_decode((string)$f['datos'], true) ?: []; return $f; }, $s->fetchAll());
     out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $filas]);
 
+  case 'POST admin/producto-borrar':
+    // Borra un producto o servicio de cualquier ficha (solo superadmin)
+    solo_admin();
+    $b = body(); db()->prepare('DELETE FROM productos WHERE id = ?')->execute([(int)($b['id'] ?? 0)]);
+    out(['ok' => true]);
+
   case 'POST admin/producto-link':
     // Lee los datos públicos (nombre, precio, foto) de una o varias páginas de producto. No guarda nada: devuelve una vista previa.
     solo_admin();
