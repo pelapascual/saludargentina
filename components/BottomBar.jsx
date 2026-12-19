@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Home, Search, Map, User, Type, Moon, Sun, SlidersHorizontal, ShoppingBag } from "lucide-react";
 import { KEYS } from "../lib/store";
+import { useT } from "../lib/i18n";
 
 // Abajo a la izquierda: tamaño de letra y claro/oscuro (en todas las páginas).
 // En celular, además, un menú fijo abajo al alcance del pulgar.
@@ -19,6 +20,7 @@ export default function BottomBar() {
   const [dark, setDark] = useState(false);
   const [toast, setToast] = useState("");
   const [ajustes, setAjustes] = useState(false);
+  const { t } = useT();
   useEffect(() => {
     try {
       const p = JSON.parse(localStorage.getItem(KEYS.PREFS) || "{}");
@@ -29,7 +31,7 @@ export default function BottomBar() {
   const cycle = () => {
     const n = SCALES[(SCALES.indexOf(scale) + 1) % SCALES.length];
     setScale(n); applyScale(n); savePrefs({ fontScale: n });
-    setToast(`Letra: ${SCALE_LABEL[n]}`); setTimeout(() => setToast(""), 2000);
+    setToast(`${t("Letra")}: ${t(SCALE_LABEL[n])}`); setTimeout(() => setToast(""), 2000);
   };
   const toggleDark = () => { const n = !dark; setDark(n); document.documentElement.classList.toggle("dark", n); savePrefs({ darkMode: n }); };
   if (path.startsWith("/admin")) return null;
@@ -44,17 +46,17 @@ export default function BottomBar() {
   return (
     <>
       <div className={`fixed left-3 bottom-[76px] sm:bottom-5 z-40 gap-1.5 ${ajustes ? "flex" : "hidden sm:flex"}`}>
-        <button onClick={cycle} className={ctl} aria-label={`Tamaño de letra: ${SCALE_LABEL[scale]}`} title="Tamaño de letra"><Type className="w-4 h-4" /></button>
-        <button onClick={toggleDark} className={ctl} aria-label={dark ? "Modo claro" : "Modo oscuro"} title="Claro / oscuro">{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
+        <button onClick={cycle} className={ctl} aria-label={`${t("Tamaño de letra")}: ${t(SCALE_LABEL[scale])}`} title={t("Tamaño de letra")}><Type className="w-4 h-4" /></button>
+        <button onClick={toggleDark} className={ctl} aria-label={dark ? t("Modo claro") : t("Modo oscuro")} title={t("Claro / oscuro")}>{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
         {toast && <span role="status" className="self-center ml-1 px-3 py-1.5 rounded-full bg-noche text-white text-xs font-bold">{toast}</span>}
       </div>
       <div className="h-16 sm:hidden" aria-hidden />
-      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-noche text-slate-300 border-t border-noche-3 grid grid-cols-6 pb-[env(safe-area-inset-bottom)]" aria-label="Menú">
+      <nav className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-noche text-slate-300 border-t border-noche-3 grid grid-cols-6 pb-[env(safe-area-inset-bottom)]" aria-label={t("Menú")}>
         {items.map(([h, l, I]) => {
           const cls = `h-16 flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold ${h !== "drsal" && active(h) ? "text-menta" : ""}`;
           return h === "ajustes"
-            ? <button key={h} onClick={() => setAjustes(!ajustes)} aria-expanded={ajustes} className={`${cls} ${ajustes ? "text-menta" : ""}`}><I className="w-5 h-5" />{l}</button>
-            : <Link key={h} href={h} className={cls}><I className="w-5 h-5" />{l}</Link>;
+            ? <button key={h} onClick={() => setAjustes(!ajustes)} aria-expanded={ajustes} className={`${cls} ${ajustes ? "text-menta" : ""}`}><I className="w-5 h-5" />{t(l)}</button>
+            : <Link key={h} href={h} className={cls}><I className="w-5 h-5" />{t(l)}</Link>;
         })}
       </nav>
     </>
