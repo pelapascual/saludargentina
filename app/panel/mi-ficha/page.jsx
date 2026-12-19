@@ -48,7 +48,7 @@ export default function MiFicha() {
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const guardar = async () => {
     setGuardando(true); setMsg("");
-    const campos = {}; ["name", "category", "phone", "address", "zone", "provincia", "lat", "lng", "bio", "web", "instagram", "email", "whatsapp", "facebook", ...(admin ? ["subtipo", "matricula"] : []), "servicios", "tags", "insurances", "horarios", "sedes"].forEach((k) => (campos[k] = f[k] ?? (["servicios", "tags", "insurances", "sedes"].includes(k) ? [] : k === "horarios" ? {} : "")));
+    const campos = {}; ["name", "category", "phone", "address", "zone", "provincia", "lat", "lng", "bio", "web", "instagram", "linkedin", "email", "whatsapp", "facebook", ...(admin ? ["subtipo", "matricula"] : []), "servicios", "tags", "insurances", "horarios", "sedes"].forEach((k) => (campos[k] = f[k] ?? (["servicios", "tags", "insurances", "sedes"].includes(k) ? [] : k === "horarios" ? {} : "")));
     try { await api("mi/ficha", { method: "POST", admin, body: { id, campos } }); setMsg("✓ Cambios guardados. Ya se ven en tu ficha."); }
     catch (x) { setMsg(x.message); }
     setGuardando(false);
@@ -83,6 +83,7 @@ export default function MiFicha() {
           <L t="Mail"><input type="email" className={inp} value={f.email || ""} onChange={(e) => set("email", e.target.value)} placeholder="contacto@..." /></L>
           <L t="Web"><input className={inp} value={f.web || ""} onChange={(e) => set("web", e.target.value)} placeholder="www.tusitio.com.ar" /></L>
           <L t="Instagram"><input className={inp} value={f.instagram || ""} onChange={(e) => set("instagram", e.target.value)} placeholder="@tucuenta" /></L>
+          <L t="LinkedIn"><input className={inp} value={f.linkedin || ""} onChange={(e) => set("linkedin", e.target.value)} placeholder="linkedin.com/in/tuperfil" /></L>
           <L t="Facebook"><input className={inp} value={f.facebook || ""} onChange={(e) => set("facebook", e.target.value)} placeholder="facebook.com/..." /></L>
           {admin && !esPro && <L t="Tipo (solo superadmin)"><select className={inp} value={f.subtipo || ""} onChange={(e) => set("subtipo", e.target.value)}>{[["", "Sin definir"], ["hospital", "Hospital"], ["clinica", "Clínica"], ["centro", "Centro médico"], ["salita", "Salita / CAPS"], ["vacunatorio", "Vacunatorio"], ["laboratorio", "Laboratorio"], ["consultorio", "Consultorio"], ["guardia", "Guardia"], ["farmacia", "Farmacia"], ["optica", "Óptica"], ["ortopedia", "Ortopedia"], ["insumos", "Insumos médicos"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></L>}
           {admin && esPro && <L t="Matrícula (solo superadmin)"><input className={inp} value={f.matricula || ""} onChange={(e) => set("matricula", e.target.value)} placeholder="MP 1234" /></L>}
