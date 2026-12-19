@@ -98,7 +98,7 @@ export function Stat({ label, value, note }) {
 const ICONOS = {
   Inicio: "🏠", Importar: "📥", "Editar datos": "✏️", Profesionales: "🩺", Instituciones: "🏥", Comercios: "🏪",
   Moderación: "🛡️", "Pedidos para administrar": "🔑", Reseñas: "⭐", Destacados: "✨", Especialidades: "🏷️", CRM: "👥", Cobros: "💵",
-  "Planes y precios": "💎", Facturación: "🧾", "Portada y textos": "🖼️", Publicidad: "📣", "Zonas y mapa": "📍",
+  "Planes y precios": "💎", Facturación: "🧾", "Portada y textos": "🖼️", "SEO y Google": "🔎", Publicidad: "📣", "Zonas y mapa": "📍",
   "Farmacias de turno": "💊", "Actualizar sitio": "🔄", "Notificaciones push": "🔔", Mensajes: "✉️"
 };
 
