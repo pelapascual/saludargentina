@@ -11,7 +11,7 @@ export default function ProvinciaSelect({ className = "" }) {
       <MapPin className="w-4 h-4 shrink-0" />
       <span className="sr-only">Provincia</span>
       <select value={p} onChange={(e) => { setP(e.target.value); setProvincia(e.target.value); }} className="bg-transparent outline-none font-semibold max-w-[78px] sm:max-w-none appearance-none pr-1">
-        {[...PROVINCIAS, "Todas"].map((x) => <option key={x} value={x} className="text-noche">{x === "Todas" ? "Todo el país" : x}</option>)}
+        {PROVINCIAS.map((x) => <option key={x} value={x} className="text-noche">{x === "Todas" ? "Todo el país" : x}</option>)}
       </select>
     </label>
   );
