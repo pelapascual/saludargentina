@@ -81,7 +81,12 @@ export const DEMO_DATA = {
       "13:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1038,
+    1044,
+    1048
+   ]
   },
   {
    "id": 1002,
@@ -138,7 +143,12 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1040,
+    1043,
+    1047
+   ]
   },
   {
    "id": 1003,
@@ -280,7 +290,10 @@ export const DEMO_DATA = {
       "13:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1039
+   ]
   },
   {
    "id": 1005,
@@ -337,7 +350,10 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1037
+   ]
   },
   {
    "id": 1006,
@@ -479,7 +495,10 @@ export const DEMO_DATA = {
       "13:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1042
+   ]
   },
   {
    "id": 1008,
@@ -536,7 +555,10 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1039
+   ]
   },
   {
    "id": 1009,
@@ -597,7 +619,10 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1037
+   ]
   },
   {
    "id": 1010,
@@ -735,7 +760,10 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1041
+   ]
   },
   {
    "id": 1012,
@@ -796,7 +824,12 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1038,
+    1044,
+    1048
+   ]
   },
   {
    "id": 1013,
@@ -877,7 +910,10 @@ export const DEMO_DATA = {
       "13:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1039
+   ]
   },
   {
    "id": 1014,
@@ -934,7 +970,12 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1040,
+    1043,
+    1047
+   ]
   },
   {
    "id": 1015,
@@ -995,7 +1036,10 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1042
+   ]
   },
   {
    "id": 1016,
@@ -1133,7 +1177,10 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1041
+   ]
   },
   {
    "id": 1018,
@@ -1393,7 +1440,10 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1037
+   ]
   },
   {
    "id": 1022,
@@ -1531,7 +1581,12 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1038,
+    1044,
+    1048
+   ]
   },
   {
    "id": 1024,
@@ -1872,7 +1927,10 @@ export const DEMO_DATA = {
       "13:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1042
+   ]
   },
   {
    "id": 1029,
@@ -1929,7 +1987,10 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1041
+   ]
   },
   {
    "id": 1030,
@@ -2128,7 +2189,12 @@ export const DEMO_DATA = {
       "12:00"
      ]
     ]
-   }
+   },
+   "lugares": [
+    1040,
+    1043,
+    1047
+   ]
   },
   {
    "id": 1033,

@@ -19,7 +19,7 @@ const PLANES = {
   "Intermedio": { limite: null, tools: ["masiva"] },
   "Pro": { limite: 10, tools: ["masiva", "tabla"] },
   "Full": { limite: 50, tools: ["masiva", "tabla", "lote", "fotos"] },
-  "Tienda": { limite: Infinity, tools: ["masiva", "tabla", "lote", "fotos", "tienda"] }
+  "Tienda": { limite: 100, tools: ["masiva", "tabla", "lote", "fotos", "tienda"] }
 };
 const TOOLS = { masiva: "Carga masiva", tabla: "Edición en tabla", lote: "Acciones en lote", fotos: "Fotos por nombre de archivo", tienda: "Conectar tienda" };
 const COLS = ["sku", "nombre", "categoria", "precio", "stock"];

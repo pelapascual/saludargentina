@@ -3,14 +3,17 @@
 import useAppData from "../../../lib/useAppData";
 
 import { useEffect, useState } from "react";
-import { Phone, MessageCircle, Share2, Star } from "lucide-react";
+import { Phone, MessageCircle, Share2, Star, ArrowLeft, MapPin, ImagePlus, BadgeCheck, Globe, Flag } from "lucide-react";
+import { api } from "../../../lib/api";
+import { capaDe, CAPAS } from "../../../components/InteractiveMapSection";
 import SiteHeader from "../../../components/SiteHeader";
 import MiniMap from "../../../components/MiniMap";
 import PedirTurno from "../../../components/PedirTurno";
 import Avisarme from "../../../components/Avisarme";
 import MediosPago from "../../../components/MediosPago";
+import PedirAdministrar from "../../../components/PedirAdministrar";
 import { linkMatricula } from "../../../lib/matricula";
-import { estadoAhora, filasHorario } from "../../../lib/horarios";
+import { estadoAhora, filasHorario, DIAS } from "../../../lib/horarios";
 import { loadAppData } from "../../../lib/store";
 import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
 
@@ -44,87 +47,210 @@ export default function FichaView({ id: idBuild }) {
   const url = typeof window !== "undefined" ? window.location.href : "";
   const phone = (item.phone || "").replace(/\D/g, "");
   const estado = estadoAhora(item);
+  const esLugar = item.type !== "profesional" && item.type !== "farmacia";
+  // Profesionales que atienden acá (los que tienen este lugar en "lugares") y, en un profesional, dónde atiende
+  const ents = data.entities || [];
+  // Dónde atiende un profesional: sus "sedes" (cada una con horarios y obras sociales) o, si no cargó, los lugares vinculados
+  const sedes = item.type !== "profesional" ? [] : (item.sedes || []).length ? item.sedes.map((sd) => ({ ...sd, lugar: ents.find((x) => x.id === sd.lugarId) }))
+    : ents.filter((x) => (item.lugares || []).includes(x.id)).map((x) => ({ lugarId: x.id, nombre: x.name, direccion: x.address, lugar: x, mismasObras: true }));
+  const sedeEn = (pro) => (pro.sedes || []).find((sd) => sd.lugarId === item.id);
+  const resumenHorario = (h) => DIAS.filter((d) => h && h[d]).map((d) => `${d} ${h[d].map(([a, b]) => `${a}–${b}`).join(" y ")}`).join(" · ");
+  const equipo = esLugar ? ents.filter((x) => x.type === "profesional" && ((x.lugares || []).includes(item.id) || !!sedeEn(x))) : [];
+  const rubros = [...new Set([...(item.category || "").split(/\s*[·;,]\s*/), ...(item.tags || item.especialidades || []), ...equipo.map((x) => x.category)].map((t) => (t || "").trim()).filter(Boolean))];
+  const volver = () => (window.history.length > 1 ? window.history.back() : (window.location.href = "/buscar/"));
+  const capa = item.type === "farmacia" ? "farmacia" : capaDe(item);
+  const capaLabel = (CAPAS.find((c) => c[0] === capa) || [])[1] || st.label;
+  const servicios = [
+    ...(item.servicios || []),
+    ...(conGuardia(item) && esLugar ? ["Guardia"] : []),
+    ...(item.telemedicina ? ["Videollamada"] : []),
+    ...(item.financiamiento ? [`${item.financiamiento[0].toUpperCase()}${item.financiamiento.slice(1).toLowerCase()}`] : [])
+  ];
+  const parecidos = (item.type === "farmacia" ? (data.pharmacies || []).map((p) => ({ ...p, type: "farmacia", zone: p.area, category: p.hours })) : ents)
+    .filter((x) => x.id !== item.id && (item.type === "farmacia" || capaDe(x) === capa) && (x.zone || "") === (item.zone || ""))
+    .slice(0, 4);
+  const fotos = item.fotos || [];
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([item.address, item.zone, item.provincia || "Mendoza"].filter(Boolean).join(", "))}`;
+
 
   const share = async () => {
     if (navigator.share) { try { await navigator.share({ title: item.name, url }); } catch {} return; }
     await navigator.clipboard?.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2500);
   };
+  const B = "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3";
+  const link = (x) => `/ficha/${x.type === "farmacia" ? "f" : "e"}${x.id}`;
 
   return (
-    <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100">
+    <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100 pb-24">
       <SiteHeader subtitle={st.label} />
-      <main className="max-w-6xl mx-auto px-5 sm:px-8 py-8 grid lg:grid-cols-[3fr_2fr] gap-6">
-        <section className="flex flex-col gap-5">
-          <div className="bg-noche text-white rounded-3xl p-6 sm:p-8 flex flex-col gap-3">
-            <span className="self-start text-xs font-extrabold px-2.5 py-1 rounded-lg" style={{ background: st.color }}>{st.label}</span>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{item.name}{item.demo && <span className="ml-2 align-middle text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">De prueba</span>}</h1>
-            <p className="text-slate-300">{item.category}{item.zone ? ` · ${item.zone}` : ""}</p>
-            {estado && <span className={`self-start text-sm font-extrabold px-3 py-1 rounded-full ${estado.abierto ? "bg-menta text-noche" : "bg-white/10 text-slate-200"}`}>● {estado.texto}</span>}
-            {item.matricula && (item.profesion ? (
-              <a href={linkMatricula(item.profesion, item.provincia)} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-menta underline-offset-2 hover:underline">
-                ✓ {item.profesion} · {item.matricula} · {item.provincia} — verificar matrícula ↗
-              </a>
-            ) : <p className="text-sm font-bold text-menta">✓ {item.matricula}</p>)}
-            {(item.precio || item.modalidad) && <p className="text-sm text-slate-300">{item.precio && <b className="text-white">Consulta {item.precio}</b>}{item.modalidad ? ` · ${item.modalidad}` : ""}</p>}
-            <div className="flex gap-2 flex-wrap mt-2">
-              {item.type === "profesional" && <PedirTurno nombre={item.name} obrasSociales={item.insurances || []} />}
-              {item.type === "profesional" ? (
-                phone && item.showWhatsapp && <a href={`https://wa.me/${phone}`} className="h-11 px-4 rounded-xl border border-noche-3 font-bold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> WhatsApp</a>
-              ) : (
-                phone && <a href={`https://wa.me/${phone}`} className="h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> WhatsApp</a>
-              )}
-              {phone && item.type !== "profesional" && <a href={`tel:${phone}`} className="h-11 px-4 rounded-xl bg-celeste text-[#0B1A30] font-bold flex items-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
-              <Avisarme objetoTipo={item.type === "profesional" ? "profesional" : "lugar"} objetoId={id} nombre={item.name} link={`/ficha/${id}`} />
-              <button onClick={share} className="h-11 px-4 rounded-xl border border-noche-3 font-bold flex items-center gap-2"><Share2 className="w-4 h-4" /> {copied ? "Link copiado" : "Compartir"}</button>
-            </div>
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-4 sm:py-6 flex flex-col gap-5">
+        <div className="flex items-center gap-3 flex-wrap">
+          <button onClick={volver} className="h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold flex items-center gap-1.5"><ArrowLeft className="w-4 h-4" /> Volver</button>
+          <nav aria-label="Ubicación en la guía" className="text-xs text-slate-500 flex flex-wrap gap-1">
+            <a href="/" className="hover:underline">Inicio</a> › <a href={`/buscar/?q=${encodeURIComponent(capaLabel)}`} className="hover:underline">{capaLabel}</a>
+            {item.zone && <> › <a href={`/buscar/?q=${encodeURIComponent(capaLabel)}&donde=${encodeURIComponent(item.zone)}`} className="hover:underline">{item.zone}</a></>} › <span>{item.name}</span>
+          </nav>
+        </div>
+
+        {/* Portada: primera foto, o un fondo con la inicial mientras no haya fotos */}
+        {fotos.length ? (
+          <img src={fotos[0]} alt={item.name} className="w-full h-56 sm:h-80 object-cover rounded-3xl" />
+        ) : (
+          <div className="w-full h-40 sm:h-56 rounded-3xl grid place-items-center text-white relative overflow-hidden" style={{ background: `linear-gradient(135deg, ${st.color}, #13213B)` }}>
+            <span className="text-6xl sm:text-7xl font-extrabold opacity-90">{st.glyph}</span>
+            <span className="absolute bottom-3 right-3 text-xs bg-black/30 px-2.5 py-1 rounded-full flex items-center gap-1"><ImagePlus className="w-3.5 h-3.5" /> Sin fotos todavía</span>
           </div>
-          {(item.fotos || []).length > 0 && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
-              <h2 className="font-extrabold">Fotos</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{item.fotos.map((f, i) => (
-                <a key={i} href={f} target="_blank" rel="noopener noreferrer"><img src={f} alt={`${item.name}, foto ${i + 1}`} loading="lazy" className="w-full aspect-[4/3] object-cover rounded-xl" /></a>
+        )}
+
+        <div className="grid lg:grid-cols-[3fr_2fr] gap-6">
+          <section className="flex flex-col gap-5 min-w-0">
+            <div className="flex flex-col gap-2">
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{item.name}{item.demo && <span className="ml-2 align-middle text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">De prueba</span>}</h1>
+              {item.rating && <p className="text-sm flex items-center gap-1"><span className="text-amber-400">★★★★★</span> <b>{item.rating}</b></p>}
+              <p className="text-sm text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                <span>{capaLabel}</span>{item.category && <>· <span>{item.category}</span></>}{item.zone && <>· <span>{item.zone}</span></>}
+                {item.verificado && <span className="ml-1 text-xs font-bold px-2 py-0.5 rounded-full bg-menta-50 text-menta-700 flex items-center gap-1"><BadgeCheck className="w-3.5 h-3.5" /> Datos verificados</span>}
+              </p>
+              {estado && <span className={`self-start text-sm font-extrabold px-3 py-1 rounded-full ${estado.abierto ? "bg-menta text-noche" : "bg-slate-200 dark:bg-slate-800"}`}>● {estado.texto}</span>}
+              {item.matricula && (item.profesion ? (
+                <a href={linkMatricula(item.profesion, item.provincia)} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-menta-700 dark:text-menta hover:underline">✓ {item.profesion} · {item.matricula} · {item.provincia} — verificar matrícula ↗</a>
+              ) : <p className="text-sm font-bold text-menta-700 dark:text-menta">✓ {item.matricula}</p>)}
+              {(item.precio || item.modalidad) && <p className="text-sm">{item.precio && <b>Consulta {item.precio}</b>}{item.modalidad ? ` · ${item.modalidad}` : ""}</p>}
+              <div className="flex gap-2 flex-wrap mt-1">
+                {item.type === "profesional" && <PedirTurno nombre={item.name} obrasSociales={item.insurances || []} />}
+                {phone && (item.type !== "profesional" || item.showWhatsapp) && <a href={`https://wa.me/${phone}`} className="h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> WhatsApp</a>}
+                {phone && item.type !== "profesional" && <a href={`tel:${phone}`} className="h-11 px-4 rounded-xl bg-celeste text-[#0B1A30] font-bold flex items-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
+                {item.web && <a href={/^https?:/.test(item.web) ? item.web : `https://${item.web}`} target="_blank" rel="noopener noreferrer" className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold flex items-center gap-2"><Globe className="w-4 h-4" /> Web</a>}
+                <Avisarme objetoTipo={item.type === "profesional" ? "profesional" : "lugar"} objetoId={id} nombre={item.name} link={`/ficha/${id}`} className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold flex items-center gap-2" />
+                <button onClick={share} className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold flex items-center gap-2"><Share2 className="w-4 h-4" /> {copied ? "Link copiado" : "Compartir"}</button>
+              </div>
+              {servicios.length > 0 && <div className="flex flex-wrap gap-2 mt-1">{servicios.map((x) => <span key={x} className="text-sm px-3 py-1 rounded-full border border-slate-300 dark:border-slate-700">✓ {x}</span>)}</div>}
+            </div>
+
+            {item.bio && <div className={B}><h2 className="font-extrabold">Sobre {item.type === "profesional" ? "mí" : "el lugar"}</h2><p className="leading-relaxed text-sm">{item.bio}</p></div>}
+            {esLugar && rubros.length > 0 && (
+              <div className={B}><h2 className="font-extrabold">Especialidades y servicios</h2>
+                <div className="flex flex-wrap gap-2">{rubros.map((r) => <a key={r} href={`/buscar/?q=${encodeURIComponent(r)}`} className="text-sm font-bold px-3 py-1 rounded-full bg-celeste-50 text-celeste-600 dark:bg-slate-800 dark:text-celeste hover:underline">{r}</a>)}</div>
+              </div>
+            )}
+            {esLugar && (
+              <div className={B}>
+                <h2 className="font-extrabold">Profesionales que atienden acá {equipo.length > 0 && <span className="text-slate-400 font-medium">({equipo.length})</span>}</h2>
+                {equipo.length ? (
+                  <div className="grid sm:grid-cols-2 gap-2">{equipo.map((x) => (
+                    <a key={x.id} href={`/ficha/e${x.id}`} className="border border-slate-200 dark:border-slate-700 rounded-xl p-3 hover:border-celeste-600">
+                      <b className="text-sm">{x.name}</b><div className="text-xs text-slate-500">{x.category}{x.nextSlot ? ` · Próximo turno: ${x.nextSlot}` : ""}</div>
+                      {sedeEn(x) && resumenHorario(sedeEn(x).horarios) && <div className="text-xs text-menta-700 dark:text-menta mt-1">Acá: {resumenHorario(sedeEn(x).horarios)}</div>}
+                    </a>
+                  ))}</div>
+                ) : <p className="text-sm text-slate-500">Todavía no hay profesionales cargados en este lugar.</p>}
+              </div>
+            )}
+            {sedes.length > 0 && (
+              <div className={B}><h2 className="font-extrabold">Dónde atiende</h2>
+                <div className="grid gap-2">{sedes.map((sd, k) => {
+                  const obras = sd.mismasObras ? item.insurances || [] : sd.obras || [];
+                  const Tit = sd.lugar ? "a" : "div";
+                  return (
+                    <Tit key={k} {...(sd.lugar ? { href: `/ficha/e${sd.lugar.id}` } : {})} className="border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex flex-col gap-1 hover:border-celeste-600">
+                      <b className="text-sm">{sd.nombre}</b>
+                      {(sd.direccion || sd.lugar?.address) && <span className="text-xs text-slate-500">📍 {sd.direccion || sd.lugar.address}</span>}
+                      {resumenHorario(sd.horarios) && <span className="text-xs">🕒 {resumenHorario(sd.horarios)}</span>}
+                      {sd.telefono && <span className="text-xs">📞 {sd.telefono}</span>}
+                      {obras.length > 0 && <span className="text-xs text-menta-700 dark:text-menta">Obras sociales: {obras.join(", ")}</span>}
+                    </Tit>
+                  );
+                })}</div>
+              </div>
+            )}
+            {(item.insurances || []).length > 0 && (
+              <div className={B}><h2 className="font-extrabold">Obras sociales</h2>
+                <div className="flex flex-wrap gap-2">{item.insurances.map((i) => <span key={i} className="text-sm font-bold px-3 py-1 rounded-full bg-menta-50 text-menta-700">{i}</span>)}</div>
+              </div>
+            )}
+            {(item.mediosPago || []).length > 0 && <div className={B}><h2 className="font-extrabold">Medios de pago</h2><MediosPago medios={item.mediosPago} obrasSociales={item.insurances || []} /></div>}
+            <div className={B}>
+              <h2 className="font-extrabold">Fotos {fotos.length > 0 && <span className="text-slate-400 font-medium">{fotos.length}</span>}</h2>
+              {fotos.length ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{fotos.map((f, i) => (
+                  <a key={i} href={f} target="_blank" rel="noopener noreferrer"><img src={f} alt={`${item.name}, foto ${i + 1}`} loading="lazy" className="w-full aspect-[4/3] object-cover rounded-xl" /></a>
+                ))}</div>
+              ) : <p className="text-sm text-slate-500 flex items-center gap-2"><ImagePlus className="w-5 h-5 shrink-0" /> Todavía no hay fotos. Si sos responsable, pedí administrar la ficha y sumalas.</p>}
+            </div>
+            {(item.tags || []).length > 0 && <div className={B}><h2 className="font-extrabold">Etiquetas</h2><div className="flex flex-wrap gap-2">{item.tags.map((t) => <a key={t} href={`/buscar/?q=${encodeURIComponent(t)}`} className="text-sm px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:underline">{t}</a>)}</div></div>}
+            <div className={`${B} sm:flex-row sm:items-center sm:justify-between`}>
+              <div><h2 className="font-extrabold">Reseñas</h2><p className="text-sm text-slate-500">★ {item.rating || "Sin puntaje todavía"} · {rate ? `Tu puntaje: ${rate} de 5` : "Dejá tu puntaje"}</p></div>
+              <div className="flex">{[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} onClick={() => setRate(n)} aria-label={`Puntuar ${n} de 5`} className="p-1"><Star className={`w-7 h-7 ${n <= rate ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} /></button>
               ))}</div>
             </div>
-          )}
-          {item.bio && <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 leading-relaxed">{item.bio}</div>}
-          {(item.insurances || []).length > 0 && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
-              <h2 className="font-extrabold">Obras sociales</h2>
-              <div className="flex flex-wrap gap-2">{item.insurances.map((i) => <span key={i} className="text-sm font-bold px-3 py-1 rounded-full bg-menta-50 text-menta-700">{i}</span>)}</div>
+            {!item.demo && <PedirAdministrar ficha={id} nombre={item.name} />}
+          </section>
+
+          <aside className="flex flex-col gap-4">
+            {item.horarios && (
+              <div className={`${B} text-sm gap-1`}>
+                <h2 className="font-extrabold text-base mb-1">Horarios</h2>
+                {filasHorario(item).map((f) => (
+                  <p key={f.dia} className={`flex justify-between gap-3 py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0 ${f.hoy ? "font-extrabold" : ""}`}>
+                    <span>{f.dia}{f.hoy ? " (hoy)" : ""}</span><span className={f.texto === "Cerrado" ? "text-slate-400" : ""}>{f.texto}</span>
+                  </p>
+                ))}
+              </div>
+            )}
+            {!item.horarios && item.hours && <div className={`${B} text-sm`}><h2 className="font-extrabold text-base">Horarios</h2><p>{item.hours}</p></div>}
+            <div className={`${B} text-sm`}>
+              <h2 className="font-extrabold text-base">Dónde queda</h2>
+              {item.lat && <MiniMap lat={item.lat} lng={item.lng} color={st.color} glyph={st.glyph} label={item.name} address={item.address} height={220} />}
+              <p className="flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-menta-700" /> {[item.address, ...[item.localidad, item.zone].filter((x, i, a) => x && a.indexOf(x) === i && !(item.address || "").includes(x))].filter(Boolean).join(", ") || "Dirección sin cargar"}</p>
+              {item.address && !item.lat && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="self-start h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold flex items-center">Cómo llegar</a>}
+              {item.nextSlot && <p><b>Próximo turno:</b> {item.nextSlot}</p>}
             </div>
-          )}
-          {(item.mediosPago || []).length > 0 && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
-              <h2 className="font-extrabold">Medios de pago</h2>
-              <MediosPago medios={item.mediosPago} obrasSociales={item.insurances || []} />
-            </div>
-          )}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex items-center justify-between gap-3 flex-wrap">
-            <div><h2 className="font-extrabold">Puntuación</h2><p className="text-sm text-slate-500">★ {item.rating || "Sin puntaje"} · {rate ? `Tu puntaje: ${rate} de 5` : "Puntuá tu experiencia"}</p></div>
-            <div className="flex">{[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} onClick={() => setRate(n)} aria-label={`Puntuar ${n} de 5`} className="p-1"><Star className={`w-7 h-7 ${n <= rate ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} /></button>
+            <AvisarError ficha={id} nombre={item.name} />
+          </aside>
+        </div>
+
+        {parecidos.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center justify-between"><h2 className="text-xl font-extrabold">Parecidos a {item.name}</h2><a href={`/buscar/?q=${encodeURIComponent(capaLabel)}${item.zone ? `&donde=${encodeURIComponent(item.zone)}` : ""}`} className="text-sm font-bold hover:underline">Ver todos →</a></div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">{parecidos.map((x) => (
+              <a key={x.id} href={link(x)} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 hover:border-celeste-600">
+                <b className="text-sm">{x.name}</b><div className="text-xs text-slate-500">{[x.category, x.zone].filter(Boolean).join(" · ")}</div>
+              </a>
             ))}</div>
-          </div>
-        </section>
-        <aside className="flex flex-col gap-4">
-          {item.lat && <MiniMap lat={item.lat} lng={item.lng} color={st.color} glyph={st.glyph} label={item.name} address={item.address} height={300} />}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-sm flex flex-col gap-2">
-            <p><b>Dirección:</b> {item.address}</p>
-            {item.nextSlot && <p><b>Próximo turno:</b> {item.nextSlot}</p>}
-            {item.hours && <p><b>Horario:</b> {item.hours}</p>}
-          </div>
-          {item.horarios && (
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-sm flex flex-col gap-1">
-              <h2 className="font-extrabold text-base mb-1">Horarios de atención</h2>
-              {filasHorario(item).map((f) => (
-                <p key={f.dia} className={`flex justify-between gap-3 py-1 ${f.hoy ? "font-extrabold" : ""}`}>
-                  <span>{f.dia}{f.hoy ? " (hoy)" : ""}</span><span className={f.texto === "Cerrado" ? "text-slate-400" : ""}>{f.texto}</span>
-                </p>
-              ))}
-            </div>
-          )}
-        </aside>
+          </section>
+        )}
       </main>
+    </div>
+  );
+}
+
+const conGuardia = (e) => e.guardia === true || /^s[ií]$/i.test(String(e.guardia || "")) || /guardia|24\s*h/i.test(`${e.hours || ""} ${e.category || ""}`);
+
+// "¿Algún dato está mal?": manda un aviso al equipo (queda en Pedidos del superadmin)
+function AvisarError({ ficha, nombre }) {
+  const [open, setOpen] = useState(false);
+  const [txt, setTxt] = useState("");
+  const [email, setEmail] = useState("");
+  const [estado, setEstado] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const enviar = async (e) => {
+    e.preventDefault(); setEnviando(true);
+    try { await api("reclamo", { method: "POST", body: { ficha, nombre: "Aviso de dato incorrecto", email, rol: "Aviso de dato incorrecto", mensaje: txt } }); setEstado("ok"); }
+    catch (x) { setEstado(x.message); }
+    setEnviando(false);
+  };
+  return (
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-2 text-sm">
+      <div className="flex items-center justify-between gap-2"><b>¿Algún dato está mal?</b>{!open && estado !== "ok" && <button onClick={() => setOpen(true)} className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 font-bold flex items-center gap-1.5"><Flag className="w-4 h-4" /> Avisar</button>}</div>
+      {estado === "ok" ? <p className="font-bold text-menta-700 dark:text-menta">¡Gracias! Lo revisamos.</p> : open && (
+        <form onSubmit={enviar} className="flex flex-col gap-2">
+          <textarea required value={txt} onChange={(e) => setTxt(e.target.value)} rows={3} placeholder={`¿Qué está mal en la ficha de ${nombre}?`} className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent" />
+          <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Tu email, por si necesitamos preguntarte" className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent" />
+          <button disabled={enviando} className="self-start h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold disabled:opacity-60">{enviando ? "Enviando..." : "Enviar aviso"}</button>
+          {estado && <p className="text-red-600 font-bold">{estado}</p>}
+        </form>
+      )}
     </div>
   );
 }

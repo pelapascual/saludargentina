@@ -23,7 +23,9 @@ export default function Registro() {
       setToken(r.token);
       setSessionUser({ name: r.usuario.nombre, email: r.usuario.email, role: r.usuario.rol });
       setDato("nombre", r.usuario.nombre.split(" ")[0]);
-      window.location.href = `/panel/${r.usuario.rol === "superadmin" ? "superadmin" : r.usuario.rol}`;
+      // Si administra alguna ficha, va directo a editarla
+      const mias = await api("mi/fichas").then((x) => x.fichas || []).catch(() => []);
+      window.location.href = mias.length ? "/panel/mi-ficha/" : `/panel/${r.usuario.rol === "superadmin" ? "superadmin" : r.usuario.rol}`;
     } catch (x) { setErr(x.message); setCargando(false); }
   };
 

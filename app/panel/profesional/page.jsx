@@ -16,7 +16,8 @@ export default function PanelProfesional() {
   return (
     <PanelLayout role="Profesional" who="Dra. Lucía Benítez"
       nav={["Agenda", "Mi agenda: días y horarios", "Mi ficha y CV", "Especialidades", "Dónde atiendo", "Pacientes", "Estudios y resúmenes", "Reseñas", "Estadísticas", "Plan"]}
-      title="Agenda de hoy" action={<div className="flex gap-2"><Btn ghost>Bloquear horario</Btn><Btn>Nuevo turno</Btn></div>}>
+      title="Agenda de hoy" action={<div className="flex gap-2">
+      <a href="/panel/mi-ficha/" className="bg-menta text-noche rounded-2xl p-4 font-extrabold flex items-center justify-between">Editar mi ficha: textos, ubicación, horarios, fotos y productos <span>→</span></a><Btn ghost>Bloquear horario</Btn><Btn>Nuevo turno</Btn></div>}>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
         <Stat label="Turnos hoy" value="12" />
         <Stat label="Vistas de mi ficha" value="1.840" note="Este mes" />

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { SUPERADMIN_NAV as NAV } from "../../../lib/superadminNav";
 import BaseDatosCard from "../../../components/BaseDatosCard";
 import DatosPruebaCard from "../../../components/DatosPruebaCard";
+import RepetidosCard from "../../../components/RepetidosCard";
 import PanelLayout, { Card, Btn, Stat } from "../../../components/PanelLayout";
 
 // Visitas a fichas por día (datos de ejemplo, últimos 30 días)
@@ -96,6 +97,7 @@ export default function PanelSuperadmin() {
       <div className="grid lg:grid-cols-2 gap-5 items-start">
         <BaseDatosCard />
         <DatosPruebaCard />
+        <RepetidosCard />
       </div>
     </PanelLayout>
   );
