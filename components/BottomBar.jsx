@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Home, Search, Map, User, Type, Moon, Sun, SlidersHorizontal, ShoppingBag } from "lucide-react";
 import { KEYS } from "../lib/store";
 import { useT } from "../lib/i18n";
+import LangSelect from "./LangSelect";
 
 // Abajo a la izquierda: tamaño de letra y claro/oscuro (en todas las páginas).
 // En celular, además, un menú fijo abajo al alcance del pulgar.
@@ -45,8 +46,9 @@ export default function BottomBar() {
 
   return (
     <>
-      <div className={`fixed left-3 bottom-[76px] sm:bottom-5 z-40 gap-1.5 ${ajustes ? "flex" : "hidden sm:flex"}`}>
+      <div className={`fixed left-3 bottom-[76px] sm:bottom-5 z-40 gap-1 ${ajustes ? "flex" : "hidden sm:flex"}`}>
         <button onClick={cycle} className={ctl} aria-label={`${t("Tamaño de letra")}: ${t(SCALE_LABEL[scale])}`} title={t("Tamaño de letra")}><Type className="w-4 h-4" /></button>
+        <LangSelect className={ctl} />
         <button onClick={toggleDark} className={ctl} aria-label={dark ? t("Modo claro") : t("Modo oscuro")} title={t("Claro / oscuro")}>{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
         {toast && <span role="status" className="self-center ml-1 px-3 py-1.5 rounded-full bg-noche text-white text-xs font-bold">{toast}</span>}
       </div>
