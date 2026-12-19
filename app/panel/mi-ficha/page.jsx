@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2, Navigation, Upload, ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import SiteHeader from "../../../components/SiteHeader";
 import { api, hasAdminToken } from "../../../lib/api";
+import CategoriaSelect from "../../../components/CategoriaSelect";
 import { loadLeaflet, TILE_URL, TILE_ATTR } from "../../../lib/leaflet";
 import { OBRAS_SOCIALES } from "../../../lib/obrasSociales";
 import { DIAS } from "../../../lib/horarios";
@@ -75,7 +76,7 @@ export default function MiFicha() {
         <h2 className="font-extrabold">Datos</h2>
         <div className="grid sm:grid-cols-2 gap-2">
           <L t="Nombre"><input className={inp} value={f.name || ""} onChange={(e) => set("name", e.target.value)} /></L>
-          <L t={esPro ? "Especialidad" : "Rubro o especialidades"}><input className={inp} value={f.category || ""} onChange={(e) => set("category", e.target.value)} placeholder="Ej: Clínica médica · Pediatría" /></L>
+          <L t={esPro ? "Especialidad" : "Rubro o especialidades"}><CategoriaSelect tipo={esPro ? "profesional" : "producto"} valor={f.category || ""} onChange={(v) => set("category", v)} className={inp} label={false} /></L>
           <L t="Teléfono"><input className={inp} value={f.phone || ""} onChange={(e) => set("phone", e.target.value)} placeholder="Ej: 261 555 0000" /></L>
           <L t="WhatsApp"><input className={inp} value={f.whatsapp || ""} onChange={(e) => set("whatsapp", e.target.value)} placeholder="Ej: 2615550000" /></L>
           <L t="Mail"><input type="email" className={inp} value={f.email || ""} onChange={(e) => set("email", e.target.value)} placeholder="contacto@..." /></L>
@@ -315,7 +316,7 @@ function Productos({ id, admin, lista, max, onChange }) {
       <div className="grid grid-cols-2 sm:grid-cols-[110px_2fr_1fr_1fr_1fr] gap-2">
         <select value={p.tipo} onChange={(e) => set({ ...p, tipo: e.target.value })} className={t}><option value="producto">Producto</option><option value="servicio">Servicio</option></select>
         <input value={p.name} onChange={(e) => set({ ...p, name: e.target.value })} placeholder="Nombre (ej. Consulta, Andador)" className={`${t} col-span-2 sm:col-span-1`} />
-        <input value={p.category || ""} onChange={(e) => set({ ...p, category: e.target.value })} placeholder="Categoría" className={t} />
+        <CategoriaSelect tipo={p.tipo} valor={p.category || ""} onChange={(v) => set({ ...p, category: v })} className={t} label={false} />
         <input type="number" min="0" value={p.price} onChange={(e) => set({ ...p, price: e.target.value })} placeholder="Precio $" className={t} />
         {p.tipo === "producto" ? <input type="number" min="0" value={p.stock} onChange={(e) => set({ ...p, stock: e.target.value })} placeholder="Stock" className={t} /> : <span />}
       </div>
