@@ -1,0 +1,339 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Plus, Trash2, Navigation, Upload, ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
+import SiteHeader from "../../../components/SiteHeader";
+import { api, hasAdminToken } from "../../../lib/api";
+import { loadLeaflet, TILE_URL, TILE_ATTR } from "../../../lib/leaflet";
+import { OBRAS_SOCIALES } from "../../../lib/obrasSociales";
+import { DIAS } from "../../../lib/horarios";
+import { limites } from "../../../lib/planes";
+import useAppData from "../../../lib/useAppData";
+import { ATRIBUTOS, CONDICIONES, MARCAS } from "../../../lib/producto";
+
+// Panel para que el responsable de una ficha (negocio, centro, hospital o profesional)
+// cambie textos, ubicación, horarios, fotos, servicios, obras sociales y productos.
+const SERVICIOS = ["Guardia 24 hs", "Turnos online", "Videollamada", "Atención a domicilio", "Estacionamiento", "Acceso para silla de ruedas", "Baño accesible", "Wifi", "Sala de espera climatizada", "Envíos a domicilio", "Laboratorio", "Imágenes", "Farmacia"];
+const inp = "h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm w-full";
+const card = "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3";
+const btn = "h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold disabled:opacity-60";
+const btn2 = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center gap-1.5 disabled:opacity-60";
+const TK = "salud_argentina_token_v1", ATK = "salud_argentina_admin_token_v1";
+
+export default function MiFicha() {
+  const [data] = useAppData();
+  const [admin, setAdmin] = useState(false);
+  const [fichas, setFichas] = useState(null);
+  const [id, setId] = useState(null);
+  const [f, setF] = useState(null);
+  const [prods, setProds] = useState([]);
+  const [lim, setLim] = useState(limites());
+  const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
+  const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    const qid = Number(new URLSearchParams(window.location.search).get("id")) || null;
+    const a = hasAdminToken() && !!qid; setAdmin(a);
+    if (a) { setFichas([]); setId(qid); return; }
+    if (!localStorage.getItem(TK)) { setErr("login"); return; }
+    api("mi/fichas").then((r) => { setFichas(r.fichas); if (r.fichas.length) setId(qid && r.fichas.some((x) => +x.id === qid) ? qid : +r.fichas[0].id); }).catch((x) => setErr(x.message));
+  }, []);
+  const cargar = (fid) => api(`mi/ficha&id=${fid}`, { admin }).then((r) => { setF({ horarios: {}, servicios: [], insurances: [], sedes: [], tags: [], ...r.ficha }); setProds(r.productos); setLim(r.limites); }).catch((x) => setErr(x.message));
+  useEffect(() => { if (id) cargar(id); }, [id, admin]);
+
+  const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  const guardar = async () => {
+    setGuardando(true); setMsg("");
+    const campos = {}; ["name", "category", "phone", "address", "zone", "lat", "lng", "bio", "web", "instagram", "servicios", "tags", "insurances", "horarios", "sedes"].forEach((k) => (campos[k] = f[k] ?? (["servicios", "tags", "insurances", "sedes"].includes(k) ? [] : k === "horarios" ? {} : "")));
+    try { await api("mi/ficha", { method: "POST", admin, body: { id, campos } }); setMsg("✓ Cambios guardados. Ya se ven en tu ficha."); }
+    catch (x) { setMsg(x.message); }
+    setGuardando(false);
+  };
+
+  if (err === "login") return <Marco><div className={card}><h1 className="text-xl font-extrabold">Ingresá para editar tu ficha</h1><p className="text-sm">Entrá con el mismo email con el que pediste administrar la ficha.</p><a href="/registro/?modo=ingresar" className={`${btn} self-start flex items-center`}>Ingresar o crear cuenta</a></div></Marco>;
+  if (err) return <Marco><div className={card}><p className="font-bold">{err}</p></div></Marco>;
+  if (fichas && !fichas.length && !admin) return <Marco><div className={card}><h1 className="text-xl font-extrabold">Todavía no administrás ninguna ficha</h1><p className="text-sm">Buscá tu lugar o tu nombre en la guía, entrá a la ficha y tocá <b>"Pedir administrar esta ficha"</b>. Cuando el equipo lo apruebe, la vas a poder editar desde acá.</p><a href="/buscar/" className={`${btn} self-start flex items-center`}>Buscar mi ficha</a></div></Marco>;
+  if (!f) return <Marco><p className="text-sm">Cargando...</p></Marco>;
+  const esPro = f.type === "profesional";
+
+  return (
+    <Marco>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold">Mi ficha</h1>
+          <p className="text-sm text-slate-500">Plan <b>{f.plan || "Básico"}</b> · hasta {lim.fotos} {lim.fotos === 1 ? "foto" : "fotos"} y {lim.productos >= 100000 ? "productos ilimitados" : `${lim.productos} productos o servicios`}.</p>
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          {fichas && fichas.length > 1 && <select value={id} onChange={(e) => setId(+e.target.value)} className={`${inp} w-auto`}>{fichas.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>}
+          <a href={`/ficha/e${id}/`} target="_blank" rel="noopener noreferrer" className={btn2}><ExternalLink className="w-4 h-4" /> Ver mi ficha</a>
+        </div>
+      </div>
+
+      <section className={card}>
+        <h2 className="font-extrabold">Datos</h2>
+        <div className="grid sm:grid-cols-2 gap-2">
+          <L t="Nombre"><input className={inp} value={f.name || ""} onChange={(e) => set("name", e.target.value)} /></L>
+          <L t={esPro ? "Especialidad" : "Rubro o especialidades"}><input className={inp} value={f.category || ""} onChange={(e) => set("category", e.target.value)} placeholder="Ej: Clínica médica · Pediatría" /></L>
+          <L t="Teléfono o WhatsApp"><input className={inp} value={f.phone || ""} onChange={(e) => set("phone", e.target.value)} placeholder="Ej: 261 555 0000" /></L>
+          <L t="Web"><input className={inp} value={f.web || ""} onChange={(e) => set("web", e.target.value)} placeholder="www.tusitio.com.ar" /></L>
+          <L t="Instagram"><input className={inp} value={f.instagram || ""} onChange={(e) => set("instagram", e.target.value)} placeholder="@tucuenta" /></L>
+        </div>
+        <L t={esPro ? "Sobre mí" : "Sobre el lugar"}><textarea rows={4} className={`${inp} h-auto py-2`} value={f.bio || ""} onChange={(e) => set("bio", e.target.value)} placeholder="Contá qué hacés, a quién atendés y qué te diferencia." /></L>
+      </section>
+
+      {!esPro && (
+        <section className={card}>
+          <h2 className="font-extrabold">Ubicación</h2>
+          <div className="grid sm:grid-cols-2 gap-2">
+            <L t="Dirección"><input className={inp} value={f.address || ""} onChange={(e) => set("address", e.target.value)} placeholder="Calle y número" /></L>
+            <L t="Zona o departamento"><input className={inp} value={f.zone || ""} onChange={(e) => set("zone", e.target.value)} placeholder="Ej: Godoy Cruz" /></L>
+          </div>
+          <Ubicacion lat={f.lat} lng={f.lng} onChange={(lat, lng) => setF((x) => ({ ...x, lat, lng }))} />
+        </section>
+      )}
+
+      {esPro ? (
+        <Sedes sedes={f.sedes || []} onChange={(v) => set("sedes", v)} lugares={(data.entities || []).filter((x) => x.type !== "profesional")} obrasPerfil={f.insurances || []} />
+      ) : (
+        <section className={card}><h2 className="font-extrabold">Horarios</h2><Horarios value={f.horarios || {}} onChange={(v) => set("horarios", v)} /></section>
+      )}
+
+      <section className={card}>
+        <h2 className="font-extrabold">Obras sociales {esPro && "que recibís"}</h2>
+        <Chips opciones={OBRAS_SOCIALES} value={f.insurances || []} onChange={(v) => set("insurances", v)} />
+      </section>
+      {!esPro && <section className={card}><h2 className="font-extrabold">Servicios</h2><Chips opciones={SERVICIOS} value={f.servicios || []} onChange={(v) => set("servicios", v)} /></section>}
+
+      <div className="sticky bottom-20 sm:bottom-4 z-20 flex flex-wrap items-center gap-3 bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-lg">
+        <button onClick={guardar} disabled={guardando} className={btn}>{guardando ? "Guardando..." : "Guardar cambios"}</button>
+        {msg && <span className="text-sm font-bold">{msg}</span>}
+      </div>
+
+      <Fotos id={id} admin={admin} fotos={f.fotos || []} max={lim.fotos} onChange={(v) => set("fotos", v)} />
+      <Productos id={id} admin={admin} lista={prods} max={lim.productos} onChange={() => cargar(id)} />
+    </Marco>
+  );
+}
+
+function Marco({ children }) {
+  return (
+    <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100 pb-28">
+      <SiteHeader subtitle="Mi ficha" />
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">{children}</main>
+    </div>
+  );
+}
+const L = ({ t, children }) => <label className="flex flex-col gap-1 text-xs font-bold text-slate-500">{t}{children}</label>;
+
+function Chips({ opciones, value, onChange }) {
+  const [extra, setExtra] = useState("");
+  const todas = [...new Set([...opciones, ...value])];
+  const tog = (o) => onChange(value.includes(o) ? value.filter((x) => x !== o) : [...value, o]);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-1.5">{todas.map((o) => (
+        <button key={o} type="button" onClick={() => tog(o)} aria-pressed={value.includes(o)} className={`px-3 py-1.5 rounded-full text-sm font-semibold ${value.includes(o) ? "bg-menta text-noche" : "bg-slate-100 dark:bg-slate-800"}`}>{value.includes(o) ? "✓ " : ""}{o}</button>
+      ))}</div>
+      <form onSubmit={(e) => { e.preventDefault(); if (extra.trim()) { onChange([...value, extra.trim()]); setExtra(""); } }} className="flex gap-2">
+        <input value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="Agregar otra" className={`${inp} max-w-xs`} /><button className={btn2}><Plus className="w-4 h-4" /> Sumar</button>
+      </form>
+    </div>
+  );
+}
+
+// Días con hasta 2 franjas (ej. 9 a 13 y 16 a 20)
+function Horarios({ value, onChange }) {
+  const upd = (d, fr) => { const v = { ...value }; if (fr && fr.length) v[d] = fr; else delete v[d]; onChange(v); };
+  const copiarLunes = () => { if (!value.Lun) return; const v = { ...value }; ["Mar", "Mié", "Jue", "Vie"].forEach((d) => (v[d] = value.Lun.map((x) => [...x]))); onChange(v); };
+  const t = "h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
+  return (
+    <div className="flex flex-col gap-2">
+      {DIAS.map((d) => {
+        const fr = value[d] || [];
+        return (
+          <div key={d} className="flex flex-wrap items-center gap-2 text-sm">
+            <label className="w-20 flex items-center gap-2 font-bold"><input type="checkbox" checked={fr.length > 0} onChange={(e) => upd(d, e.target.checked ? [["09:00", "13:00"]] : [])} /> {d}</label>
+            {fr.length === 0 && <span className="text-slate-400">Cerrado</span>}
+            {fr.map(([a, b], i) => (
+              <span key={i} className="flex items-center gap-1">
+                <input type="time" value={a} onChange={(e) => upd(d, fr.map((x, j) => (j === i ? [e.target.value, x[1]] : x)))} className={t} /> a
+                <input type="time" value={b} onChange={(e) => upd(d, fr.map((x, j) => (j === i ? [x[0], e.target.value] : x)))} className={t} />
+                <button type="button" onClick={() => upd(d, fr.filter((_, j) => j !== i))} aria-label="Quitar franja" className="p-1 text-slate-400"><Trash2 className="w-4 h-4" /></button>
+              </span>
+            ))}
+            {fr.length > 0 && fr.length < 2 && <button type="button" onClick={() => upd(d, [...fr, ["16:00", "20:00"]])} className="text-xs font-bold text-celeste-600">+ otra franja</button>}
+          </div>
+        );
+      })}
+      <button type="button" onClick={copiarLunes} className="self-start text-xs font-bold text-celeste-600">Copiar el lunes a martes–viernes</button>
+    </div>
+  );
+}
+
+// Mapa: tocá para marcar dónde queda, o usá tu ubicación actual
+function Ubicacion({ lat, lng, onChange }) {
+  const ref = useRef(null), mapR = useRef(null), mk = useRef(null), cb = useRef(onChange);
+  cb.current = onChange;
+  useEffect(() => {
+    loadLeaflet().then((L) => {
+      if (!L || !ref.current || mapR.current) return;
+      const c = lat && lng ? [lat, lng] : [-32.89, -68.84];
+      const m = L.map(ref.current, { center: c, zoom: lat ? 16 : 12 }); mapR.current = m;
+      L.tileLayer(TILE_URL, { attribution: TILE_ATTR }).addTo(m);
+      if (lat && lng) mk.current = L.marker(c).addTo(m);
+      m.on("click", (e) => { const { lat: a, lng: b } = e.latlng; if (mk.current) mk.current.setLatLng(e.latlng); else mk.current = L.marker(e.latlng).addTo(m); cb.current(+a.toFixed(6), +b.toFixed(6)); });
+    });
+  }, []);
+  const aca = () => navigator.geolocation?.getCurrentPosition((p) => {
+    const a = +p.coords.latitude.toFixed(6), b = +p.coords.longitude.toFixed(6); onChange(a, b);
+    const L = window.L, m = mapR.current; if (L && m) { m.setView([a, b], 17); if (mk.current) mk.current.setLatLng([a, b]); else mk.current = L.marker([a, b]).addTo(m); }
+  });
+  return (
+    <div className="flex flex-col gap-2">
+      <div ref={ref} className="h-64 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 z-0" />
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <button type="button" onClick={aca} className={btn2}><Navigation className="w-4 h-4" /> Estoy en el lugar: usar mi ubicación</button>
+        <span className="text-slate-500">{lat && lng ? `Marcado en ${lat}, ${lng}` : "Tocá el mapa para marcar dónde queda."}</span>
+      </div>
+    </div>
+  );
+}
+
+// Profesional: cada lugar donde atiende, con horarios y obras sociales propias
+function Sedes({ sedes, onChange, lugares, obrasPerfil }) {
+  const [q, setQ] = useState("");
+  const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const sug = q.length > 2 ? lugares.filter((x) => norm(x.name).includes(norm(q))).slice(0, 6) : [];
+  const upd = (i, k, v) => onChange(sedes.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
+  const sumar = (s) => { onChange([...sedes, { horarios: {}, mismasObras: true, obras: [], ...s }]); setQ(""); };
+  return (
+    <section className={card}>
+      <h2 className="font-extrabold">Dónde atendés</h2>
+      <p className="text-sm text-slate-500 -mt-2">Sumá cada lugar: tu consultorio, clínicas u hospitales. En cada uno ponés los días y horarios, y qué obras sociales recibís ahí.</p>
+      {sedes.map((s, i) => (
+        <div key={i} className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex-1 grid sm:grid-cols-2 gap-2">
+              <L t="Lugar"><input className={inp} value={s.nombre || ""} onChange={(e) => upd(i, "nombre", e.target.value)} disabled={!!s.lugarId} /></L>
+              <L t="Dirección"><input className={inp} value={s.direccion || ""} onChange={(e) => upd(i, "direccion", e.target.value)} disabled={!!s.lugarId} /></L>
+              <L t="Teléfono para turnos ahí (opcional)"><input className={inp} value={s.telefono || ""} onChange={(e) => upd(i, "telefono", e.target.value)} /></L>
+            </div>
+            <button type="button" onClick={() => onChange(sedes.filter((_, j) => j !== i))} aria-label="Quitar lugar" className="p-2 text-slate-400"><Trash2 className="w-5 h-5" /></button>
+          </div>
+          {s.lugarId && <p className="text-xs text-menta-700 font-bold">✓ Vinculado a la ficha del lugar: vas a aparecer en "Profesionales que atienden acá".</p>}
+          <b className="text-sm">Horarios en este lugar</b>
+          <Horarios value={s.horarios || {}} onChange={(v) => upd(i, "horarios", v)} />
+          <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={!!s.mismasObras} onChange={(e) => upd(i, "mismasObras", e.target.checked)} /> Recibo las mismas obras sociales que en mi perfil{obrasPerfil.length ? ` (${obrasPerfil.length})` : ""}</label>
+          {!s.mismasObras && <Chips opciones={OBRAS_SOCIALES} value={s.obras || []} onChange={(v) => upd(i, "obras", v)} />}
+        </div>
+      ))}
+      <div className="flex flex-col gap-2">
+        <L t="Sumar un lugar"><input className={inp} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscá la clínica, hospital o consultorio por nombre" /></L>
+        {sug.map((x) => <button key={x.id} type="button" onClick={() => sumar({ lugarId: x.id, nombre: x.name, direccion: x.address || "" })} className="text-left text-sm px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-celeste-50">{x.name} <span className="text-slate-500">· {x.address || x.zone}</span></button>)}
+        {q.length > 2 && <button type="button" onClick={() => sumar({ nombre: q })} className={`${btn2} self-start`}><Plus className="w-4 h-4" /> No está en la guía: sumar "{q}" (ej. mi consultorio)</button>}
+      </div>
+    </section>
+  );
+}
+
+function Fotos({ id, admin, fotos, max, onChange }) {
+  const [subiendo, setSubiendo] = useState(false);
+  const [err, setErr] = useState("");
+  const token = () => (admin ? sessionStorage.getItem(ATK) : localStorage.getItem(TK));
+  const subir = async (files) => {
+    setSubiendo(true); setErr("");
+    let lista = fotos;
+    for (const file of [...files]) {
+      if (lista.length >= max) { setErr(`Tu plan permite hasta ${max} ${max === 1 ? "foto" : "fotos"}.`); break; }
+      const fd = new FormData(); fd.append("id", id); fd.append("foto", file);
+      try {
+        const res = await fetch("/api/?r=mi%2Ffoto", { method: "POST", headers: { Authorization: `Bearer ${token()}` }, body: fd });
+        const r = await res.json(); if (!r.ok) throw new Error(r.error); lista = r.fotos; onChange(lista);
+      } catch (x) { setErr(x.message || "No se pudo subir la foto"); break; }
+    }
+    setSubiendo(false);
+  };
+  const borrar = async (url) => { try { const r = await api("mi/foto-borrar", { method: "POST", admin, body: { id, url } }); onChange(r.fotos); } catch (x) { setErr(x.message); } };
+  const mover = async (i, d) => { const n = [...fotos]; [n[i], n[i + d]] = [n[i + d], n[i]]; try { const r = await api("mi/fotos-orden", { method: "POST", admin, body: { id, fotos: n } }); onChange(r.fotos); } catch (x) { setErr(x.message); } };
+  return (
+    <section className={card}>
+      <div className="flex items-center justify-between gap-2 flex-wrap"><h2 className="font-extrabold">Fotos <span className="text-slate-400 font-medium">{fotos.length} de {max}</span></h2>
+        <label className={`${btn} flex items-center gap-1.5 cursor-pointer ${subiendo || fotos.length >= max ? "opacity-60 pointer-events-none" : ""}`}><Upload className="w-4 h-4" /> {subiendo ? "Subiendo..." : "Subir fotos"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => e.target.files.length && subir(e.target.files)} /></label></div>
+      <p className="text-xs text-slate-500 -mt-2">La primera es la portada de tu ficha. JPG, PNG o WEBP de hasta 6 MB. Se guardan apenas las subís.</p>
+      {err && <p className="text-sm font-bold text-red-600">{err}</p>}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{fotos.map((u, i) => (
+        <div key={u} className="relative group">
+          <img src={u} alt={`Foto ${i + 1}`} className="w-full aspect-[4/3] object-cover rounded-xl" />
+          {i === 0 && <span className="absolute top-1 left-1 text-[10px] font-extrabold bg-menta text-noche px-1.5 py-0.5 rounded">Portada</span>}
+          <div className="absolute bottom-1 right-1 flex gap-1">
+            {i > 0 && <button onClick={() => mover(i, -1)} aria-label="Mover antes" className="p-1.5 rounded-lg bg-white/90 text-noche"><ArrowLeft className="w-4 h-4" /></button>}
+            {i < fotos.length - 1 && <button onClick={() => mover(i, 1)} aria-label="Mover después" className="p-1.5 rounded-lg bg-white/90 text-noche"><ArrowRight className="w-4 h-4" /></button>}
+            <button onClick={() => borrar(u)} aria-label="Borrar foto" className="p-1.5 rounded-lg bg-white/90 text-red-600"><Trash2 className="w-4 h-4" /></button>
+          </div>
+        </div>
+      ))}</div>
+    </section>
+  );
+}
+
+function Productos({ id, admin, lista, max, onChange }) {
+  const vacio = { name: "", category: "", price: "", stock: "", tipo: "producto" };
+  const [n, setN] = useState(vacio);
+  const [ed, setEd] = useState(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [err, setErr] = useState("");
+  const guardar = async (p) => {
+    setOcupado(true); setErr("");
+    try { await api("mi/producto", { method: "POST", admin, body: { id, producto: p } }); setN(vacio); setEd(null); onChange(); } catch (x) { setErr(x.message); }
+    setOcupado(false);
+  };
+  const borrar = async (pid) => { setOcupado(true); try { await api("mi/producto-borrar", { method: "POST", admin, body: { id, producto: pid } }); onChange(); } catch (x) { setErr(x.message); } setOcupado(false); };
+  const ilim = max >= 100000;
+  const t = "h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
+  // Se llama como función (no como <Componente/>) para que los campos no pierdan el foco al escribir
+  const fila = (p, set) => (
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-[110px_2fr_1fr_1fr_1fr] gap-2">
+        <select value={p.tipo} onChange={(e) => set({ ...p, tipo: e.target.value })} className={t}><option value="producto">Producto</option><option value="servicio">Servicio</option></select>
+        <input value={p.name} onChange={(e) => set({ ...p, name: e.target.value })} placeholder="Nombre (ej. Consulta, Andador)" className={`${t} col-span-2 sm:col-span-1`} />
+        <input value={p.category || ""} onChange={(e) => set({ ...p, category: e.target.value })} placeholder="Categoría" className={t} />
+        <input type="number" min="0" value={p.price} onChange={(e) => set({ ...p, price: e.target.value })} placeholder="Precio $" className={t} />
+        {p.tipo === "producto" ? <input type="number" min="0" value={p.stock} onChange={(e) => set({ ...p, stock: e.target.value })} placeholder="Stock" className={t} /> : <span />}
+      </div>
+      <details className="text-sm" open={!!p.descripcion}>
+        <summary className="cursor-pointer font-bold text-celeste-600">Más detalles: descripción, marca, medidas, envío...</summary>
+        <div className="grid sm:grid-cols-2 gap-2 mt-2">
+          <textarea value={p.descripcion || ""} onChange={(e) => set({ ...p, descripcion: e.target.value })} rows={3} placeholder="Descripción: para qué sirve, qué incluye, cuidados..." className={`${t} h-auto py-2 sm:col-span-2`} />
+          {ATRIBUTOS.map(([k, l, ph]) => <input key={k} value={p[k] || ""} onChange={(e) => set({ ...p, [k]: e.target.value })} placeholder={ph || l} aria-label={l} className={t} />)}
+          {p.tipo === "producto" && <select value={p.condicion || ""} onChange={(e) => set({ ...p, condicion: e.target.value })} aria-label="Condición" className={t}><option value="">Condición</option>{CONDICIONES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
+          {p.condicion === "alquiler" && <select value={p.alquilerPeriodo || ""} onChange={(e) => set({ ...p, alquilerPeriodo: e.target.value })} aria-label="Precio por" className={t}><option value="">Precio por...</option>{["día", "semana", "mes"].map((x) => <option key={x}>{x}</option>)}</select>}
+          <input type="number" min="0" value={p.precioAnterior || ""} onChange={(e) => set({ ...p, precioAnterior: e.target.value })} placeholder="Precio anterior (si está en oferta)" className={t} />
+          <div className="sm:col-span-2 flex flex-wrap gap-3">{MARCAS.map(([k, l]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={!!p[k]} onChange={(e) => set({ ...p, [k]: e.target.checked })} /> {l}</label>)}</div>
+        </div>
+      </details>
+    </div>
+  );
+  return (
+    <section className={card}>
+      <h2 className="font-extrabold">Productos y servicios <span className="text-slate-400 font-medium">{lista.length}{ilim ? "" : ` de ${max}`}</span></h2>
+      {max === 0 ? <p className="text-sm">Tu plan Básico no incluye productos ni servicios con precio. Con el plan Intermedio o superior los podés cargar y aparecen en el Market.</p> : (
+        <>
+          {lista.map((p) => ed && ed.id === p.id ? (
+            <div key={p.id} className="flex flex-col gap-2 border border-celeste-600 rounded-xl p-3">{fila(ed, setEd)}<div className="flex gap-2"><button disabled={ocupado} onClick={() => guardar(ed)} className={btn}>Guardar</button><button onClick={() => setEd(null)} className={btn2}>Cancelar</button></div></div>
+          ) : (
+            <div key={p.id} className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 py-2 text-sm">
+              <div><b>{p.name}</b> <span className="text-slate-500">· {p.tipo === "servicio" ? "Servicio" : `Stock ${p.stock}`} · ${Number(p.price).toLocaleString("es-AR")}{p.category ? ` · ${p.category}` : ""}</span></div>
+              <div className="flex gap-1"><button onClick={() => setEd({ ...p })} className={btn2}>Editar</button><button disabled={ocupado} onClick={() => borrar(p.id)} aria-label="Borrar" className={btn2}><Trash2 className="w-4 h-4" /></button></div>
+            </div>
+          ))}
+          {(ilim || lista.length < max) ? (
+            <div className="flex flex-col gap-2"><b className="text-sm">Sumar</b>{fila(n, setN)}<button disabled={ocupado || !n.name.trim()} onClick={() => guardar(n)} className={`${btn} self-start`}>{ocupado ? "Guardando..." : "Agregar"}</button></div>
+          ) : <p className="text-sm text-slate-500">Llegaste al máximo de tu plan. Mejoralo para sumar más.</p>}
+        </>
+      )}
+      {err && <p className="text-sm font-bold text-red-600">{err}</p>}
+    </section>
+  );
+}

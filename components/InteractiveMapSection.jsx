@@ -84,6 +84,7 @@ export default function InteractiveMapSection({
   const [radio, setRadio] = useState(5); // km alrededor tuyo cuando usás "Cerca mío"
   const [cercaTipo, setCercaTipo] = useState("farmacia_turno");
   const [activePinId, setActivePinId] = useState(null);
+  const [mostrar, setMostrar] = useState(12); // tarjetas visibles en la lista; "Mostrar más" suma 12
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markersLayerRef = useRef(null);
@@ -149,6 +150,8 @@ export default function InteractiveMapSection({
         return 0;
       });
   }, [allPoints, mapFilter, selectedZone, userCoords, esp, radio, busqueda]);
+
+  useEffect(() => setMostrar(12), [mapFilter, esp, radio, selectedZone, busqueda, userCoords]);
 
   const activePoint = useMemo(
     () => filteredPoints.find((p) => p.id === activePinId) || filteredPoints[0] || null,
@@ -373,8 +376,8 @@ export default function InteractiveMapSection({
             </p>
           </div>
 
-          <div className="space-y-3 overflow-y-auto pr-1 flex-1">
-            {filteredPoints.map((pt) => {
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 content-start overflow-y-auto pr-1 flex-1">
+            {filteredPoints.slice(0, mostrar).map((pt) => {
               const selected = activePoint && activePoint.id === pt.id;
               return (
                 <div
@@ -426,6 +429,11 @@ export default function InteractiveMapSection({
                 </div>
               );
             })}
+            {filteredPoints.length > mostrar && (
+              <button onClick={() => setMostrar(mostrar + 12)} className="sm:col-span-2 lg:col-span-1 h-11 rounded-2xl border border-slate-300 dark:border-slate-700 text-sm font-bold hover:border-menta">
+                Mostrar más ({filteredPoints.length - mostrar} restantes)
+              </button>
+            )}
           </div>
         </div>
       </div>

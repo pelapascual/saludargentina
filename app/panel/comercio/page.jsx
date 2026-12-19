@@ -25,7 +25,8 @@ export default function PanelComercio() {
   return (
     <PanelLayout role="Comercio" who="Ortopedia Cuyo · plan Full"
       nav={["Inicio|/panel/comercio", "# Catálogo", "Productos|/panel/comercio/productos", "Stock por sucursal", "# Clientes", "Consultas", "Pedidos", "Opiniones", "# Mi negocio", "Mi ficha", "Estadísticas", "Publicitar", "# Cuenta", "Pagos", "Mi plan"]}
-      title="Hola, Ortopedia Cuyo" action={<Btn>Publicar producto</Btn>}>
+      title="Hola, Ortopedia Cuyo" action={<Btn>
+      <a href="/panel/mi-ficha/" className="bg-menta text-noche rounded-2xl p-4 font-extrabold flex items-center justify-between">Editar mi ficha: textos, ubicación, horarios, fotos y productos <span>→</span></a>Publicar producto</Btn>}>
       <Card title="Completá tu perfil (cuando quieras)">
         <div className="h-2 rounded bg-slate-200 dark:bg-slate-800"><div className="h-2 rounded bg-menta-700" style={{ width: "60%" }} /></div>
         <div className="grid sm:grid-cols-2 gap-2 text-sm">
@@ -35,7 +36,7 @@ export default function PanelComercio() {
         </div>
       </Card>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-        <Stat label="Productos publicados" value="42 de 50" note="Límite de tu plan Full · pasate a Tienda para ilimitados" />
+        <Stat label="Productos publicados" value="42 de 50" note="Límite de tu plan Full · pasate a Tienda para hasta 100" />
         <Stat label="Consultas esta semana" value="18" />
         <Stat label="Puntuación" value="★ 4.6" />
         <Stat label="Búsquedas que te mostraron" value="610" />

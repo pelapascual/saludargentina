@@ -97,7 +97,7 @@ export function Stat({ label, value, note }) {
 // título y secciones en pastillas. En el celular se abre y cierra con "Menú".
 const ICONOS = {
   Inicio: "🏠", Importar: "📥", "Editar datos": "✏️", Profesionales: "🩺", Instituciones: "🏥", Comercios: "🏪",
-  Moderación: "🛡️", Reseñas: "⭐", Destacados: "✨", Especialidades: "🏷️", CRM: "👥", Cobros: "💵",
+  Moderación: "🛡️", "Pedidos para administrar": "🔑", Reseñas: "⭐", Destacados: "✨", Especialidades: "🏷️", CRM: "👥", Cobros: "💵",
   "Planes y precios": "💎", Facturación: "🧾", "Portada y textos": "🖼️", Publicidad: "📣", "Zonas y mapa": "📍",
   "Farmacias de turno": "💊", "Actualizar sitio": "🔄", "Notificaciones push": "🔔", Mensajes: "✉️"
 };

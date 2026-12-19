@@ -68,3 +68,27 @@ CREATE TABLE IF NOT EXISTS productos (
   datos JSON NULL,
   INDEX (comercio_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Pedidos para administrar una ficha (dueños, profesionales o encargados)
+CREATE TABLE IF NOT EXISTS reclamos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  entidad_id INT UNSIGNED NOT NULL,
+  ficha VARCHAR(20) NOT NULL,
+  nombre VARCHAR(120) NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  telefono VARCHAR(60) NULL,
+  rol VARCHAR(60) NULL,
+  mensaje TEXT NULL,
+  estado ENUM('pendiente','aprobado','rechazado') NOT NULL DEFAULT 'pendiente',
+  creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX (entidad_id), INDEX (estado)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Quién puede editar cada ficha: se agrega al aprobar un pedido para administrar
+CREATE TABLE IF NOT EXISTS accesos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  entidad_id INT UNSIGNED NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY (entidad_id, email), INDEX (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

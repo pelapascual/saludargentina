@@ -13,7 +13,8 @@ export default function PanelInstitucion() {
   return (
     <PanelLayout role="Institución" who="Clínica Chacras Salud"
       nav={["Resumen", "Datos y contacto", "Servicios", "Profesionales", "Agendas", "Guardia", "Obras sociales", "Reseñas", "Equipo"]}
-      title="Clínica Chacras Salud" action={<Btn>Ver mi ficha pública</Btn>}>
+      title="Clínica Chacras Salud" action={<Btn>
+      <a href="/panel/mi-ficha/" className="bg-menta text-noche rounded-2xl p-4 font-extrabold flex items-center justify-between">Editar mi ficha: textos, ubicación, horarios, fotos y productos <span>→</span></a>Ver mi ficha pública</Btn>}>
       <div className="grid md:grid-cols-3 gap-5">
         <Card title="Datos y contacto">
           <Row a="Tipo" b="Clínica privada" />

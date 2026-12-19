@@ -25,6 +25,7 @@ export default function Importar() {
   const [prov, setProv] = useState("");
   const [archivo, setArchivo] = useState("");
   const [hecho, setHecho] = useState("");
+  const [cargando, setCargando] = useState(false);
   const [data, setData] = useState(DEFAULT_SALUD_DATA);
   useEffect(() => setData(loadAppData()), []);
   const T = TIPOS[tipo];
@@ -53,6 +54,11 @@ export default function Importar() {
   };
 
   const confirmar = async () => {
+    if (cargando) return;
+    setCargando(true);
+    try { await guardar(); } finally { setCargando(false); }
+  };
+  const guardar = async () => {
     const nuevas = filas.filter((f) => f._ok && (!prov || f.provincia === prov));
     if (hasAdminToken()) {
       try {
@@ -152,7 +158,7 @@ export default function Importar() {
             </table>
           </Deslizar>
           <div className="flex gap-2">
-            <button onClick={confirmar} className="h-11 px-5 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm">Cargar {visibles.filter(([f]) => f._ok).length} seleccionadas</button>
+            <button onClick={confirmar} disabled={cargando} className="h-11 px-5 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm disabled:opacity-60">{cargando ? "Cargando... no cierres la página" : `Cargar ${visibles.filter(([f]) => f._ok).length} seleccionadas`}</button>
             <button onClick={() => setFilas(null)} className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm">Cancelar</button>
           </div>
           <p className="text-xs text-slate-500">{visibles.length > 300 && `Se muestran las primeras 300 de ${visibles.length}; se cargan todas las tildadas. `}Los lugares sin coordenadas aparecen en el buscador y en su ficha; en el mapa, cuando se geolocalicen. Los duplicados vienen destildados; podés tildarlos si son otro lugar con el mismo nombre.</p>
