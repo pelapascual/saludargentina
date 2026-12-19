@@ -6,8 +6,9 @@ import { LayoutGrid } from "lucide-react";
 // Elegir cuántas columnas ver en un listado (2, 3 o 4). Se guarda por listado.
 // En celular, hasta que la persona elige, el listado usa su base (1 o 2 columnas);
 // cuando elige, se respeta también en celular (6 se ve como 3).
-const MD = { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-4", 6: "md:grid-cols-6" };
-const XS = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4", 6: "grid-cols-3" };
+// minmax(0,1fr): las columnas no se estiran más que el ancho del celular aunque una tarjeta tenga texto largo
+const MD = { 1: "md:grid-cols-[minmax(0,1fr)]", 2: "md:grid-cols-[repeat(2,minmax(0,1fr))]", 3: "md:grid-cols-[repeat(3,minmax(0,1fr))]", 4: "md:grid-cols-[repeat(4,minmax(0,1fr))]", 6: "md:grid-cols-[repeat(6,minmax(0,1fr))]" };
+const XS = { 1: "grid-cols-[minmax(0,1fr)]", 2: "grid-cols-[repeat(2,minmax(0,1fr))]", 3: "grid-cols-[repeat(3,minmax(0,1fr))]", 4: "grid-cols-[repeat(4,minmax(0,1fr))]", 6: "grid-cols-[repeat(3,minmax(0,1fr))]" };
 const LABEL = { 1: "Lista", 2: "2", 3: "3", 4: "4", 6: "6" };
 
 export function useColumnas(id, inicial = 3) {
@@ -19,7 +20,7 @@ export function useColumnas(id, inicial = 3) {
   return [n, set, elegido];
 }
 
-export const gridCols = (n, base = "grid-cols-1", elegido = false) => `grid ${elegido ? XS[n] : base} ${MD[n] || MD[3]}`;
+export const gridCols = (n, base = "grid-cols-[minmax(0,1fr)]", elegido = false) => `grid ${elegido ? XS[n] : base} ${MD[n] || MD[3]}`;
 
 export default function Columnas({ value, onChange, opciones = [2, 3, 4] }) {
   return (
