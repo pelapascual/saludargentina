@@ -17,8 +17,9 @@ export default function MapaPage() {
   const [userCoords, setUserCoords] = useState(null);
   const [locating, setLocating] = useState(false);
   const [zona, setZona] = useState("todas");
+  const [capa, setCapa] = useState("todos");
   const [q, setQ] = useState("");
-  useEffect(() => { const sp = new URLSearchParams(window.location.search); const z = sp.get("zona"); if (z) setZona(z); setQ(sp.get("q") || ""); }, []);
+  useEffect(() => { const sp = new URLSearchParams(window.location.search); const z = sp.get("zona"); if (z) setZona(z); setQ(sp.get("q") || ""); if (sp.get("capa")) setCapa(sp.get("capa")); }, []);
   const quitar = (k) => { const sp = new URLSearchParams(window.location.search); sp.delete(k); const t = sp.toString(); window.history.replaceState(null, "", "/mapa/" + (t ? "?" + t : "")); };
 
   
@@ -59,6 +60,7 @@ export default function MapaPage() {
         userCoords={userCoords}
         onRequestGeolocation={geolocate}
         locating={locating}
+        capaInicial={capa}
       />
       <HealthSearchBot data={data} lang="es" />
     </div>

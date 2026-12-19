@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Banner from "../../components/Banner";
 import { useEffect, useMemo, useState } from "react";
-import { Search, Store } from "lucide-react";
+import { Search, Store, MapPin } from "lucide-react";
 import useAppData from "../../lib/useAppData";
 import SiteHeader from "../../components/SiteHeader";
 import Avisarme from "../../components/Avisarme";
@@ -100,6 +100,7 @@ export default function Mercado() {
             <option value="cerca">Más cerca primero</option>
             <option value="negocio">Por negocio (A-Z)</option>
           </select>
+          <button type="button" onClick={() => cambiarOrden(orden === "cerca" ? "relevancia" : "cerca")} aria-pressed={orden === "cerca"} className={`h-11 px-4 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 border ${orden === "cerca" ? "bg-celeste border-celeste text-[#0B1A30]" : "border-slate-300 dark:border-slate-700 hover:border-celeste-600"}`}><MapPin className="w-4 h-4" /> Más cerca mío</button>
           <label className="h-11 px-3 inline-flex items-center gap-2 text-sm font-bold cursor-pointer"><input type="checkbox" checked={abiertos} onChange={(e) => setAbiertos(e.target.checked)} className="w-4 h-4 accent-emerald-500" /> Abierto ahora</label>
           <label className="h-11 px-3 inline-flex items-center gap-2 text-sm font-bold cursor-pointer"><input type="checkbox" checked={stock} onChange={(e) => setStock(e.target.checked)} className="w-4 h-4 accent-emerald-500" /> Solo con stock</label>
         </div>

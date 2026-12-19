@@ -24,7 +24,17 @@ export default function Producto() {
   const c = vendedorDe(p, data);
   const sin = p && p.tipo !== "servicio" && Number(p.stock) <= 0;
   const filas = p ? caracteristicas(p) : [];
-  const otros = p ? (data.products || []).filter((x) => x.id !== p.id && (x.comercioId === p.comercioId || x.category === p.category)).slice(0, 4) : [];
+  const mismo = (x) => (p.farmaciaId != null ? x.farmaciaId === p.farmaciaId : p.comercioId != null && x.comercioId === p.comercioId);
+  const delMismo = p ? (data.products || []).filter((x) => x.id !== p.id && mismo(x)) : [];
+  const otros = p ? (data.products || []).filter((x) => x.id !== p.id && !mismo(x) && x.category === p.category).slice(0, 4) : [];
+  const quien = c ? (p.farmaciaId != null ? "Farmacia" : c.type === "profesional" ? "Profesional" : c.type === "centro" ? "Institución" : "Negocio") : "";
+  const tarjeta = (o) => (
+    <Link key={o.id} href={`/mercado/producto?id=${o.id}`} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 hover:border-celeste-600">
+      <div className="text-xs font-bold text-celeste-600 dark:text-celeste">{o.tipo === "servicio" ? "Servicio" : o.category}</div>
+      <div className="font-bold text-sm leading-snug">{o.name}</div>
+      <div className="font-extrabold mt-1">{pesos(o.price)}</div>
+    </Link>
+  );
 
   return (
     <div className="min-h-screen bg-[#F6F8F7] dark:bg-noche text-noche dark:text-white pb-24">
@@ -54,8 +64,9 @@ export default function Producto() {
                 {p.descripcion && <p className="text-[15px] leading-relaxed text-slate-700 dark:text-slate-200">{p.descripcion}</p>}
                 {c && (
                   <Link href={c.href} className="flex items-center gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 hover:border-celeste-600">
-                    <Store className="w-5 h-5 text-celeste-600 dark:text-celeste" />
-                    <div className="min-w-0"><div className="font-bold">{c.name}</div><div className="text-xs text-slate-500 flex items-center gap-1"><MapPin className="w-3 h-3" /> {[c.address, c.zone].filter(Boolean).join(" · ")}</div></div>
+                    <Store className="w-5 h-5 shrink-0 text-celeste-600 dark:text-celeste" />
+                    <div className="min-w-0 flex-1"><div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Publicado por · {quien}</div><div className="font-bold">{c.name}</div><div className="text-xs text-slate-500 flex items-center gap-1"><MapPin className="w-3 h-3" /> {[c.address, c.zone].filter(Boolean).join(" · ")}</div></div>
+                    <span className="shrink-0 text-sm font-bold text-celeste-600 dark:text-celeste">Ver {quien === "Profesional" ? "perfil" : "ficha"} →</span>
                   </Link>
                 )}
                 <div className="flex gap-2 flex-wrap">
@@ -79,18 +90,19 @@ export default function Producto() {
               ) : <p className="text-sm text-slate-500">El comercio todavía no cargó las características de este producto.</p>}
             </section>
 
+            {c && delMismo.length > 0 && (
+              <section className="flex flex-col gap-3">
+                <div className="flex items-baseline justify-between gap-3 flex-wrap">
+                  <h2 className="text-xl font-extrabold">Más {delMismo.every((o) => o.tipo === "servicio") ? "servicios" : "productos y servicios"} de {c.name}</h2>
+                  <Link href={c.href} className="text-sm font-bold text-celeste-600 dark:text-celeste">Ver {quien === "Profesional" ? "su perfil" : "el negocio"} →</Link>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{delMismo.slice(0, 8).map(tarjeta)}</div>
+              </section>
+            )}
             {otros.length > 0 && (
               <section className="flex flex-col gap-3">
                 <h2 className="text-xl font-extrabold">También te puede servir</h2>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {otros.map((o) => (
-                    <Link key={o.id} href={`/mercado/producto?id=${o.id}`} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 hover:border-celeste-600">
-                      <div className="text-xs font-bold text-celeste-600 dark:text-celeste">{o.category}</div>
-                      <div className="font-bold text-sm leading-snug">{o.name}</div>
-                      <div className="font-extrabold mt-1">{pesos(o.price)}</div>
-                    </Link>
-                  ))}
-                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">{otros.map(tarjeta)}</div>
               </section>
             )}
           </>

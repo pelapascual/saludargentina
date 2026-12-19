@@ -78,15 +78,18 @@ export default function InteractiveMapSection({
   onBookEntity,
   userCoords,
   onRequestGeolocation,
-  locating
+  locating,
+  previa = 0, // en el inicio: cuántas tarjetas mostrar antes de "Ver más" (que lleva al mapa con todo)
+  capaInicial = "todos"
 }) {
-  const [mapFilter, setMapFilter] = useState("todos");
+  const [mapFilter, setMapFilter] = useState(capaInicial);
+  useEffect(() => { if (capaInicial) setMapFilter(capaInicial); }, [capaInicial]);
   const [esp, setEsp] = useState(""); // especialidad, solo para profesionales
   const [radio, setRadio] = useState(5); // km alrededor tuyo cuando usás "Cerca mío"
   const [cercaTipo, setCercaTipo] = useState("farmacia_turno");
   const [activePinId, setActivePinId] = useState(null);
   const [cols, setCols, colsOk] = useColumnas("inicio_cerca", 3);
-  const [mostrar, setMostrar] = useState(12); // tarjetas visibles en la lista; "Mostrar más" suma 12
+  const [mostrar, setMostrar] = useState(previa || 12); // tarjetas visibles en la lista; "Mostrar más" suma 12
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markersLayerRef = useRef(null);
@@ -153,7 +156,7 @@ export default function InteractiveMapSection({
       });
   }, [allPoints, mapFilter, selectedZone, userCoords, esp, radio, busqueda]);
 
-  useEffect(() => setMostrar(12), [mapFilter, esp, radio, selectedZone, busqueda, userCoords]);
+  useEffect(() => setMostrar(previa || 12), [mapFilter, esp, radio, selectedZone, busqueda, userCoords]);
 
   const activePoint = useMemo(
     () => filteredPoints.find((p) => p.id === activePinId) || filteredPoints[0] || null,
@@ -394,12 +397,16 @@ export default function InteractiveMapSection({
                   key={`${pt.kind}-${pt.id}`}
                   href={`/ficha/${pt.kind === "farmacia" ? "f" : "e"}${pt.id}/`}
                   onMouseEnter={() => setActivePinId(pt.id)}
-                  className={`block cursor-pointer p-4 rounded-2xl border transition ${
+                  className={`block cursor-pointer overflow-hidden rounded-2xl border transition ${
                     selected
                       ? "bg-menta-50 dark:bg-noche-2 border-menta shadow-xs"
                       : "bg-slate-50 dark:bg-noche-2 border-slate-200/80 dark:border-slate-700 hover:border-menta"
                   }`}
                 >
+                  {(() => { const capa = CAPAS.find(([k]) => k === pt.kind) || CAPAS[0]; const foto = (pt.raw.fotos || [])[0]; return foto
+                    ? <img src={foto} alt="" loading="lazy" className="w-full h-28 object-cover" />
+                    : <div className="w-full h-16 flex items-center px-4 gap-2" style={{ background: `linear-gradient(135deg, ${capa[2]}26, ${capa[2]}0d)` }}><span className="w-8 h-8 rounded-full text-white text-xs font-extrabold flex items-center justify-center" style={{ background: capa[2] }}>{capa[3]}</span><span className="text-xs font-bold" style={{ color: capa[2] }}>{capa[1]}</span></div>; })()}
+                  <div className="p-4 pt-3">
                   <div className="flex items-start justify-between gap-2">
                     <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">{pt.title}</h4>
                     {pt.distance != null && (
@@ -426,10 +433,16 @@ export default function InteractiveMapSection({
                       </button>
                     )}
                   </div>
+                  </div>
                 </a>
               );
             })}
-            {filteredPoints.length > mostrar && (
+            {previa > 0 && filteredPoints.length > mostrar && (
+              <a href={mapFilter === "todos" ? "/mapa/" : `/mapa/?capa=${mapFilter}`} className="col-span-full h-11 rounded-2xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center justify-center">
+                Ver {mapFilter === "todos" ? "todo" : `todos: ${(CAPAS.find(([k]) => k === mapFilter) || [, "lugares"])[1].toLowerCase()}`} ({filteredPoints.length}) →
+              </a>
+            )}
+            {!previa && filteredPoints.length > mostrar && (
               <button onClick={() => setMostrar(mostrar + 12)} className="col-span-full h-11 rounded-2xl border border-slate-300 dark:border-slate-700 text-sm font-bold hover:border-menta">
                 Mostrar más ({filteredPoints.length - mostrar} restantes)
               </button>
