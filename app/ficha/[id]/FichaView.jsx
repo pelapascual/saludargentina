@@ -76,6 +76,7 @@ export default function FichaView({ id: idBuild }) {
   const parecidos = (item.type === "farmacia" ? (data.pharmacies || []).map((p) => ({ ...p, type: "farmacia", zone: p.area, category: p.hours })) : ents)
     .filter((x) => x.id !== item.id && (item.type === "farmacia" || capaDe(x) === capa) && (x.zone || "") === (item.zone || ""))
     .slice(0, 4);
+  const suyos = (data.products || []).filter((p) => (item.type === "farmacia" ? p.farmaciaId === item.id : p.comercioId === item.id)).slice(0, 8);
   const fotos = item.fotos || [];
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([item.address, item.zone, item.provincia || "Mendoza"].filter(Boolean).join(", "))}`;
 
@@ -112,7 +113,7 @@ export default function FichaView({ id: idBuild }) {
         <div className="grid lg:grid-cols-[3fr_2fr] gap-6">
           <section className="flex flex-col gap-5 min-w-0">
             <div className="flex flex-col gap-2">
-              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{item.name}{item.demo && <span className="ml-2 align-middle text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">De prueba</span>}</h1>
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{item.name}{item.demo && <span className="ml-2 align-middle text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}</h1>
               {item.rating && <p className="text-sm flex items-center gap-1"><span className="text-amber-400">★★★★★</span> <b>{item.rating}</b></p>}
               <p className="text-sm text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                 <span>{capaLabel}</span>{item.category && <>· <span>{item.category}</span></>}{item.zone && <>· <span>{item.zone}</span></>}
@@ -206,6 +207,17 @@ export default function FichaView({ id: idBuild }) {
               </div>
             )}
             {!item.horarios && item.hours && <div className={`${B} text-sm`}><h2 className="font-extrabold text-base">Horarios</h2><p>{item.hours}</p></div>}
+            {suyos.length > 0 && (
+              <div className={`${B} text-sm`}>
+                <h2 className="font-extrabold text-base">Productos y servicios</h2>
+                {suyos.map((p) => (
+                  <a key={p.id} href={`/mercado/producto?id=${p.id}`} className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0 hover:underline">
+                    <span className="min-w-0">{p.name}{p.demo && <span className="ml-1.5 text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 no-underline">Demo</span>}</span>
+                    <span className="shrink-0 font-extrabold">${Number(p.price || 0).toLocaleString("es-AR")}</span>
+                  </a>
+                ))}
+              </div>
+            )}
             <div className={`${B} text-sm`}>
               <h2 className="font-extrabold text-base">Dónde queda</h2>
               {item.lat && <MiniMap lat={item.lat} lng={item.lng} color={st.color} glyph={st.glyph} label={item.name} address={item.address} height={220} />}

@@ -3752,10 +3752,30 @@ export const DEMO_DATA = {
   }
  ],
  "products": [
+  {"id": 1101, "demo": true, "farmaciaId": 1002, "name": "Protector solar FPS 50 x 200 ml (demo)", "category": "Dermocosmética", "price": 18500, "stock": 12, "tag": "Verano", "descripcion": "Protector solar de amplio espectro, resistente al agua. Apto para piel sensible.", "marca": "Demo Sol", "presentacion": "Frasco 200 ml", "condicion": "nuevo", "retiro": true, "envio": true},
+  {"id": 1102, "demo": true, "farmaciaId": 1002, "name": "Termómetro digital (demo)", "category": "Botiquín", "price": 9800, "stock": 20, "descripcion": "Termómetro digital de punta flexible, lectura en 60 segundos y alarma de fiebre.", "marca": "Demo Med", "condicion": "nuevo", "garantia": "6 meses", "retiro": true},
+  {"id": 1103, "demo": true, "farmaciaId": 1005, "name": "Alcohol en gel x 500 ml (demo)", "category": "Higiene", "price": 4200, "stock": 35, "descripcion": "Alcohol en gel al 70% con aloe vera.", "presentacion": "Frasco 500 ml", "condicion": "nuevo", "retiro": true, "envio": true},
+  {"id": 1104, "demo": true, "farmaciaId": 1005, "name": "Curitas surtidas x 40 (demo)", "category": "Botiquín", "price": 3100, "stock": 50, "descripcion": "Apósitos adhesivos de distintos tamaños, transpirables.", "presentacion": "Caja x 40", "condicion": "nuevo", "retiro": true},
+  {"id": 1105, "demo": true, "farmaciaId": 1003, "name": "Tensiómetro digital de brazo (demo)", "category": "Aparatos", "price": 52000, "precioAnterior": 61000, "stock": 6, "tag": "Oferta", "descripcion": "Tensiómetro automático de brazo con memoria para dos usuarios y detector de arritmias.", "marca": "Demo Med", "condicion": "nuevo", "garantia": "12 meses", "retiro": true, "envio": true},
+  {"id": 1106, "demo": true, "farmaciaId": 1003, "name": "Leche de fórmula etapa 1 x 800 g (demo)", "category": "Bebés", "price": 21500, "stock": 8, "descripcion": "Fórmula infantil de inicio para lactantes de 0 a 6 meses.", "presentacion": "Lata 800 g", "condicion": "nuevo", "retiro": true},
+  {"id": 1107, "demo": true, "farmaciaId": 1007, "name": "Vitamina C 1 g x 30 comprimidos (demo)", "category": "Suplementos", "price": 7600, "stock": 25, "descripcion": "Suplemento dietario de vitamina C efervescente.", "presentacion": "Tubo x 30", "condicion": "nuevo", "retiro": true, "envio": true},
+  {"id": 1108, "demo": true, "comercioId": 1049, "name": "Bota walker corta (demo)", "category": "Inmovilizadores", "price": 68000, "stock": 5, "tag": "Más pedido", "descripcion": "Bota inmovilizadora para esguinces y fracturas de tobillo, con cámaras de aire.", "talle": "S, M, L", "condicion": "nuevo", "retiro": true, "envio": true},
+  {"id": 1109, "demo": true, "comercioId": 1049, "name": "Muletas de aluminio, par (demo)", "category": "Movilidad", "price": 39000, "stock": 9, "descripcion": "Muletas axilares regulables en altura, con apoyos acolchados.", "material": "Aluminio", "condicion": "nuevo", "retiro": true},
+  {"id": 1110, "demo": true, "comercioId": 1051, "name": "Faja lumbar con ballenas (demo)", "category": "Fajas", "price": 27500, "stock": 14, "descripcion": "Faja de sostén lumbar con ballenas flexibles y cierre de abrojo.", "talle": "S a XXL", "condicion": "nuevo", "retiro": true, "envio": true},
+  {"id": 1111, "demo": true, "comercioId": 1051, "name": "Alquiler de cama ortopédica (demo)", "category": "Alquiler", "price": 45000, "stock": 2, "descripcion": "Cama ortopédica articulada con barandas. Precio por mes, con entrega e instalación.", "condicion": "alquiler", "alquilerPeriodo": "mes", "envio": true},
+  {"id": 1112, "demo": true, "comercioId": 1051, "name": "Plantillas a medida (demo)", "category": "Plantillas", "price": 35000, "stock": 0, "descripcion": "Plantillas ortopédicas confeccionadas a partir de estudio de pisada.", "condicion": "nuevo", "retiro": true, "tipo": "servicio"},
+  {"id": 1113, "demo": true, "comercioId": 1007, "name": "Limpieza dental con flúor (demo)", "category": "Odontología", "price": 25000, "stock": 0, "descripcion": "Limpieza y pulido con ultrasonido y aplicación de flúor. 40 minutos.", "tipo": "servicio"},
+  {"id": 1114, "demo": true, "comercioId": 1007, "name": "Blanqueamiento dental (demo)", "category": "Odontología", "price": 120000, "stock": 0, "descripcion": "Blanqueamiento en consultorio, una sesión de 60 minutos.", "tipo": "servicio"},
+  {"id": 1115, "demo": true, "comercioId": 1019, "name": "Consulta odontológica (demo)", "category": "Odontología", "price": 15000, "stock": 0, "descripcion": "Primera consulta con revisión completa y plan de tratamiento.", "tipo": "servicio"},
+  {"id": 1116, "demo": true, "comercioId": 1019, "name": "Arreglo de caries (demo)", "category": "Odontología", "price": 30000, "stock": 0, "descripcion": "Restauración con resina del color del diente.", "tipo": "servicio"},
+  {"id": 1117, "demo": true, "comercioId": 1031, "name": "Ortodoncia: consulta inicial (demo)", "category": "Odontología", "price": 18000, "stock": 0, "descripcion": "Evaluación para brackets o alineadores, con fotos y presupuesto.", "tipo": "servicio"},
+  {"id": 1118, "demo": true, "comercioId": 1009, "name": "Sesión de kinesiología (demo)", "category": "Kinesiología", "price": 14000, "stock": 0, "descripcion": "Sesión de 45 minutos con fisioterapia y ejercicios.", "tipo": "servicio"},
+  {"id": 1119, "demo": true, "comercioId": 1010, "name": "Plan de alimentación personalizado (demo)", "category": "Nutrición", "price": 22000, "stock": 0, "descripcion": "Consulta y plan de comidas a medida, con control a los 30 días.", "tipo": "servicio"},
+  {"id": 1120, "demo": true, "comercioId": 1008, "name": "Sesión de psicoterapia online (demo)", "category": "Psicología", "price": 20000, "stock": 0, "descripcion": "Sesión individual de 50 minutos por videollamada.", "tipo": "servicio"},
   {
    "id": 1001,
    "demo": true,
-   "name": "Silla de ruedas plegable (prueba)",
+   "name": "Silla de ruedas plegable (demo)",
    "category": "Movilidad",
    "price": 310000,
    "tag": "Nuevo",
@@ -3777,7 +3797,7 @@ export const DEMO_DATA = {
   {
    "id": 1002,
    "demo": true,
-   "name": "Andador con ruedas (prueba)",
+   "name": "Andador con ruedas (demo)",
    "category": "Movilidad",
    "price": 98000,
    "tag": "Stock local",
@@ -3796,7 +3816,7 @@ export const DEMO_DATA = {
   {
    "id": 1003,
    "demo": true,
-   "name": "Bastón regulable (prueba)",
+   "name": "Bastón regulable (demo)",
    "category": "Movilidad",
    "price": 22000,
    "tag": "Stock local",
@@ -3812,7 +3832,7 @@ export const DEMO_DATA = {
   {
    "id": 1004,
    "demo": true,
-   "name": "Muletas de aluminio (par) (prueba)",
+   "name": "Muletas de aluminio (par) (demo)",
    "category": "Movilidad",
    "price": 45000,
    "tag": "Envío hoy",
@@ -3831,7 +3851,7 @@ export const DEMO_DATA = {
   {
    "id": 1005,
    "demo": true,
-   "name": "Colchón antiescaras (prueba)",
+   "name": "Colchón antiescaras (demo)",
    "category": "Cuidado",
    "price": 120000,
    "tag": "Usado en buen estado",
@@ -3850,7 +3870,7 @@ export const DEMO_DATA = {
   {
    "id": 1006,
    "demo": true,
-   "name": "Bota walker corta (prueba)",
+   "name": "Bota walker corta (demo)",
    "category": "Ortopedia",
    "price": 68000,
    "tag": "Usado en buen estado",
@@ -3865,7 +3885,7 @@ export const DEMO_DATA = {
   {
    "id": 1007,
    "demo": true,
-   "name": "Rodillera articulada (prueba)",
+   "name": "Rodillera articulada (demo)",
    "category": "Ortopedia",
    "price": 39000,
    "tag": "Usado en buen estado",
@@ -3880,7 +3900,7 @@ export const DEMO_DATA = {
   {
    "id": 1008,
    "demo": true,
-   "name": "Faja lumbar (prueba)",
+   "name": "Faja lumbar (demo)",
    "category": "Ortopedia",
    "price": 27000,
    "tag": "Nuevo",
@@ -3894,7 +3914,7 @@ export const DEMO_DATA = {
   {
    "id": 1009,
    "demo": true,
-   "name": "Oxímetro de pulso (prueba)",
+   "name": "Oxímetro de pulso (demo)",
    "category": "Monitoreo",
    "price": 24900,
    "tag": "Usado en buen estado",
@@ -3911,7 +3931,7 @@ export const DEMO_DATA = {
   {
    "id": 1010,
    "demo": true,
-   "name": "Glucómetro + 50 tiras (prueba)",
+   "name": "Glucómetro + 50 tiras (demo)",
    "category": "Diabetes",
    "price": 42000,
    "tag": "Usado en buen estado",
@@ -3928,7 +3948,7 @@ export const DEMO_DATA = {
   {
    "id": 1011,
    "demo": true,
-   "name": "Nebulizador a pistón (prueba)",
+   "name": "Nebulizador a pistón (demo)",
    "category": "Respiratorio",
    "price": 58000,
    "tag": "Stock local",
@@ -3943,7 +3963,7 @@ export const DEMO_DATA = {
   {
    "id": 1012,
    "demo": true,
-   "name": "Termómetro digital (prueba)",
+   "name": "Termómetro digital (demo)",
    "category": "Pediatría",
    "price": 9800,
    "tag": "Nuevo",
@@ -3958,7 +3978,7 @@ export const DEMO_DATA = {
   {
    "id": 1013,
    "demo": true,
-   "name": "Tensiómetro de muñeca (prueba)",
+   "name": "Tensiómetro de muñeca (demo)",
    "category": "Diagnóstico",
    "price": 36000,
    "tag": "Envío hoy",
@@ -3974,7 +3994,7 @@ export const DEMO_DATA = {
   {
    "id": 1014,
    "demo": true,
-   "name": "Plantillas ortopédicas a medida (prueba)",
+   "name": "Plantillas ortopédicas a medida (demo)",
    "category": "Ortopedia",
    "price": 55000,
    "tag": "Envío hoy",
@@ -3989,7 +4009,7 @@ export const DEMO_DATA = {
   {
    "id": 1015,
    "demo": true,
-   "name": "Inodoro portátil (prueba)",
+   "name": "Inodoro portátil (demo)",
    "category": "Cuidado",
    "price": 64000,
    "tag": "Nuevo",
@@ -4004,20 +4024,20 @@ export const DEMO_DATA = {
   {
    "id": 1016,
    "demo": true,
-   "name": "Curitas x 20 (prueba)",
+   "name": "Curitas x 20 (demo)",
    "category": "Botiquín",
    "price": 3200,
    "stock": 30,
    "comercioId": 1049,
    "descripcion": "Apósitos adhesivos (curitas) surtidos, resistentes al agua.",
    "presentacion": "Caja x 20",
-   "marca": "Curita (prueba)",
+   "marca": "Curita (demo)",
    "retiro": true
   },
   {
    "id": 1017,
    "demo": true,
-   "name": "Curitas x 20 (prueba)",
+   "name": "Curitas x 20 (demo)",
    "category": "Botiquín",
    "price": 2900,
    "stock": 0,
@@ -4028,7 +4048,7 @@ export const DEMO_DATA = {
   {
    "id": 1018,
    "demo": true,
-   "name": "Curitas x 40 (prueba)",
+   "name": "Curitas x 40 (demo)",
    "category": "Botiquín",
    "price": 5400,
    "stock": 12,
@@ -4040,7 +4060,7 @@ export const DEMO_DATA = {
   {
    "id": 1019,
    "demo": true,
-   "name": "Curitas x 20 (prueba)",
+   "name": "Curitas x 20 (demo)",
    "category": "Botiquín",
    "price": 3500,
    "stock": 5,

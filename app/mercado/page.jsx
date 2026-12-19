@@ -51,7 +51,7 @@ export default function Mercado() {
     const ws = norm(q).split(/\s+/).filter(Boolean);
     const r = productos.filter((p) =>
       (!ws.length || ws.every((w) => norm(`${p.name} ${p.category} ${p.descripcion || ""} ${vendedorDe(p, data)?.name || ""}`).includes(w))) &&
-      (!cat || p.category === cat) && (!negocio || vendedorDe(p, data)?.href === negocio) && (!rubro || vendedorDe(p, data)?.category === rubro) && (!zona || vendedorDe(p, data)?.zone === zona) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto) && (!max || Number(p.price) <= Number(max)) && (!stock || Number(p.stock) > 0));
+      (!cat || p.category === cat) && (!negocio || vendedorDe(p, data)?.href === negocio) && (!rubro || vendedorDe(p, data)?.category === rubro) && (!zona || vendedorDe(p, data)?.zone === zona) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto) && (!max || Number(p.price) <= Number(max)) && (!stock || p.tipo === "servicio" || Number(p.stock) > 0));
     if (orden === "menor") r.sort((a, b) => a.price - b.price);
     if (orden === "mayor") r.sort((a, b) => b.price - a.price);
     if (orden === "negocio") r.sort((a, b) => (vendedorDe(a, data)?.name || "").localeCompare(vendedorDe(b, data)?.name || "") || a.price - b.price);
@@ -109,13 +109,13 @@ export default function Mercado() {
         <div className={`${gridCols(cols, "grid-cols-1 sm:grid-cols-2", colsOk)} gap-3`}>
           {lista.map((p) => {
             const c = vendedorDe(p, data);
-            const sin = Number(p.stock) <= 0;
+            const serv = p.tipo === "servicio"; const sin = !serv && Number(p.stock) <= 0;
             return (
               <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col gap-2">
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-xs font-bold text-slate-500">{p.category}{dist(p) != null && <span className="text-celeste-600 dark:text-celeste"> · a {kmTexto(dist(p))}</span>}</span>
                   <div className="flex gap-1">
-                    {p.demo && <span className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">De prueba</span>}
+                    {p.demo && <span className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}
                     {p.tag && !sin && <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-menta-50 text-menta-700">{p.tag}</span>}
                   </div>
                 </div>
@@ -123,7 +123,7 @@ export default function Mercado() {
                 {p.descripcion && <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{p.descripcion}</p>}
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="text-xl font-extrabold">{pesos(p.price)}</span>
-                  <span className={`text-xs font-bold ${sin ? "text-red-600" : "text-menta-700 dark:text-menta"}`}>{sin ? "Sin stock" : `${p.stock} disponibles`}</span>
+                  <span className={`text-xs font-bold ${sin ? "text-red-600" : "text-menta-700 dark:text-menta"}`}>{serv ? "Servicio" : sin ? "Sin stock" : `${p.stock} disponibles`}</span>
                 </div>
                 {c && <Link href={c.href} className="text-sm text-slate-500 hover:underline flex items-center gap-1"><Store className="w-4 h-4" /> {c.name}{c.zone ? ` · ${c.zone}` : ""}{estadoAhora(c) && <span className={estadoAhora(c).abierto ? "text-menta-700 dark:text-menta font-bold" : "text-slate-400"}>· {estadoAhora(c).abierto ? "Abierto" : "Cerrado"}</span>}</Link>}
                 <div className="flex flex-wrap gap-2 mt-auto pt-1">

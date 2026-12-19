@@ -187,14 +187,14 @@ export default function HomePage() {
             <div className={`${gridCols(colProd, "grid-cols-2", colProdOk)} gap-3 sm:gap-5`}>
               {productos.map((p) => (
                 <Link href={`/mercado/producto?id=${p.id}`} key={p.id} className="text-noche dark:text-slate-100 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col hover:border-celeste-600">
-                  <div className="relative h-24 sm:h-28 bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste"><ShoppingBag className="w-8 h-8" /><span className="absolute top-2 right-2"><Compartir titulo={p.name} url={`/mercado/producto?id=${p.id}`} /></span></div>
+                  <div className="relative h-24 sm:h-28 bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste"><ShoppingBag className="w-8 h-8" />{p.demo && <span className="absolute top-0 left-0 bg-amber-400 text-noche text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-br-xl">Demo</span>}<span className="absolute top-2 right-2"><Compartir titulo={p.name} url={`/mercado/producto?id=${p.id}`} /></span></div>
                   <div className="p-3 sm:p-4 flex flex-col gap-1 flex-1">
                     <p className="text-xs font-bold text-celeste-600 dark:text-celeste">{p.category}</p>
                     <h3 className="font-extrabold text-sm sm:text-base leading-snug">{p.name}</h3>
                     {comercioName[p.comercioId] && <p className="text-xs text-slate-500 dark:text-slate-400">{comercioName[p.comercioId]}</p>}
                     <div className="flex justify-between items-center mt-auto pt-2">
                       <span className="font-extrabold">${Number(p.price || 0).toLocaleString("es-AR")}</span>
-                      <span className={`text-[11px] font-bold ${Number(p.stock) > 0 ? "text-menta-700 dark:text-menta" : "text-slate-400"}`}>{Number(p.stock) > 0 ? "En stock" : "Sin stock"}</span>
+                      <span className={`text-[11px] font-bold ${p.tipo === "servicio" || Number(p.stock) > 0 ? "text-menta-700 dark:text-menta" : "text-slate-400"}`}>{p.tipo === "servicio" ? "Servicio" : Number(p.stock) > 0 ? "En stock" : "Sin stock"}</span>
                     </div>
                   </div>
                 </Link>
