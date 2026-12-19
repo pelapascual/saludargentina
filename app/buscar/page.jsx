@@ -22,7 +22,7 @@ import { DEFAULT_SALUD_DATA } from "../../data/seedData";
 const norm = (t) => (t || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const capaLabel = (k) => (CAPAS.find((c) => c[0] === k) || [])[1];
 
-const TIPOS = [["todo", "Todo"], ["profesionales", "Profesionales y especialidades"], ["lugares", "Clínicas y hospitales"], ["farmacias", "Farmacias"], ["servicios", "Comercios y servicios"], ["productos", "Productos"]];
+const TIPOS = [["todo", "Todo"], ["profesionales", "Profesionales y especialidades"], ["lugares", "Clínicas y centros"], ["hospitales", "Hospitales"], ["farmacias", "Farmacias"], ["servicios", "Comercios y servicios"], ["productos", "Productos"]];
 
 export default function Buscar() {
   const [data] = useAppData();
@@ -55,7 +55,10 @@ export default function Buscar() {
   const ver = (k) => tipo === "todo" || tipo === k;
   const esComercio = (e) => e.type === "comerciante" || e.type === "servicio";
   const especialistas = ver("profesionales") ? ents.filter((e) => e.type === "profesional") : [];
-  const lugares = ver("lugares") ? ents.filter((e) => e.type !== "profesional" && !esComercio(e)) : [];
+  const conGuardia = (e) => e.guardia === true || /guardia|24\s*h/i.test(`${e.hours || ""} ${e.category || ""} ${(e.tags || []).join(" ")}`);
+  const lugaresTodos = ents.filter((e) => e.type !== "profesional" && !esComercio(e) && (!deTurno || conGuardia(e)));
+  const lugares = ver("lugares") ? lugaresTodos.filter((e) => capaDe(e) !== "hospital" || tipo === "todo") : [];
+  const hospitales = tipo === "hospitales" ? lugaresTodos.filter((e) => capaDe(e) === "hospital") : [];
   const servicios = ver("servicios") ? ents.filter(esComercio) : [];
   const farmacias = ordenar((data.pharmacies || []).filter((p) => hit(`farmacia turno ${p.name} ${p.area} ${p.address}`) && enZona(`${p.area} ${p.address}`) && abiertoOk(p) && (!deTurno || (p.deTurno ?? /turno/i.test(p.hours || "")))), orden, ubic.yo);
   const comercioDe = Object.fromEntries((data.entities || []).filter((e) => e.type === "comerciante").map((e) => [e.id, e]));
@@ -92,7 +95,7 @@ export default function Buscar() {
           {TIPOS.map(([k, l]) => <button key={k} role="tab" aria-selected={tipo === k} onClick={() => setTipo(k)} className={`shrink-0 h-10 px-4 rounded-full text-sm font-bold ${tipo === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{l}</button>)}
         </Deslizar>
         <div className="flex flex-wrap items-center gap-2 -mt-2">
-          {[["Más cerca", orden === "cerca", () => cambiarOrden(orden === "cerca" ? "relevancia" : "cerca")], ["Abierto ahora", abiertos, () => setAbiertos(!abiertos)], ["De turno", deTurno, () => setDeTurno(!deTurno)], ["Con stock", conStock, () => { setConStock(!conStock); if (!conStock && tipo !== "productos") setTipo("productos"); }]].map(([l, on, fn]) => (
+          {[["Más cerca", orden === "cerca", () => cambiarOrden(orden === "cerca" ? "relevancia" : "cerca")], ["Abierto ahora", abiertos, () => setAbiertos(!abiertos)], ["De turno / guardia", deTurno, () => setDeTurno(!deTurno)], ["Con stock", conStock, () => { setConStock(!conStock); if (!conStock && tipo !== "productos") setTipo("productos"); }]].map(([l, on, fn]) => (
             <button key={l} type="button" onClick={fn} aria-pressed={on} className={`h-10 px-3.5 rounded-full text-sm font-bold border ${on ? "bg-celeste border-celeste text-[#0B1A30]" : "border-celeste-600 text-celeste-600 dark:text-celeste"}`}>{on ? "✓ " : ""}{l}</button>
           ))}
           <select value={rubro} onChange={(e) => setRubro(e.target.value)} aria-label="Rubro" className="h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="">Todos los rubros</option>{rubros.map((r) => <option key={r}>{r}</option>)}</select>
@@ -110,7 +113,10 @@ export default function Buscar() {
             </div>
           ))}
         </Grupo>}
-        {ver("lugares") && <Grupo titulo="Clínicas, hospitales y centros" n={lugares.length} vacio="No encontramos lugares con eso.">
+        {tipo === "hospitales" && <Grupo titulo={deTurno ? "Hospitales con guardia" : "Hospitales"} n={hospitales.length} vacio="No encontramos hospitales con eso.">
+          {hospitales.map((e) => <Tarjeta key={e.id} dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={[e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
+        </Grupo>}
+        {ver("lugares") && <Grupo titulo={deTurno ? "Clínicas y centros con guardia" : tipo === "todo" ? "Clínicas, hospitales y centros" : "Clínicas y centros"} n={lugares.length} vacio="No encontramos lugares con eso.">
           {lugares.map((e) => <Tarjeta key={e.id} dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={[capaLabel(capaDe(e)), e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
         </Grupo>}
         {ver("servicios") && servicios.length > 0 && <Grupo titulo="Comercios y servicios" n={servicios.length}>
