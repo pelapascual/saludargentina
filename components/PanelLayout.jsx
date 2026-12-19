@@ -27,8 +27,8 @@ export default function PanelLayout({ role, who, nav, title, action, children })
         ))}
         <span className="text-xs text-slate-500 self-center">Vista de ejemplo: los datos todavía no se guardan.</span>
       </div>
-      {nav?.groups && <TopMenu groups={nav.groups} />}
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-wrap gap-6">
+        {nav?.groups && <SideMenu groups={nav.groups} who={who} role={role} />}
         {!nav?.groups && <aside className="flex-[1_1_200px] max-w-[240px] bg-noche text-white rounded-3xl p-4 self-start">
           <div className="text-xs text-celeste px-3 pb-3">{who}</div>
           <nav className="flex flex-col gap-1">
@@ -45,7 +45,7 @@ export default function PanelLayout({ role, who, nav, title, action, children })
             )}
           </nav>
         </aside>}
-        <main className="flex-[999_1_560px] min-w-0 flex flex-col gap-5">
+        <main className="flex-1 basis-[560px] min-w-0 flex flex-col gap-5">
           <div className="flex justify-between items-center gap-3 flex-wrap">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{title}</h1>
             {action}
@@ -93,44 +93,54 @@ export function Stat({ label, value, note }) {
   );
 }
 
-// Menú horizontal en dos niveles (grupos arriba, secciones abajo). Funciona igual
-// en celular: cada fila se desliza de costado, sin menús flotantes que se corten.
-function TopMenu({ groups }) {
-  const path = (usePathname() || "").replace(/\/$/, "");
-  const clean = (h) => h.split("#")[0].replace(/\/$/, "");
-  const isActive = (h) => !h.includes("#") && clean(h) === path;
-  const current = groups.find((g) => (g.items ? g.items.some(([, h]) => isActive(h)) : isActive(g.href)));
-  const [open, setOpen] = useState(current?.label);
-  useEffect(() => setOpen(current?.label), [current?.label]);
-  const shown = groups.find((g) => g.label === open && g.items);
+// Menú lateral agrupado (como el panel de inmoya): buscador arriba, grupos con
+// título y secciones en pastillas. En el celular se abre y cierra con "Menú".
+const ICONOS = {
+  Inicio: "🏠", Importar: "📥", "Editar datos": "✏️", Profesionales: "🩺", Instituciones: "🏥", Comercios: "🏪",
+  Moderación: "🛡️", Reseñas: "⭐", Destacados: "✨", Especialidades: "🏷️", CRM: "👥", Cobros: "💵",
+  "Planes y precios": "💎", Facturación: "🧾", "Portada y textos": "🖼️", Publicidad: "📣", "Zonas y mapa": "📍",
+  "Farmacias de turno": "💊", "Actualizar sitio": "🔄", "Notificaciones push": "🔔", Mensajes: "✉️"
+};
 
-  const tab = (on) => `shrink-0 h-10 px-4 rounded-xl text-sm font-bold flex items-center gap-1.5 transition ${on ? "bg-celeste text-[#0B1A30]" : "text-slate-200 hover:bg-noche-2"}`;
+function SideMenu({ groups, who, role }) {
+  const path = (usePathname() || "").replace(/\/$/, "");
+  const isActive = (h) => !h.includes("#") && h.split("#")[0].replace(/\/$/, "") === path;
+  const [q, setQ] = useState("");
+  const [abierto, setAbierto] = useState(false);
+  const norm = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const ok = (l) => !q || norm(l).includes(norm(q));
+  const pill = (on) => `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] font-semibold transition ${on ? "bg-menta text-noche" : "bg-white/5 text-slate-100 hover:bg-white/10"}`;
+  const item = (label, href) => (
+    <a key={label} href={href} aria-current={isActive(href) ? "page" : undefined} className={pill(isActive(href))}>
+      <span aria-hidden="true" className="text-[12px]">{ICONOS[label] || "•"}</span>{label}
+    </a>
+  );
   return (
-    <nav aria-label="Menú del superadmin" className="sticky top-0 z-30 mt-4 bg-noche text-white shadow-md">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 py-2 flex gap-1 overflow-x-auto">
-        {groups.map((g) =>
-          g.items ? (
-            <button key={g.label} onClick={() => setOpen(open === g.label ? current?.label : g.label)} aria-expanded={open === g.label}
-              className={tab(current?.label === g.label || open === g.label)}>
-              {g.label} <ChevronDown className={`w-4 h-4 transition ${open === g.label ? "rotate-180" : ""}`} />
-            </button>
-          ) : (
-            <Link key={g.label} href={g.href} className={tab(current?.label === g.label)}>{g.label}</Link>
-          )
-        )}
+    <aside className="w-full lg:w-[250px] lg:shrink-0 self-start lg:sticky lg:top-4 bg-noche text-white rounded-3xl p-4 flex flex-col gap-3">
+      <div className="flex items-center gap-3 pb-3 border-b border-white/10">
+        <span className="w-10 h-10 rounded-xl bg-white text-noche grid place-items-center font-extrabold text-sm">SA</span>
+        <div className="flex-1 min-w-0"><b className="block text-sm">{role}</b><span className="block text-xs text-slate-300 truncate">{who}</span></div>
+        <button onClick={() => setAbierto(!abierto)} aria-expanded={abierto} className="lg:hidden h-9 px-3 rounded-lg bg-white/10 text-sm font-bold flex items-center gap-1">
+          Menú <ChevronDown className={`w-4 h-4 transition ${abierto ? "rotate-180" : ""}`} />
+        </button>
       </div>
-      {shown && (
-        <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-noche dark:text-slate-100">
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 py-2 flex gap-1 overflow-x-auto">
-            {shown.items.map(([label, href]) => (
-              <a key={label} href={href} aria-current={isActive(href) ? "page" : undefined}
-                className={`shrink-0 h-9 px-3.5 rounded-lg text-sm flex items-center border-b-2 ${isActive(href) ? "border-celeste-600 font-bold text-celeste-600 dark:text-celeste" : "border-transparent hover:bg-celeste-50 dark:hover:bg-slate-800"}`}>
-                {label}
-              </a>
-            ))}
-          </div>
-        </div>
-      )}
-    </nav>
+      <div className={`${abierto ? "flex" : "hidden"} lg:flex flex-col gap-3`}>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="¿Qué buscás? Ej: cobros" aria-label="Buscar en el menú"
+          className="h-10 px-3 rounded-xl bg-white/10 placeholder:text-slate-400 text-sm outline-none focus:ring-2 focus:ring-menta" />
+        <nav aria-label="Menú del superadmin" className="flex flex-col gap-3">
+          {groups.map((g) => {
+            if (!g.items) return ok(g.label) && <div key={g.label}>{item(g.label, g.href)}</div>;
+            const vis = g.items.filter(([l]) => ok(l));
+            if (!vis.length) return null;
+            return (
+              <div key={g.label} className="flex flex-col gap-1.5">
+                <span className="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">{g.label}</span>
+                <div className="flex flex-wrap gap-1.5">{vis.map(([l, h]) => item(l, h))}</div>
+              </div>
+            );
+          })}
+        </nav>
+      </div>
+    </aside>
   );
 }
