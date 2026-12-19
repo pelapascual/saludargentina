@@ -83,3 +83,12 @@ CREATE TABLE IF NOT EXISTS reclamos (
   creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   INDEX (entidad_id), INDEX (estado)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Quién puede editar cada ficha: se agrega al aprobar un pedido para administrar
+CREATE TABLE IF NOT EXISTS accesos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  entidad_id INT UNSIGNED NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY (entidad_id, email), INDEX (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

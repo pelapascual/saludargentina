@@ -13,7 +13,7 @@ import Avisarme from "../../../components/Avisarme";
 import MediosPago from "../../../components/MediosPago";
 import PedirAdministrar from "../../../components/PedirAdministrar";
 import { linkMatricula } from "../../../lib/matricula";
-import { estadoAhora, filasHorario } from "../../../lib/horarios";
+import { estadoAhora, filasHorario, DIAS } from "../../../lib/horarios";
 import { loadAppData } from "../../../lib/store";
 import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
 
@@ -50,8 +50,12 @@ export default function FichaView({ id: idBuild }) {
   const esLugar = item.type !== "profesional" && item.type !== "farmacia";
   // Profesionales que atienden acá (los que tienen este lugar en "lugares") y, en un profesional, dónde atiende
   const ents = data.entities || [];
-  const equipo = esLugar ? ents.filter((x) => x.type === "profesional" && (x.lugares || []).includes(item.id)) : [];
-  const atiendeEn = item.type === "profesional" ? ents.filter((x) => (item.lugares || []).includes(x.id)) : [];
+  // Dónde atiende un profesional: sus "sedes" (cada una con horarios y obras sociales) o, si no cargó, los lugares vinculados
+  const sedes = item.type !== "profesional" ? [] : (item.sedes || []).length ? item.sedes.map((sd) => ({ ...sd, lugar: ents.find((x) => x.id === sd.lugarId) }))
+    : ents.filter((x) => (item.lugares || []).includes(x.id)).map((x) => ({ lugarId: x.id, nombre: x.name, direccion: x.address, lugar: x, mismasObras: true }));
+  const sedeEn = (pro) => (pro.sedes || []).find((sd) => sd.lugarId === item.id);
+  const resumenHorario = (h) => DIAS.filter((d) => h && h[d]).map((d) => `${d} ${h[d].map(([a, b]) => `${a}–${b}`).join(" y ")}`).join(" · ");
+  const equipo = esLugar ? ents.filter((x) => x.type === "profesional" && ((x.lugares || []).includes(item.id) || !!sedeEn(x))) : [];
   const rubros = [...new Set([...(item.category || "").split(/\s*[·;,]\s*/), ...(item.tags || item.especialidades || []), ...equipo.map((x) => x.category)].map((t) => (t || "").trim()).filter(Boolean))];
   const volver = () => (window.history.length > 1 ? window.history.back() : (window.location.href = "/buscar/"));
   const capa = item.type === "farmacia" ? "farmacia" : capaDe(item);
@@ -136,16 +140,27 @@ export default function FichaView({ id: idBuild }) {
                   <div className="grid sm:grid-cols-2 gap-2">{equipo.map((x) => (
                     <a key={x.id} href={`/ficha/e${x.id}`} className="border border-slate-200 dark:border-slate-700 rounded-xl p-3 hover:border-celeste-600">
                       <b className="text-sm">{x.name}</b><div className="text-xs text-slate-500">{x.category}{x.nextSlot ? ` · Próximo turno: ${x.nextSlot}` : ""}</div>
+                      {sedeEn(x) && resumenHorario(sedeEn(x).horarios) && <div className="text-xs text-menta-700 dark:text-menta mt-1">Acá: {resumenHorario(sedeEn(x).horarios)}</div>}
                     </a>
                   ))}</div>
                 ) : <p className="text-sm text-slate-500">Todavía no hay profesionales cargados en este lugar.</p>}
               </div>
             )}
-            {atiendeEn.length > 0 && (
+            {sedes.length > 0 && (
               <div className={B}><h2 className="font-extrabold">Dónde atiende</h2>
-                <div className="grid sm:grid-cols-2 gap-2">{atiendeEn.map((x) => (
-                  <a key={x.id} href={`/ficha/e${x.id}`} className="border border-slate-200 dark:border-slate-700 rounded-xl p-3 hover:border-celeste-600"><b className="text-sm">{x.name}</b><div className="text-xs text-slate-500">{x.address}</div></a>
-                ))}</div>
+                <div className="grid gap-2">{sedes.map((sd, k) => {
+                  const obras = sd.mismasObras ? item.insurances || [] : sd.obras || [];
+                  const Tit = sd.lugar ? "a" : "div";
+                  return (
+                    <Tit key={k} {...(sd.lugar ? { href: `/ficha/e${sd.lugar.id}` } : {})} className="border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex flex-col gap-1 hover:border-celeste-600">
+                      <b className="text-sm">{sd.nombre}</b>
+                      {(sd.direccion || sd.lugar?.address) && <span className="text-xs text-slate-500">📍 {sd.direccion || sd.lugar.address}</span>}
+                      {resumenHorario(sd.horarios) && <span className="text-xs">🕒 {resumenHorario(sd.horarios)}</span>}
+                      {sd.telefono && <span className="text-xs">📞 {sd.telefono}</span>}
+                      {obras.length > 0 && <span className="text-xs text-menta-700 dark:text-menta">Obras sociales: {obras.join(", ")}</span>}
+                    </Tit>
+                  );
+                })}</div>
               </div>
             )}
             {(item.insurances || []).length > 0 && (

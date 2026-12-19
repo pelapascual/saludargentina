@@ -2,6 +2,7 @@
 // API mínima de Salud Argentina. Uso: /api/?r=ruta
 declare(strict_types=1);
 require __DIR__ . '/db.php';
+require __DIR__ . '/planes.php';
 
 $r = $_GET['r'] ?? '';
 $m = $_SERVER['REQUEST_METHOD'];
@@ -30,8 +31,8 @@ switch ("$m $r") {
         'phone' => $p['telefono'], 'hours' => $p['horario'], 'deTurno' => (bool)$p['de_turno'],
         'lat' => $p['lat'] !== null ? (float)$p['lat'] : null, 'lng' => $p['lng'] !== null ? (float)$p['lng'] : null]);
     }, db()->query('SELECT * FROM farmacias ORDER BY nombre')->fetchAll());
-    $prods = array_map(fn($p) => ['id' => (int)$p['id'], 'sku' => $p['sku'], 'name' => $p['nombre'], 'category' => $p['categoria'],
-      'price' => (float)$p['precio'], 'stock' => (int)$p['stock']], db()->query("SELECT * FROM productos WHERE estado = 'activo'")->fetchAll());
+    $prods = array_map(fn($p) => array_merge(json_decode((string)($p['datos'] ?? ''), true) ?: [], ['id' => (int)$p['id'], 'sku' => $p['sku'], 'name' => $p['nombre'], 'category' => $p['categoria'],
+      'price' => (float)$p['precio'], 'stock' => (int)$p['stock'], 'comercioId' => $p['comercio_id'] !== null ? (int)$p['comercio_id'] : null]), db()->query("SELECT * FROM productos WHERE estado = 'activo'")->fetchAll());
     $esp = db()->query('SELECT nombre, rubro FROM especialidades ORDER BY nombre')->fetchAll();
     out(['ok' => true, 'entities' => $ents, 'pharmacies' => $farm, 'products' => $prods, 'especialidades' => $esp, 'demo' => mostrar_demo()]);
 
@@ -108,7 +109,134 @@ switch ("$m $r") {
     $b = body();
     $estado = $b['estado'] ?? '';
     if (!in_array($estado, ['pendiente', 'aprobado', 'rechazado'], true)) fail('Estado inválido');
-    db()->prepare('UPDATE reclamos SET estado = ? WHERE id = ?')->execute([$estado, (int)($b['id'] ?? 0)]);
+    $rid = (int)($b['id'] ?? 0);
+    db()->prepare('UPDATE reclamos SET estado = ? WHERE id = ?')->execute([$estado, $rid]);
+    // Aprobado: esa persona puede editar la ficha cuando entre con una cuenta de ese mail
+    $q = db()->prepare("SELECT entidad_id, email, rol FROM reclamos WHERE id = ? AND ficha LIKE 'e%'"); $q->execute([$rid]);
+    if (($rc = $q->fetch()) && $rc['rol'] !== 'Aviso de dato incorrecto') {
+      if ($estado === 'aprobado') db()->prepare('INSERT IGNORE INTO accesos (entidad_id, email) VALUES (?,?)')->execute([(int)$rc['entidad_id'], strtolower($rc['email'])]);
+      else db()->prepare('DELETE FROM accesos WHERE entidad_id = ? AND email = ?')->execute([(int)$rc['entidad_id'], strtolower($rc['email'])]);
+    }
+    out(['ok' => true]);
+
+  // ---------- Mi ficha: el responsable edita su lugar ----------
+  case 'GET mi/fichas':
+    $s = sesion(); if (!$s) fail('Ingresá con tu cuenta', 401);
+    instalar_tablas();
+    if ($s['rol'] === 'superadmin') out(['ok' => true, 'fichas' => []]);
+    $q = db()->prepare('SELECT e.id, e.nombre, e.tipo, e.plan FROM accesos a JOIN entidades e ON e.id = a.entidad_id WHERE a.email = ? ORDER BY e.nombre');
+    $q->execute([strtolower((string)$s['email'])]);
+    out(['ok' => true, 'fichas' => $q->fetchAll()]);
+
+  case 'GET mi/ficha':
+    $e = mi_entidad((int)($_GET['id'] ?? 0));
+    $q = db()->prepare('SELECT id, nombre, categoria, precio, stock, datos FROM productos WHERE comercio_id = ? ORDER BY nombre'); $q->execute([(int)$e['id']]);
+    $prods = array_map(fn($p) => array_merge(['tipo' => 'producto'], json_decode((string)$p['datos'], true) ?: [], ['id' => (int)$p['id'], 'name' => $p['nombre'], 'category' => $p['categoria'], 'price' => (float)$p['precio'], 'stock' => (int)$p['stock']]), $q->fetchAll());
+    out(['ok' => true, 'ficha' => ent_front($e), 'productos' => $prods, 'limites' => limites($e['plan'])]);
+
+  case 'POST mi/ficha':
+    $b = body(); $e = mi_entidad((int)($b['id'] ?? 0)); $c = is_array($b['campos'] ?? null) ? $b['campos'] : [];
+    $txt = fn($k, $n = 255) => isset($c[$k]) ? mb_substr(trim((string)$c[$k]), 0, $n) : null;
+    $col = ['nombre' => $txt('name', 190), 'categoria' => $txt('category', 190), 'telefono' => $txt('phone', 60), 'direccion' => $txt('address'), 'zona' => $txt('zone', 120)];
+    $sets = []; $vals = [];
+    foreach ($col as $k => $v) if ($v !== null && !($k === 'nombre' && $v === '')) { $sets[] = "$k = ?"; $vals[] = $v; }
+    foreach (['lat', 'lng'] as $k) if (array_key_exists($k, $c)) { $sets[] = "$k = ?"; $vals[] = is_numeric($c[$k]) ? (float)$c[$k] : null; }
+    $d = json_decode((string)$e['datos'], true) ?: [];
+    foreach (['bio' => 3000, 'web' => 255, 'instagram' => 120] as $k => $n) if (isset($c[$k])) $d[$k] = mb_substr(trim((string)$c[$k]), 0, $n);
+    foreach (['servicios', 'tags', 'insurances', 'mediosPago'] as $k) if (isset($c[$k]) && is_array($c[$k])) $d[$k] = array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter($c[$k], 'is_scalar')), 0, 60));
+    if (isset($c['horarios']) && is_array($c['horarios'])) {
+      $h = [];
+      foreach (['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as $dia) {
+        $fr = array_values(array_filter((array)($c['horarios'][$dia] ?? []), fn($x) => is_array($x) && count($x) === 2 && preg_match('/^\d{2}:\d{2}$/', (string)$x[0]) && preg_match('/^\d{2}:\d{2}$/', (string)$x[1])));
+        if ($fr) $h[$dia] = array_slice($fr, 0, 3);
+      }
+      $d['horarios'] = $h;
+    }
+    // Profesionales: lugares donde atiende, cada uno con sus horarios y obras sociales
+    if (isset($c['sedes']) && is_array($c['sedes'])) {
+      $d['sedes'] = [];
+      foreach (array_slice($c['sedes'], 0, 10) as $sd) {
+        if (!is_array($sd)) continue;
+        $nom = mb_substr(trim((string)($sd['nombre'] ?? '')), 0, 190); if ($nom === '') continue;
+        $hs = [];
+        foreach (['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as $dia) {
+          $fr = array_values(array_filter((array)($sd['horarios'][$dia] ?? []), fn($x) => is_array($x) && count($x) === 2 && preg_match('/^\d{2}:\d{2}$/', (string)$x[0]) && preg_match('/^\d{2}:\d{2}$/', (string)$x[1])));
+          if ($fr) $hs[$dia] = array_slice($fr, 0, 3);
+        }
+        $d['sedes'][] = ['lugarId' => isset($sd['lugarId']) && is_numeric($sd['lugarId']) ? (int)$sd['lugarId'] : null, 'nombre' => $nom,
+          'direccion' => mb_substr(trim((string)($sd['direccion'] ?? '')), 0, 255), 'telefono' => mb_substr(trim((string)($sd['telefono'] ?? '')), 0, 60),
+          'horarios' => $hs, 'mismasObras' => !empty($sd['mismasObras']),
+          'obras' => array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter((array)($sd['obras'] ?? []), 'is_scalar')), 0, 60))];
+      }
+      $d['lugares'] = array_values(array_filter(array_map(fn($x) => $x['lugarId'], $d['sedes'])));
+    }
+    $sets[] = 'datos = ?'; $vals[] = json_encode($d, JSON_UNESCAPED_UNICODE); $vals[] = (int)$e['id'];
+    db()->prepare('UPDATE entidades SET ' . implode(', ', $sets) . ' WHERE id = ?')->execute($vals);
+    out(['ok' => true]);
+
+  case 'POST mi/foto':
+    $e = mi_entidad((int)($_POST['id'] ?? 0));
+    $d = json_decode((string)$e['datos'], true) ?: []; $fotos = $d['fotos'] ?? [];
+    if (count($fotos) >= limites($e['plan'])['fotos']) fail('Llegaste al máximo de fotos de tu plan (' . limites($e['plan'])['fotos'] . '). Podés borrar una o mejorar el plan.');
+    $f = $_FILES['foto'] ?? null;
+    if (!$f || $f['error'] !== UPLOAD_ERR_OK) fail('No llegó la foto');
+    if ($f['size'] > 6 * 1024 * 1024) fail('La foto pesa más de 6 MB');
+    $info = @getimagesize($f['tmp_name']);
+    $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$info['mime'] ?? ''] ?? null;
+    if (!$ext) fail('La foto tiene que ser JPG, PNG o WEBP');
+    $dir = dirname(__DIR__) . '/uploads/' . (int)$e['id'];
+    if (!is_dir($dir)) mkdir($dir, 0755, true);
+    $base = dirname(__DIR__) . '/uploads/.htaccess';
+    if (!is_file($base)) file_put_contents($base, "Options -Indexes\nRemoveHandler .php .phtml .phar\nRemoveType .php .phtml .phar\n<FilesMatch \"\\.(php|phtml|phar|cgi|pl|py|sh)$\">\n  Require all denied\n</FilesMatch>\n");
+    $nombre = bin2hex(random_bytes(8)) . '.' . $ext;
+    if (!move_uploaded_file($f['tmp_name'], "$dir/$nombre")) fail('No se pudo guardar la foto');
+    $url = '/uploads/' . (int)$e['id'] . '/' . $nombre;
+    $fotos[] = $url; $d['fotos'] = $fotos;
+    db()->prepare('UPDATE entidades SET datos = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), (int)$e['id']]);
+    out(['ok' => true, 'url' => $url, 'fotos' => $fotos]);
+
+  case 'POST mi/foto-borrar':
+    $b = body(); $e = mi_entidad((int)($b['id'] ?? 0));
+    $d = json_decode((string)$e['datos'], true) ?: []; $url = (string)($b['url'] ?? '');
+    if (in_array($url, $d['fotos'] ?? [], true)) {
+      $d['fotos'] = array_values(array_filter($d['fotos'], fn($x) => $x !== $url));
+      $file = dirname(__DIR__) . $url;
+      if (preg_match('#^/uploads/\d+/[a-f0-9]{16}\.(jpg|png|webp)$#', $url) && is_file($file)) unlink($file);
+      db()->prepare('UPDATE entidades SET datos = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), (int)$e['id']]);
+    }
+    out(['ok' => true, 'fotos' => $d['fotos'] ?? []]);
+
+  case 'POST mi/fotos-orden':
+    $b = body(); $e = mi_entidad((int)($b['id'] ?? 0));
+    $d = json_decode((string)$e['datos'], true) ?: []; $act = $d['fotos'] ?? [];
+    $nuevo = array_values(array_filter((array)($b['fotos'] ?? []), fn($x) => in_array($x, $act, true)));
+    if (count($nuevo) === count($act)) { $d['fotos'] = $nuevo; db()->prepare('UPDATE entidades SET datos = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), (int)$e['id']]); }
+    out(['ok' => true, 'fotos' => $d['fotos'] ?? []]);
+
+  case 'POST mi/producto':
+    $b = body(); $e = mi_entidad((int)($b['id'] ?? 0)); $p = is_array($b['producto'] ?? null) ? $b['producto'] : [];
+    $nombre = mb_substr(trim((string)($p['name'] ?? '')), 0, 190); if ($nombre === '') fail('Poné un nombre');
+    $extra = ['tipo' => ($p['tipo'] ?? '') === 'servicio' ? 'servicio' : 'producto'];
+    foreach (ATRIBUTOS_PRODUCTO as $k => $n) if (isset($p[$k]) && is_scalar($p[$k]) && trim((string)$p[$k]) !== '') $extra[$k] = mb_substr(trim((string)$p[$k]), 0, $n);
+    foreach (['cubreObraSocial', 'bajoReceta', 'envio', 'retiro'] as $k) if (!empty($p[$k])) $extra[$k] = true;
+    if (isset($p['precioAnterior']) && is_numeric($p['precioAnterior']) && (float)$p['precioAnterior'] > 0) $extra['precioAnterior'] = (float)$p['precioAnterior'];
+    $vals = [$nombre, mb_substr((string)($p['category'] ?? ''), 0, 120), max(0, (float)($p['price'] ?? 0)), max(0, (int)($p['stock'] ?? 0)),
+      json_encode($extra, JSON_UNESCAPED_UNICODE)];
+    $pid = (int)($p['id'] ?? 0);
+    if ($pid) {
+      db()->prepare('UPDATE productos SET nombre = ?, categoria = ?, precio = ?, stock = ?, datos = ? WHERE id = ? AND comercio_id = ?')->execute([...$vals, $pid, (int)$e['id']]);
+    } else {
+      $q = db()->prepare('SELECT COUNT(*) FROM productos WHERE comercio_id = ?'); $q->execute([(int)$e['id']]);
+      $max = limites($e['plan'])['productos'];
+      if ((int)$q->fetchColumn() >= $max) fail($max ? "Llegaste al máximo de productos y servicios de tu plan ($max)." : 'Tu plan no incluye productos ni servicios. Mejoralo para cargarlos.');
+      db()->prepare('INSERT INTO productos (nombre, categoria, precio, stock, datos, comercio_id) VALUES (?,?,?,?,?,?)')->execute([...$vals, (int)$e['id']]);
+      $pid = (int)db()->lastInsertId();
+    }
+    out(['ok' => true, 'id' => $pid]);
+
+  case 'POST mi/producto-borrar':
+    $b = body(); $e = mi_entidad((int)($b['id'] ?? 0));
+    db()->prepare('DELETE FROM productos WHERE id = ? AND comercio_id = ?')->execute([(int)($b['producto'] ?? 0), (int)$e['id']]);
     out(['ok' => true]);
 
   // ---------- Repetidos (mismo establecimiento REFES cargado más de una vez) ----------
@@ -140,6 +268,28 @@ function mostrar_demo(): bool {
   $f = __DIR__ . '/ajustes.json';
   if (!is_file($f)) return true;
   return (bool)(json_decode((string)file_get_contents($f), true)['demo'] ?? true);
+}
+
+// La ficha que la persona con sesión puede editar (superadmin: cualquiera)
+function mi_entidad(int $id): array {
+  $s = sesion(); if (!$s) fail('Ingresá con tu cuenta', 401);
+  $q = db()->prepare('SELECT * FROM entidades WHERE id = ?'); $q->execute([$id]); $e = $q->fetch();
+  if (!$e) fail('No encontramos esa ficha', 404);
+  if ($s['rol'] !== 'superadmin') {
+    $a = db()->prepare('SELECT 1 FROM accesos WHERE entidad_id = ? AND email = ?'); $a->execute([$id, strtolower((string)$s['email'])]);
+    if (!$a->fetchColumn()) fail('Todavía no tenés permiso para editar esta ficha. Pedí administrarla desde la ficha.', 403);
+  }
+  return $e;
+}
+
+function ent_front(array $e): array {
+  $d = $e['datos'] ? json_decode($e['datos'], true) : [];
+  return array_merge($d ?: [], [
+    'id' => (int)$e['id'], 'type' => $e['tipo'], 'subtipo' => $e['subtipo'], 'name' => $e['nombre'], 'category' => $e['categoria'],
+    'matricula' => $e['matricula'], 'phone' => $e['telefono'], 'address' => $e['direccion'], 'zone' => $e['zona'],
+    'provincia' => $e['provincia'], 'lat' => $e['lat'] !== null ? (float)$e['lat'] : null, 'lng' => $e['lng'] !== null ? (float)$e['lng'] : null,
+    'plan' => $e['plan'], 'verificado' => (bool)$e['verificado'],
+  ]);
 }
 
 function contar_repetidos(): int {

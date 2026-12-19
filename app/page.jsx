@@ -16,7 +16,7 @@ import HealthSearchBot from "../components/HealthSearchBot";
 import { loadAppData } from "../lib/store";
 import { DEFAULT_SALUD_DATA } from "../data/seedData";
 
-const TABS = ["Profesionales", "Clínicas y guardias", "Farmacias de turno", "Vacunatorios", "Mercado"];
+const TABS = ["Profesionales", "Clínicas y guardias", "Farmacias de turno", "Vacunatorios", "Market"];
 const ZONES_MZA = ["Ciudad", "Godoy Cruz", "Guaymallén", "Las Heras", "Maipú", "Chacras", "Luján"];
 const CHIPS = ["Todo", "Turno hoy", "Teleconsulta", "Acepta OSEP", "Acepta PAMI", "Abierto ahora"];
 import { OBRAS_SOCIALES as OBRAS } from "../lib/obrasSociales";
@@ -73,7 +73,7 @@ export default function HomePage() {
           <div className="bg-noche-2 border border-noche-3 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col gap-3 sm:gap-4 max-w-5xl">
             <Deslizar className="flex gap-1 -mx-1 px-1 sm:flex-wrap" role="tablist">
               {TABS.map((t, i) => (
-                <button key={t} role="tab" aria-selected={tab === i} onClick={() => (t === "Mercado" ? router.push("/mercado/") : setTab(i))}
+                <button key={t} role="tab" aria-selected={tab === i} onClick={() => (t === "Market" ? router.push("/mercado/") : setTab(i))}
                   className={`shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-sm sm:text-[15px] font-bold transition ${tab === i ? "bg-menta text-[#0B1A30]" : "text-slate-300 hover:text-white"}`}>
                   {t}
                 </button>
@@ -175,7 +175,7 @@ export default function HomePage() {
               ))}
             </div>
           ) : (
-            <Link href="/mercado" className="bg-celeste-50 dark:bg-slate-900 border border-celeste/40 rounded-2xl p-5 font-bold text-noche dark:text-slate-100 flex items-center gap-3"><ShoppingBag className="w-5 h-5 text-celeste-600" /> Entrá al Mercado: farmacias, ópticas y ortopedias con precios y stock →</Link>
+            <Link href="/mercado" className="bg-celeste-50 dark:bg-slate-900 border border-celeste/40 rounded-2xl p-5 font-bold text-noche dark:text-slate-100 flex items-center gap-3"><ShoppingBag className="w-5 h-5 text-celeste-600" /> Entrá al Market: farmacias, ópticas y ortopedias con precios y stock →</Link>
           )}
         </section>
 

@@ -20,7 +20,7 @@ export default function Reclamos() {
   const tono = { pendiente: "amber", aprobado: "menta", rechazado: "red" };
   return (
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Pedidos para administrar">
-      <p className="text-sm text-slate-500 -mt-2">Personas que tocaron "Pedir administrar esta ficha". Verificá por email o teléfono que sean responsables del lugar antes de aprobar.</p>
+      <p className="text-sm text-slate-500 -mt-2">Personas que tocaron "Pedir administrar esta ficha". Verificá por email o teléfono que sean responsables del lugar antes de aprobar. Al aprobar, esa persona crea su cuenta (o entra) con ese mismo email y edita la ficha desde <b>/panel/mi-ficha</b>.</p>
       {error && <Card><p className="text-sm font-bold">{error}</p></Card>}
       {lista && !lista.length && <Card><p className="text-sm">Todavía no hay pedidos.</p></Card>}
       {lista && lista.map((r) => (
@@ -36,6 +36,7 @@ export default function Reclamos() {
           </div>
           <div className="flex flex-wrap gap-2">
             {r.estado !== "aprobado" && <button disabled={ocupado === r.id} onClick={() => cambiar(r.id, "aprobado")} className="h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold disabled:opacity-60">Aprobar</button>}
+            {r.ficha.startsWith("e") && <a href={`/panel/mi-ficha/?id=${r.entidad_id}`} className="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center">Editar la ficha</a>}
             {r.estado !== "rechazado" && <button disabled={ocupado === r.id} onClick={() => cambiar(r.id, "rechazado")} className="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold disabled:opacity-60">Rechazar</button>}
           </div>
         </Card>
