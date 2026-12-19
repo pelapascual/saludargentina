@@ -22,7 +22,7 @@ export default function Producto() {
   const base = (DEFAULT_SALUD_DATA.products || []).find((p) => String(p.id) === String(id));
   const p = guardado || base ? { ...(base || {}), ...(guardado || {}) } : null; // completa con los datos de ejemplo si faltan
   const c = vendedorDe(p, data);
-  const sin = p && Number(p.stock) <= 0;
+  const sin = p && p.tipo !== "servicio" && Number(p.stock) <= 0;
   const filas = p ? caracteristicas(p) : [];
   const otros = p ? (data.products || []).filter((x) => x.id !== p.id && (x.comercioId === p.comercioId || x.category === p.category)).slice(0, 4) : [];
 
@@ -42,11 +42,11 @@ export default function Producto() {
               <div className="flex flex-col gap-3">
                 <p className="text-sm font-bold text-celeste-600 dark:text-celeste">{p.category} · {GRUPOS[grupoDe(p)].nombre}</p>
                 <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">{p.name}</h1>
-                {p.demo && <span className="self-start text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">De prueba</span>}
+                {p.demo && <span className="self-start text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}
                 <div className="flex items-baseline gap-3 flex-wrap">
                   {Number(p.precioAnterior) > Number(p.price) && <span className="text-lg text-slate-400 line-through">{pesos(p.precioAnterior)}</span>}
                   <span className="text-3xl font-extrabold">{pesos(p.price)}</span>{p.condicion === "alquiler" && p.alquilerPeriodo && <span className="text-sm font-bold text-slate-500">por {p.alquilerPeriodo}</span>}
-                  <span className={`text-sm font-bold ${sin ? "text-slate-400" : "text-menta-700 dark:text-menta"}`}>{sin ? "Sin stock" : `Hay stock${Number(p.stock) ? ` (${p.stock})` : ""}`}</span>
+                  <span className={`text-sm font-bold ${sin ? "text-slate-400" : "text-menta-700 dark:text-menta"}`}>{p.tipo === "servicio" ? "Servicio" : sin ? "Sin stock" : `Hay stock${Number(p.stock) ? ` (${p.stock})` : ""}`}</span>
                   {(p.envio || p.retiro) && <span className="text-xs font-bold text-celeste-600 dark:text-celeste">{[p.envio && "Envío a domicilio", p.retiro && "Retiro en el local"].filter(Boolean).join(" · ")}</span>}
                   {p.tag && <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-menta-50 text-menta-700">{p.tag}</span>}
                 </div>

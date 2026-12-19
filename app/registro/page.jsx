@@ -14,7 +14,11 @@ export default function Registro() {
   const [f, setF] = useState({ nombre: "", email: "", password: "", rol: "paciente" });
   const [err, setErr] = useState("");
   const [cargando, setCargando] = useState(false);
-  useEffect(() => { if (new URLSearchParams(window.location.search).get("modo") === "ingresar") setModo("ingresar"); }, []);
+  useEffect(() => {
+    const u = new URLSearchParams(window.location.search);
+    if (u.get("modo") === "ingresar") setModo("ingresar");
+    if (ROLES.some(([k]) => k === u.get("rol"))) setF((x) => ({ ...x, rol: u.get("rol") }));
+  }, []);
 
   const enviar = async (e) => {
     e.preventDefault(); setErr(""); setCargando(true);
