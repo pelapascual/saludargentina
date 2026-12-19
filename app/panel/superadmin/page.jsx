@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SUPERADMIN_NAV as NAV } from "../../../lib/superadminNav";
 import BaseDatosCard from "../../../components/BaseDatosCard";
+import DatosPruebaCard from "../../../components/DatosPruebaCard";
 import PanelLayout, { Card, Btn, Stat } from "../../../components/PanelLayout";
 
 // Visitas a fichas por día (datos de ejemplo, últimos 30 días)
@@ -82,6 +83,7 @@ export default function PanelSuperadmin() {
       action={<div className="flex gap-2 flex-wrap"><button onClick={() => save(DEFAULT_ORDER)} className="h-10 px-4 rounded-xl text-sm font-bold border border-slate-300 dark:border-slate-700">Restablecer orden</button><Link href="/admin" className="h-10 px-4 rounded-xl text-sm font-bold border border-slate-300 dark:border-slate-700 flex items-center">Editar datos</Link><Btn>Actualizar sitio</Btn></div>}>
       <p className="text-sm text-slate-500 -mt-2">Tip: arrastrá cualquier bloque desde su manija ⠿ para armar tu tablero. Queda guardado en este navegador.</p>
       <BaseDatosCard />
+      <DatosPruebaCard />
       <div className="grid lg:grid-cols-2 gap-5">
         {order.map((k) => (
           <div key={k} draggable onDragStart={() => setDragging(k)} onDragEnd={() => setDragging(null)}

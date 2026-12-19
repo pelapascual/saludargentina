@@ -37,7 +37,51 @@ export const DEMO_DATA = {
     "Mercado Pago"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en pediatría. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en pediatría. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1002,
@@ -74,7 +118,27 @@ export const DEMO_DATA = {
     "Efectivo"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en ginecología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en ginecología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1003,
@@ -111,7 +175,31 @@ export const DEMO_DATA = {
     "Efectivo"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en cardiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en cardiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Mar": [
+     [
+      "08:00",
+      "12:30"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "12:30"
+     ],
+     [
+      "15:00",
+      "19:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "09:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1004,
@@ -148,7 +236,51 @@ export const DEMO_DATA = {
     "Mercado Pago"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en dermatología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en dermatología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1005,
@@ -185,7 +317,27 @@ export const DEMO_DATA = {
     "Mercado Pago"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en traumatología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en traumatología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1006,
@@ -222,7 +374,31 @@ export const DEMO_DATA = {
     "Tarjeta de crédito"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en clínica médica. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en clínica médica. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Mar": [
+     [
+      "08:00",
+      "12:30"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "12:30"
+     ],
+     [
+      "15:00",
+      "19:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "09:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1007,
@@ -259,7 +435,51 @@ export const DEMO_DATA = {
     "Transferencia"
    ],
    "profesion": "Odontólogo/a",
-   "bio": "Profesional de prueba en odontología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en odontología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1008,
@@ -296,7 +516,27 @@ export const DEMO_DATA = {
     "Tarjeta de crédito"
    ],
    "profesion": "Psicólogo/a",
-   "bio": "Profesional de prueba en psicología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en psicología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1009,
@@ -333,7 +573,31 @@ export const DEMO_DATA = {
     "Tarjeta de crédito"
    ],
    "profesion": "Kinesiólogo/a",
-   "bio": "Profesional de prueba en kinesiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en kinesiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Mar": [
+     [
+      "08:00",
+      "12:30"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "12:30"
+     ],
+     [
+      "15:00",
+      "19:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "09:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1010,
@@ -370,7 +634,51 @@ export const DEMO_DATA = {
     "Efectivo"
    ],
    "profesion": "Nutricionista",
-   "bio": "Profesional de prueba en nutrición. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en nutrición. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1011,
@@ -407,7 +715,27 @@ export const DEMO_DATA = {
     "Mercado Pago"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en oftalmología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en oftalmología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1012,
@@ -444,7 +772,31 @@ export const DEMO_DATA = {
     "Mercado Pago"
    ],
    "profesion": "Fonoaudiólogo/a",
-   "bio": "Profesional de prueba en fonoaudiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en fonoaudiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Mar": [
+     [
+      "08:00",
+      "12:30"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "12:30"
+     ],
+     [
+      "15:00",
+      "19:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "09:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1013,
@@ -481,7 +833,51 @@ export const DEMO_DATA = {
     "Tarjeta de crédito"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en pediatría. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en pediatría. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1014,
@@ -518,7 +914,27 @@ export const DEMO_DATA = {
     "Efectivo"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en ginecología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en ginecología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1015,
@@ -555,7 +971,31 @@ export const DEMO_DATA = {
     "Mercado Pago"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en cardiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en cardiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Mar": [
+     [
+      "08:00",
+      "12:30"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "12:30"
+     ],
+     [
+      "15:00",
+      "19:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "09:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1016,
@@ -592,7 +1032,51 @@ export const DEMO_DATA = {
     "Tarjeta de débito"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en dermatología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en dermatología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1017,
@@ -629,7 +1113,27 @@ export const DEMO_DATA = {
     "Efectivo"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en traumatología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en traumatología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1018,
@@ -666,7 +1170,31 @@ export const DEMO_DATA = {
     "Tarjeta de débito"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en clínica médica. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en clínica médica. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Mar": [
+     [
+      "08:00",
+      "12:30"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "12:30"
+     ],
+     [
+      "15:00",
+      "19:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "09:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1019,
@@ -703,7 +1231,51 @@ export const DEMO_DATA = {
     "Efectivo"
    ],
    "profesion": "Odontólogo/a",
-   "bio": "Profesional de prueba en odontología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en odontología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1020,
@@ -740,7 +1312,27 @@ export const DEMO_DATA = {
     "Tarjeta de débito"
    ],
    "profesion": "Psicólogo/a",
-   "bio": "Profesional de prueba en psicología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en psicología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1021,
@@ -777,7 +1369,31 @@ export const DEMO_DATA = {
     "Mercado Pago"
    ],
    "profesion": "Kinesiólogo/a",
-   "bio": "Profesional de prueba en kinesiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en kinesiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Mar": [
+     [
+      "08:00",
+      "12:30"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "12:30"
+     ],
+     [
+      "15:00",
+      "19:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "09:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1022,
@@ -814,7 +1430,51 @@ export const DEMO_DATA = {
     "Tarjeta de débito"
    ],
    "profesion": "Nutricionista",
-   "bio": "Profesional de prueba en nutrición. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en nutrición. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1023,
@@ -851,7 +1511,27 @@ export const DEMO_DATA = {
     "Tarjeta de crédito"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en oftalmología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en oftalmología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1024,
@@ -888,7 +1568,31 @@ export const DEMO_DATA = {
     "Mercado Pago"
    ],
    "profesion": "Fonoaudiólogo/a",
-   "bio": "Profesional de prueba en fonoaudiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en fonoaudiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Mar": [
+     [
+      "08:00",
+      "12:30"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "12:30"
+     ],
+     [
+      "15:00",
+      "19:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "09:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1025,
@@ -925,7 +1629,51 @@ export const DEMO_DATA = {
     "Tarjeta de débito"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en pediatría. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en pediatría. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1026,
@@ -962,7 +1710,27 @@ export const DEMO_DATA = {
     "Tarjeta de débito"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en ginecología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en ginecología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1027,
@@ -999,7 +1767,31 @@ export const DEMO_DATA = {
     "Efectivo"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en cardiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en cardiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Mar": [
+     [
+      "08:00",
+      "12:30"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "12:30"
+     ],
+     [
+      "15:00",
+      "19:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "09:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1028,
@@ -1036,7 +1828,51 @@ export const DEMO_DATA = {
     "Transferencia"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en dermatología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en dermatología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1029,
@@ -1073,7 +1909,27 @@ export const DEMO_DATA = {
     "Efectivo"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en traumatología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en traumatología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1030,
@@ -1110,7 +1966,31 @@ export const DEMO_DATA = {
     "Mercado Pago"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en clínica médica. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en clínica médica. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Mar": [
+     [
+      "08:00",
+      "12:30"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "12:30"
+     ],
+     [
+      "15:00",
+      "19:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "09:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1031,
@@ -1147,7 +2027,51 @@ export const DEMO_DATA = {
     "Tarjeta de débito"
    ],
    "profesion": "Odontólogo/a",
-   "bio": "Profesional de prueba en odontología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en odontología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1032,
@@ -1184,7 +2108,27 @@ export const DEMO_DATA = {
     "Mercado Pago"
    ],
    "profesion": "Psicólogo/a",
-   "bio": "Profesional de prueba en psicología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en psicología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1033,
@@ -1221,7 +2165,31 @@ export const DEMO_DATA = {
     "Tarjeta de crédito"
    ],
    "profesion": "Kinesiólogo/a",
-   "bio": "Profesional de prueba en kinesiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en kinesiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Mar": [
+     [
+      "08:00",
+      "12:30"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "12:30"
+     ],
+     [
+      "15:00",
+      "19:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "09:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1034,
@@ -1258,7 +2226,51 @@ export const DEMO_DATA = {
     "Efectivo"
    ],
    "profesion": "Nutricionista",
-   "bio": "Profesional de prueba en nutrición. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en nutrición. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "09:00",
+      "13:00"
+     ],
+     [
+      "16:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "09:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1035,
@@ -1295,7 +2307,27 @@ export const DEMO_DATA = {
     "Tarjeta de crédito"
    ],
    "profesion": "Médico/a",
-   "bio": "Profesional de prueba en oftalmología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en oftalmología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Lun": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "14:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1036,
@@ -1332,7 +2364,31 @@ export const DEMO_DATA = {
     "Efectivo"
    ],
    "profesion": "Fonoaudiólogo/a",
-   "bio": "Profesional de prueba en fonoaudiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal."
+   "bio": "Profesional de prueba en fonoaudiología. Esta ficha es un ejemplo para mostrar cómo se ve el portal.",
+   "horarios": {
+    "Mar": [
+     [
+      "08:00",
+      "12:30"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "12:30"
+     ],
+     [
+      "15:00",
+      "19:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "09:00",
+      "12:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1037,
@@ -1360,7 +2416,8 @@ export const DEMO_DATA = {
     "Tarjeta de crédito",
     "Efectivo"
    ],
-   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución."
+   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución.",
+   "hours": "Guardia 24 hs"
   },
   {
    "id": 1038,
@@ -1388,7 +2445,8 @@ export const DEMO_DATA = {
     "Transferencia",
     "Tarjeta de débito"
    ],
-   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución."
+   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución.",
+   "hours": "Guardia 24 hs"
   },
   {
    "id": 1039,
@@ -1416,7 +2474,45 @@ export const DEMO_DATA = {
     "Transferencia",
     "Tarjeta de crédito"
    ],
-   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución."
+   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1040,
@@ -1444,7 +2540,45 @@ export const DEMO_DATA = {
     "Tarjeta de crédito",
     "Tarjeta de débito"
    ],
-   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución."
+   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1041,
@@ -1472,7 +2606,45 @@ export const DEMO_DATA = {
     "Transferencia",
     "Efectivo"
    ],
-   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución."
+   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1042,
@@ -1500,7 +2672,45 @@ export const DEMO_DATA = {
     "Transferencia",
     "Tarjeta de crédito"
    ],
-   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución."
+   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1043,
@@ -1528,7 +2738,45 @@ export const DEMO_DATA = {
     "Transferencia",
     "Efectivo"
    ],
-   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución."
+   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1044,
@@ -1556,7 +2804,45 @@ export const DEMO_DATA = {
     "Transferencia",
     "Efectivo"
    ],
-   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución."
+   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1045,
@@ -1584,7 +2870,45 @@ export const DEMO_DATA = {
     "Transferencia",
     "Tarjeta de débito"
    ],
-   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución."
+   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1046,
@@ -1612,7 +2936,45 @@ export const DEMO_DATA = {
     "Efectivo",
     "Tarjeta de débito"
    ],
-   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución."
+   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1047,
@@ -1640,7 +3002,45 @@ export const DEMO_DATA = {
     "Tarjeta de crédito",
     "Mercado Pago"
    ],
-   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución."
+   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1048,
@@ -1668,7 +3068,45 @@ export const DEMO_DATA = {
     "Mercado Pago",
     "Tarjeta de débito"
    ],
-   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución."
+   "bio": "Lugar de prueba para mostrar cómo se ve una ficha de institución.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1049,
@@ -1690,7 +3128,45 @@ export const DEMO_DATA = {
     "Mercado Pago",
     "Tarjeta de crédito"
    ],
-   "bio": "Comercio de prueba."
+   "bio": "Comercio de prueba.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1050,
@@ -1712,7 +3188,45 @@ export const DEMO_DATA = {
     "Mercado Pago",
     "Efectivo"
    ],
-   "bio": "Comercio de prueba."
+   "bio": "Comercio de prueba.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1051,
@@ -1734,7 +3248,45 @@ export const DEMO_DATA = {
     "Mercado Pago",
     "Tarjeta de crédito"
    ],
-   "bio": "Comercio de prueba."
+   "bio": "Comercio de prueba.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1052,
@@ -1756,7 +3308,45 @@ export const DEMO_DATA = {
     "Transferencia",
     "Tarjeta de crédito"
    ],
-   "bio": "Comercio de prueba."
+   "bio": "Comercio de prueba.",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "20:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "13:00"
+     ]
+    ]
+   }
   }
  ],
  "pharmacies": [
@@ -1830,7 +3420,45 @@ export const DEMO_DATA = {
     "Mercado Pago",
     "Tarjeta de crédito"
    ],
-   "phone": ""
+   "phone": "",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1005,
@@ -1848,7 +3476,45 @@ export const DEMO_DATA = {
     "Tarjeta de crédito",
     "Transferencia"
    ],
-   "phone": ""
+   "phone": "",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1006,
@@ -1866,7 +3532,45 @@ export const DEMO_DATA = {
     "Transferencia",
     "Mercado Pago"
    ],
-   "phone": ""
+   "phone": "",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1007,
@@ -1884,7 +3588,45 @@ export const DEMO_DATA = {
     "Transferencia",
     "Tarjeta de débito"
    ],
-   "phone": ""
+   "phone": "",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ]
+   }
   },
   {
    "id": 1008,
@@ -1902,7 +3644,45 @@ export const DEMO_DATA = {
     "Tarjeta de crédito",
     "Transferencia"
    ],
-   "phone": ""
+   "phone": "",
+   "horarios": {
+    "Lun": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Mar": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Mié": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Jue": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Vie": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "Sáb": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ]
+   }
   }
  ],
  "products": [
@@ -1913,7 +3693,8 @@ export const DEMO_DATA = {
    "category": "Movilidad",
    "price": 310000,
    "tag": "Nuevo",
-   "stock": 4
+   "stock": 4,
+   "comercioId": 1049
   },
   {
    "id": 1002,
@@ -1922,7 +3703,8 @@ export const DEMO_DATA = {
    "category": "Movilidad",
    "price": 98000,
    "tag": "Stock local",
-   "stock": 11
+   "stock": 11,
+   "comercioId": 1050
   },
   {
    "id": 1003,
@@ -1931,7 +3713,8 @@ export const DEMO_DATA = {
    "category": "Movilidad",
    "price": 22000,
    "tag": "Stock local",
-   "stock": 0
+   "stock": 0,
+   "comercioId": 1051
   },
   {
    "id": 1004,
@@ -1940,7 +3723,8 @@ export const DEMO_DATA = {
    "category": "Movilidad",
    "price": 45000,
    "tag": "Envío hoy",
-   "stock": 1
+   "stock": 0,
+   "comercioId": 1052
   },
   {
    "id": 1005,
@@ -1949,7 +3733,8 @@ export const DEMO_DATA = {
    "category": "Cuidado",
    "price": 120000,
    "tag": "Usado en buen estado",
-   "stock": 11
+   "stock": 11,
+   "comercioId": 1049
   },
   {
    "id": 1006,
@@ -1958,7 +3743,8 @@ export const DEMO_DATA = {
    "category": "Ortopedia",
    "price": 68000,
    "tag": "Usado en buen estado",
-   "stock": 12
+   "stock": 12,
+   "comercioId": 1050
   },
   {
    "id": 1007,
@@ -1967,7 +3753,8 @@ export const DEMO_DATA = {
    "category": "Ortopedia",
    "price": 39000,
    "tag": "Usado en buen estado",
-   "stock": 12
+   "stock": 12,
+   "comercioId": 1051
   },
   {
    "id": 1008,
@@ -1976,7 +3763,8 @@ export const DEMO_DATA = {
    "category": "Ortopedia",
    "price": 27000,
    "tag": "Nuevo",
-   "stock": 6
+   "stock": 6,
+   "comercioId": 1052
   },
   {
    "id": 1009,
@@ -1985,7 +3773,8 @@ export const DEMO_DATA = {
    "category": "Monitoreo",
    "price": 24900,
    "tag": "Usado en buen estado",
-   "stock": 2
+   "stock": 0,
+   "comercioId": 1049
   },
   {
    "id": 1010,
@@ -1994,7 +3783,8 @@ export const DEMO_DATA = {
    "category": "Diabetes",
    "price": 42000,
    "tag": "Usado en buen estado",
-   "stock": 2
+   "stock": 2,
+   "comercioId": 1050
   },
   {
    "id": 1011,
@@ -2003,7 +3793,8 @@ export const DEMO_DATA = {
    "category": "Respiratorio",
    "price": 58000,
    "tag": "Stock local",
-   "stock": 12
+   "stock": 12,
+   "comercioId": 1051
   },
   {
    "id": 1012,
@@ -2012,7 +3803,8 @@ export const DEMO_DATA = {
    "category": "Pediatría",
    "price": 9800,
    "tag": "Nuevo",
-   "stock": 11
+   "stock": 11,
+   "comercioId": 1052
   },
   {
    "id": 1013,
@@ -2021,7 +3813,8 @@ export const DEMO_DATA = {
    "category": "Diagnóstico",
    "price": 36000,
    "tag": "Envío hoy",
-   "stock": 9
+   "stock": 9,
+   "comercioId": 1049
   },
   {
    "id": 1014,
@@ -2030,7 +3823,8 @@ export const DEMO_DATA = {
    "category": "Ortopedia",
    "price": 55000,
    "tag": "Envío hoy",
-   "stock": 5
+   "stock": 0,
+   "comercioId": 1050
   },
   {
    "id": 1015,
@@ -2039,7 +3833,8 @@ export const DEMO_DATA = {
    "category": "Cuidado",
    "price": 64000,
    "tag": "Nuevo",
-   "stock": 7
+   "stock": 7,
+   "comercioId": 1051
   }
  ]
 };

@@ -23,7 +23,7 @@ export default function BaseDatosCard() {
   const instalar = async () => {
     setMsg("Instalando...");
     try {
-      const r = await api("admin/instalar", { method: "POST", admin: true, body: DEFAULT_SALUD_DATA });
+      const r = await api("admin/instalar", { method: "POST", admin: true, body: { ...DEFAULT_SALUD_DATA, entities: DEFAULT_SALUD_DATA.entities.filter((x) => !x.demo), pharmacies: DEFAULT_SALUD_DATA.pharmacies.filter((x) => !x.demo), products: DEFAULT_SALUD_DATA.products.filter((x) => !x.demo) } });
       setMsg(r.cargados ? `Listo. Tablas creadas y ${r.cargados} registros de ejemplo cargados.` : "Listo. Tablas al día (no se tocaron los datos).");
       syncDirectorio();
     } catch (x) { setMsg(x.message); }
