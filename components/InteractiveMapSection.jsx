@@ -29,7 +29,10 @@ export const CAPAS = [
   ["comercio", "Negocios", "#A15C00", "$"]
 ];
 export function capaDe(e) {
-  if (e.subtipo) return e.subtipo;
+  if (e.subtipo) {
+    if (CAPAS.some(([k]) => k === e.subtipo)) return e.subtipo;
+    return ["optica", "ortopedia", "insumos"].includes(e.subtipo) ? "comercio" : "centro";
+  }
   if (e.type === "profesional") return "profesional";
   if (e.type === "comerciante") return "comercio";
   const t = `${e.name} ${e.category}`.toLowerCase();
@@ -114,6 +117,7 @@ export default function InteractiveMapSection({
     const pharmPoints = (pharmacies || []).map((p, idx) => ({
       id: p.id,
       kind: "farmacia",
+      tabla: "f",
       turno: esDeTurno(p),
       title: p.name,
       subtitle: p.hours || "Farmacia de Turno 24 hs",
@@ -395,7 +399,7 @@ export default function InteractiveMapSection({
               return (
                 <a
                   key={`${pt.kind}-${pt.id}`}
-                  href={`/ficha/${pt.kind === "farmacia" ? "f" : "e"}${pt.id}/`}
+                  href={`/ficha/${pt.tabla || "e"}${pt.id}/`}
                   onMouseEnter={() => setActivePinId(pt.id)}
                   className={`block cursor-pointer overflow-hidden rounded-2xl border transition ${
                     selected

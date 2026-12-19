@@ -3,6 +3,8 @@
 declare(strict_types=1);
 require __DIR__ . '/db.php';
 require __DIR__ . '/planes.php';
+const SUBTIPOS_OK = ['hospital', 'clinica', 'salita', 'centro', 'vacunatorio', 'consultorio', 'guardia', 'laboratorio', 'farmacia', 'optica', 'ortopedia', 'insumos'];
+
 
 $r = $_GET['r'] ?? '';
 $m = $_SERVER['REQUEST_METHOD'];
@@ -104,6 +106,17 @@ switch ("$m $r") {
     $base = ($tipos[(string)($b['lista'] ?? '')] ?? ['1'])[0];
     $z = db()->query("SELECT zona, COUNT(*) n FROM entidades WHERE $base AND zona <> '' GROUP BY zona ORDER BY zona");
     out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $s->fetchAll(), 'zonas' => $z->fetchAll()]);
+
+  case 'POST admin/entidad-nueva':
+    // Crear una ficha desde el superadmin (farmacia, hospital, profesional, etc.). Después se completa en el editor.
+    solo_admin();
+    $b = body(); $nombre = mb_substr(trim((string)($b['nombre'] ?? '')), 0, 190);
+    if ($nombre === '') fail('Poné un nombre');
+    $tipo = (string)($b['tipo'] ?? ''); if (!in_array($tipo, ['profesional', 'centro', 'comerciante', 'servicio'], true)) fail('Tipo inválido');
+    $sub = (string)($b['subtipo'] ?? ''); if (!in_array($sub, SUBTIPOS_OK, true)) $sub = null;
+    db()->prepare('INSERT INTO entidades (tipo, subtipo, nombre, categoria, provincia, verificado, datos) VALUES (?,?,?,?,?,1,?)')
+      ->execute([$tipo, $sub, $nombre, mb_substr(trim((string)($b['categoria'] ?? '')), 0, 190), mb_substr(trim((string)($b['provincia'] ?? 'Mendoza')), 0, 60), json_encode(['alta' => 'superadmin'])]);
+    out(['ok' => true, 'id' => (int)db()->lastInsertId()]);
 
   case 'POST admin/entidad':
     // Cambios rápidos desde la lista: verificado y plan
@@ -363,12 +376,16 @@ switch ("$m $r") {
   case 'POST mi/ficha':
     $b = body(); $e = mi_entidad((int)($b['id'] ?? 0)); $c = is_array($b['campos'] ?? null) ? $b['campos'] : [];
     $txt = fn($k, $n = 255) => isset($c[$k]) ? mb_substr(trim((string)$c[$k]), 0, $n) : null;
-    $col = ['nombre' => $txt('name', 190), 'categoria' => $txt('category', 190), 'telefono' => $txt('phone', 60), 'direccion' => $txt('address'), 'zona' => $txt('zone', 120)];
+    $col = ['nombre' => $txt('name', 190), 'categoria' => $txt('category', 190), 'telefono' => $txt('phone', 60), 'direccion' => $txt('address'), 'zona' => $txt('zone', 120), 'provincia' => $txt('provincia', 60)];
+    if ((sesion()['rol'] ?? '') === 'superadmin') {
+      if (isset($c['subtipo']) && in_array($c['subtipo'], SUBTIPOS_OK, true)) $col['subtipo'] = $c['subtipo'];
+      if (isset($c['matricula'])) $col['matricula'] = $txt('matricula', 60);
+    }
     $sets = []; $vals = [];
     foreach ($col as $k => $v) if ($v !== null && !($k === 'nombre' && $v === '')) { $sets[] = "$k = ?"; $vals[] = $v; }
     foreach (['lat', 'lng'] as $k) if (array_key_exists($k, $c)) { $sets[] = "$k = ?"; $vals[] = is_numeric($c[$k]) ? (float)$c[$k] : null; }
     $d = json_decode((string)$e['datos'], true) ?: [];
-    foreach (['bio' => 3000, 'web' => 255, 'instagram' => 120] as $k => $n) if (isset($c[$k])) $d[$k] = mb_substr(trim((string)$c[$k]), 0, $n);
+    foreach (['bio' => 3000, 'web' => 255, 'instagram' => 120, 'email' => 190, 'whatsapp' => 40, 'facebook' => 190] as $k => $n) if (isset($c[$k])) $d[$k] = mb_substr(trim((string)$c[$k]), 0, $n);
     foreach (['servicios', 'tags', 'insurances', 'mediosPago'] as $k) if (isset($c[$k]) && is_array($c[$k])) $d[$k] = array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter($c[$k], 'is_scalar')), 0, 60));
     if (isset($c['horarios']) && is_array($c['horarios'])) {
       $h = [];

@@ -6,7 +6,43 @@ import { SUPERADMIN_NAV } from "../lib/superadminNav";
 import { api, hasAdminToken } from "../lib/api";
 import { PLANES } from "../lib/planes";
 
-const SUBTIPOS = { hospital: "Hospital", clinica: "Clínica", salita: "Salita / CAPS", centro: "Centro médico", vacunatorio: "Vacunatorio", consultorio: "Consultorio", guardia: "Guardia", farmacia: "Farmacia", optica: "Óptica", ortopedia: "Ortopedia" };
+const SUBTIPOS = { hospital: "Hospital", clinica: "Clínica", salita: "Salita / CAPS", centro: "Centro médico", vacunatorio: "Vacunatorio", consultorio: "Consultorio", guardia: "Guardia", laboratorio: "Laboratorio", farmacia: "Farmacia", optica: "Óptica", ortopedia: "Ortopedia", insumos: "Insumos médicos" };
+// Qué se puede crear desde cada lista: [tipo en la base, subtipo, etiqueta]
+const NUEVAS = {
+  profesionales: [["profesional", "", "Profesional"]],
+  instituciones: [["centro", "hospital", "Hospital"], ["centro", "clinica", "Clínica o sanatorio"], ["centro", "centro", "Centro médico"], ["centro", "salita", "Salita / CAPS"], ["centro", "vacunatorio", "Vacunatorio"], ["centro", "laboratorio", "Laboratorio"], ["centro", "consultorio", "Consultorio"], ["centro", "guardia", "Guardia"]],
+  comercios: [["comerciante", "farmacia", "Farmacia"], ["comerciante", "optica", "Óptica"], ["comerciante", "ortopedia", "Ortopedia"], ["comerciante", "insumos", "Insumos médicos"], ["servicio", "", "Otro comercio o servicio"]],
+};
+
+// Crear una ficha nueva y abrir el editor completo (ubicación, contactos, web, horarios, fotos, productos).
+function NuevaFicha({ lista }) {
+  const ops = NUEVAS[lista] || [];
+  const [abierto, setAbierto] = useState(false);
+  const [nombre, setNombre] = useState("");
+  const [op, setOp] = useState(0);
+  const [err, setErr] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  if (!ops.length) return null;
+  const crear = async (e) => {
+    e.preventDefault(); setOcupado(true); setErr("");
+    const [tipo, subtipo, etiqueta] = ops[op];
+    try { const x = await api("admin/entidad-nueva", { method: "POST", admin: true, body: { nombre, tipo, subtipo, categoria: tipo === "profesional" ? "" : etiqueta } }); window.location.href = `/panel/mi-ficha/?id=${x.id}`; }
+    catch (x) { setErr(x.message); setOcupado(false); }
+  };
+  if (!abierto) return <button onClick={() => setAbierto(true)} className="self-start h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold">+ Cargar {lista === "profesionales" ? "profesional" : lista === "instituciones" ? "institución" : "comercio o farmacia"}</button>;
+  return (
+    <Card>
+      <form onSubmit={crear} className="flex flex-wrap gap-2 items-center">
+        {ops.length > 1 && <select value={op} onChange={(e) => setOp(Number(e.target.value))} className={sel} aria-label="Qué es">{ops.map((o, i) => <option key={i} value={i}>{o[2]}</option>)}</select>}
+        <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={lista === "profesionales" ? "Nombre y apellido" : "Nombre del lugar"} className={`${sel} flex-[1_1_220px]`} required />
+        <button disabled={ocupado} className="h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold disabled:opacity-60">{ocupado ? "Creando..." : "Crear y completar datos"}</button>
+        <button type="button" onClick={() => setAbierto(false)} className="h-10 px-3 text-sm font-bold">Cancelar</button>
+      </form>
+      <p className="text-xs text-slate-500">Después cargás ubicación en el mapa, teléfono, WhatsApp, mail, web, horarios, fotos y productos o servicios.</p>
+      {err && <p className="text-sm font-bold text-red-700">{err}</p>}
+    </Card>
+  );
+}
 const sel = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
 
 // Lista de fichas de la base para el superadmin: buscar, filtrar, verificar, cambiar plan y editar.
@@ -38,6 +74,7 @@ export default function ListaFichas({ lista, titulo, texto }) {
   return (
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title={titulo}>
       <p className="text-sm text-slate-500 -mt-2">{texto}</p>
+      <NuevaFicha lista={lista} />
       <Card>
         <div className="flex flex-wrap gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre, especialidad, dirección o matrícula" className={`${sel} flex-[1_1_260px]`} />
