@@ -67,7 +67,7 @@ export default function HomePage() {
   const ask = (opts) => window.dispatchEvent(new CustomEvent("drsal:open", { detail: opts }));
   const featured = (data.entities || []).slice(0, 4);
   const comercioName = Object.fromEntries((data.entities || []).filter((e) => e.type === "comerciante").map((e) => [e.id, e.name]));
-  const productos = [...(data.products || [])].sort((a, b) => (Number(b.stock) > 0) - (Number(a.stock) > 0)).slice(0, 4);
+  const productos = [...(data.products || [])].sort((a, b) => (!!b.destacado - !!a.destacado) || ((Number(b.stock) > 0 || b.tipo === "servicio") - (Number(a.stock) > 0 || a.tipo === "servicio"))).slice(0, 4);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F6F9] dark:bg-slate-950">
