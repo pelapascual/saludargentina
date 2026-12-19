@@ -85,6 +85,34 @@ switch ("$m $r") {
     file_put_contents(__DIR__ . '/ajustes.json', json_encode(['demo' => $mostrar]));
     out(['ok' => true, 'demo' => $mostrar]);
 
+  // ---------- SEO ----------
+  case 'GET admin/seo':
+    solo_admin();
+    $s = @json_decode((string)@file_get_contents(__DIR__ . '/seo.json'), true) ?: [];
+    $st = db()->query("SELECT COUNT(*) total, SUM(direccion IS NULL OR direccion = '') sin_dir, SUM(telefono IS NULL OR telefono = '') sin_tel,
+      SUM(lat IS NULL) sin_mapa, SUM(JSON_EXTRACT(datos, '$.horarios') IS NULL) sin_horarios, SUM(categoria IS NULL OR categoria = '') sin_cat FROM entidades")->fetch();
+    $g = db()->query("SELECT COUNT(DISTINCT categoria) cats, COUNT(*) combos, SUM(n >= 2) guias FROM (SELECT categoria, provincia, zona, COUNT(*) n FROM entidades
+      WHERE categoria <> '' GROUP BY categoria, provincia, zona) t")->fetch();
+    out(['ok' => true, 'seo' => $s, 'estado' => array_map('intval', $st + $g)]);
+
+  case 'POST admin/seo':
+    solo_admin();
+    $b = body(); $t = fn($k, $n) => mb_substr(trim((string)($b[$k] ?? '')), 0, $n);
+    $dom = rtrim($t('dominio', 120), '/');
+    if ($dom !== '' && !preg_match('#^https://[a-z0-9.-]+\.[a-z]{2,}$#i', $dom)) fail('El dominio tiene que ser tipo https://saludargentina.com.ar');
+    $pag = [];
+    foreach (['inicio', 'buscar', 'mapa', 'mercado', 'profesionales'] as $k) {
+      $p = $b['paginas'][$k] ?? [];
+      $pag[$k] = ['titulo' => mb_substr(trim((string)($p['titulo'] ?? '')), 0, 70), 'descripcion' => mb_substr(trim((string)($p['descripcion'] ?? '')), 0, 170)];
+    }
+    $img = $t('imagen', 300); if ($img !== '' && !preg_match('#^https?://#', $img)) fail('La imagen tiene que ser un link que empiece con https://');
+    $s = ['dominio' => $dom ?: 'https://saludargentina.com.ar', 'titulo' => $t('titulo', 70), 'descripcion' => $t('descripcion', 170), 'imagen' => $img,
+      'google' => preg_replace('/[^A-Za-z0-9_-]/', '', $t('google', 100)), 'bing' => preg_replace('/[^A-Za-z0-9_-]/', '', $t('bing', 100)), 'paginas' => $pag];
+    if ($s['titulo'] === '') unset($s['titulo']);
+    if ($s['descripcion'] === '') unset($s['descripcion']);
+    file_put_contents(__DIR__ . '/seo.json', json_encode($s, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    out(['ok' => true, 'seo' => $s]);
+
   // ---------- Pedidos para administrar una ficha ----------
   case 'POST reclamo':
     $b = body();

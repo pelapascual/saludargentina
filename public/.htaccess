@@ -1,7 +1,13 @@
-# Fichas creadas después del deploy (desde la base): se sirven con la misma página y el id sale de la URL
+# SEO: las fichas, el inicio y las páginas principales pasan por api/seo.php, que pone el título,
+# la descripción y los datos para Google de cada una. También arma robots.txt, sitemap.xml y las guías.
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^ficha/([ef][0-9]+)/?$ /ficha/e1/index.html [L]
+  RewriteRule ^robots\.txt$ /api/seo.php?robots=1 [L]
+  RewriteRule ^sitemap\.xml$ /api/seo.php?sitemap=index [L]
+  RewriteRule ^sitemap-([a-z]+)(-([0-9]+))?\.xml$ /api/seo.php?sitemap=$1&p=$3 [L]
+  RewriteRule ^guia/?$ /api/seo.php?guia= [L]
+  RewriteRule ^guia/(.+?)/?$ /api/seo.php?guia=$1 [L]
+  RewriteRule ^ficha/([ef][0-9]+)/?$ /api/seo.php?ficha=$1 [L,QSA]
+  RewriteRule ^$ /api/seo.php?pagina=inicio [L,QSA]
+  RewriteRule ^(buscar|mapa|mercado|profesionales)/$ /api/seo.php?pagina=$1 [L,QSA]
 </IfModule>
