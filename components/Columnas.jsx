@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LayoutGrid } from "lucide-react";
 
 // Elegir cuántas columnas ver en un listado (2, 3 o 4). Se guarda por listado.
 // En celular, hasta que la persona elige, el listado usa su base (1 o 2 columnas);
@@ -23,7 +24,7 @@ export const gridCols = (n, base = "grid-cols-1", elegido = false) => `grid ${el
 export default function Columnas({ value, onChange, opciones = [2, 3, 4] }) {
   return (
     <div role="group" aria-label="Columnas" className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400">
-      <span className="mr-1">Columnas</span>
+      <span className="mr-1 inline-flex items-center gap-1 text-celeste-600 dark:text-celeste"><LayoutGrid className="w-4 h-4" /> Columnas</span>
       {opciones.map((o) => (
         <button key={o} type="button" onClick={() => onChange(o)} aria-pressed={value === o}
           className={`h-8 min-w-8 px-2.5 rounded-lg border ${value === o ? "bg-celeste border-celeste text-[#0B1A30]" : "border-slate-300 dark:border-slate-700 hover:border-celeste-600"}`}>
