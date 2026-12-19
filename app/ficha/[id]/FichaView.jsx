@@ -11,6 +11,7 @@ import SiteHeader from "../../../components/SiteHeader";
 import MiniMap from "../../../components/MiniMap";
 import PedirTurno from "../../../components/PedirTurno";
 import IconoEspecialidad from "../../../components/IconoEspecialidad";
+import IconoTipo from "../../../components/IconoTipo";
 import { separarCategoria } from "../../../lib/categorias";
 import Avisarme from "../../../components/Avisarme";
 import MediosPago from "../../../components/MediosPago";
@@ -111,7 +112,7 @@ export default function FichaView({ id: idBuild }) {
             {item.type === "profesional" ? (
               <IconoEspecialidad categoria={separarCategoria((item.category || "").split(/\s*·\s*/)[0]).cat} size={96} className="opacity-90" />
             ) : (
-              <span className="text-6xl sm:text-7xl font-extrabold opacity-90">{st.glyph}</span>
+              <IconoTipo tipo={item.type} size={96} className="opacity-90" />
             )}
             <span className="absolute bottom-3 right-3 text-xs bg-black/30 px-2.5 py-1 rounded-full flex items-center gap-1"><ImagePlus className="w-3.5 h-3.5" /> Sin fotos todavía</span>
           </div>
