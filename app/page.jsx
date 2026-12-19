@@ -141,6 +141,7 @@ export default function HomePage() {
         userCoords={coords}
         onRequestGeolocation={() => navigator.geolocation && navigator.geolocation.getCurrentPosition((p) => setCoords({ lat: p.coords.latitude, lng: p.coords.longitude }))}
         locating={false}
+        previa={5}
       />
 
       <main className="max-w-7xl w-full mx-auto px-5 sm:px-8 py-12 flex flex-col gap-14 text-noche dark:text-slate-100">
