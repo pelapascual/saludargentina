@@ -36,7 +36,7 @@ switch ("$m $r") {
     $prods = array_map(fn($p) => array_merge(json_decode((string)($p['datos'] ?? ''), true) ?: [], ['id' => (int)$p['id'], 'sku' => $p['sku'], 'name' => $p['nombre'], 'category' => $p['categoria'],
       'price' => (float)$p['precio'], 'stock' => (int)$p['stock'], 'comercioId' => $p['comercio_id'] !== null ? (int)$p['comercio_id'] : null]), db()->query("SELECT * FROM productos WHERE estado = 'activo'")->fetchAll());
     $esp = db()->query('SELECT nombre, rubro FROM especialidades ORDER BY nombre')->fetchAll();
-    out(['ok' => true, 'entities' => $ents, 'pharmacies' => $farm, 'products' => $prods, 'especialidades' => $esp, 'demo' => mostrar_demo()]);
+    out(['ok' => true, 'entities' => $ents, 'pharmacies' => $farm, 'products' => $prods, 'especialidades' => $esp, 'demo' => mostrar_demo(), 'demoEnBase' => (bool)(ajustes()['demo_en_base'] ?? false)]);
 
   // ---------- Usuarios ----------
   case 'POST registro':
@@ -84,7 +84,7 @@ switch ("$m $r") {
     // Mostrar u ocultar para todos los datos de prueba que vienen con el sitio
     solo_admin();
     $mostrar = (bool)(body()['mostrar'] ?? false);
-    file_put_contents(__DIR__ . '/ajustes.json', json_encode(['demo' => $mostrar]));
+    guardar_ajuste('demo', $mostrar);
     out(['ok' => true, 'demo' => $mostrar]);
 
   // ---------- Listas del superadmin: profesionales, instituciones, comercios ----------
@@ -106,6 +106,68 @@ switch ("$m $r") {
     $base = ($tipos[(string)($b['lista'] ?? '')] ?? ['1'])[0];
     $z = db()->query("SELECT zona, COUNT(*) n FROM entidades WHERE $base AND zona <> '' GROUP BY zona ORDER BY zona");
     out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $s->fetchAll(), 'zonas' => $z->fetchAll()]);
+
+  case 'POST admin/demo-a-base':
+    // Copia los datos de prueba del sitio a la base, así se pueden editar como cualquier ficha. Se hace una sola vez.
+    solo_admin();
+    if (ajustes()['demo_en_base'] ?? false) fail('Los datos de prueba ya están en la base');
+    $b = body(); $map = []; $mapF = [];
+    $ins = db()->prepare('INSERT INTO entidades (tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, lat, lng, plan, verificado, datos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0,?)');
+    $s = fn($v, $n = 190) => $v === null || $v === '' ? null : mb_substr(trim((string)$v), 0, $n);
+    $quitar = ['id', 'type', 'subtipo', 'name', 'category', 'matricula', 'phone', 'address', 'zone', 'provincia', 'lat', 'lng', 'plan', 'verificado'];
+    foreach (array_slice((array)($b['entities'] ?? []), 0, 500) as $e) {
+      if (!is_array($e) || empty($e['demo']) || empty($e['name'])) continue;
+      $tipo = in_array($e['type'] ?? '', ['profesional', 'centro', 'comerciante', 'servicio'], true) ? $e['type'] : 'centro';
+      $sub = in_array($e['subtipo'] ?? '', SUBTIPOS_OK, true) ? $e['subtipo'] : null;
+      $d = array_diff_key($e, array_flip($quitar)); $d['demo'] = true; $d['demo_id'] = $e['id'];
+      $ins->execute([$tipo, $sub, $s($e['name']), $s($e['category'] ?? ''), $s($e['matricula'] ?? '', 60), $s($e['phone'] ?? '', 60), $s($e['address'] ?? '', 255), $s($e['zone'] ?? '', 120),
+        $s($e['provincia'] ?? 'Mendoza', 60), is_numeric($e['lat'] ?? null) ? (float)$e['lat'] : null, is_numeric($e['lng'] ?? null) ? (float)$e['lng'] : null,
+        isset(PLANES[$e['plan'] ?? '']) ? $e['plan'] : 'Pro', json_encode($d, JSON_UNESCAPED_UNICODE)]);
+      $map[(int)$e['id']] = (int)db()->lastInsertId();
+    }
+    // Las farmacias de prueba pasan a ser fichas de comercio tipo farmacia (con sus productos)
+    foreach (array_slice((array)($b['pharmacies'] ?? []), 0, 200) as $p) {
+      if (!is_array($p) || empty($p['demo']) || empty($p['name'])) continue;
+      $d = array_diff_key($p, array_flip(['id', 'name', 'address', 'area', 'zone', 'phone', 'lat', 'lng'])); $d['demo'] = true; $d['demo_id'] = 'f' . $p['id'];
+      $ins->execute(['comerciante', 'farmacia', $s($p['name']), 'Farmacia', null, $s($p['phone'] ?? '', 60), $s($p['address'] ?? '', 255), $s($p['area'] ?? ($p['zone'] ?? ''), 120), 'Mendoza',
+        is_numeric($p['lat'] ?? null) ? (float)$p['lat'] : null, is_numeric($p['lng'] ?? null) ? (float)$p['lng'] : null, 'Pro', json_encode($d, JSON_UNESCAPED_UNICODE)]);
+      $mapF[(int)$p['id']] = (int)db()->lastInsertId();
+    }
+    $insP = db()->prepare('INSERT INTO productos (nombre, categoria, precio, stock, datos, comercio_id) VALUES (?,?,?,?,?,?)'); $np = 0;
+    foreach (array_slice((array)($b['products'] ?? []), 0, 1000) as $p) {
+      if (!is_array($p) || empty($p['demo']) || empty($p['name'])) continue;
+      $cid = isset($p['farmaciaId']) ? ($mapF[(int)$p['farmaciaId']] ?? null) : ($map[(int)($p['comercioId'] ?? 0)] ?? null);
+      if (!$cid) continue;
+      $d = array_diff_key($p, array_flip(['id', 'name', 'category', 'price', 'stock', 'comercioId', 'farmaciaId'])); $d['demo'] = true;
+      $insP->execute([$s($p['name']), $s($p['category'] ?? '', 120), max(0, (float)($p['price'] ?? 0)), max(0, (int)($p['stock'] ?? 0)), json_encode($d, JSON_UNESCAPED_UNICODE), $cid]); $np++;
+    }
+    guardar_ajuste('demo_en_base', true);
+    out(['ok' => true, 'fichas' => count($map) + count($mapF), 'productos' => $np]);
+
+  case 'POST admin/demo-borrar':
+    // Borra de la base los datos de prueba copiados (fichas y sus productos). No toca nada real.
+    solo_admin();
+    db()->exec("DELETE p FROM productos p JOIN entidades e ON e.id = p.comercio_id WHERE JSON_UNQUOTE(JSON_EXTRACT(e.datos, '$.demo')) = 'true'");
+    db()->exec("DELETE FROM productos WHERE JSON_UNQUOTE(JSON_EXTRACT(datos, '$.demo')) = 'true'");
+    $n = db()->exec("DELETE FROM entidades WHERE JSON_UNQUOTE(JSON_EXTRACT(datos, '$.demo')) = 'true'");
+    guardar_ajuste('demo_en_base', false);
+    out(['ok' => true, 'borradas' => (int)$n]);
+
+  case 'POST mi/producto-foto':
+    // Foto de un producto o servicio: se guarda en /uploads/{ficha}/ y devuelve la dirección para el campo "foto".
+    $e = mi_entidad((int)($_POST['id'] ?? 0));
+    $f = $_FILES['foto'] ?? null;
+    if (!$f || $f['error'] !== UPLOAD_ERR_OK) fail('No llegó la foto');
+    if ($f['size'] > 6 * 1024 * 1024) fail('La foto pesa más de 6 MB');
+    $info = @getimagesize($f['tmp_name']);
+    $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$info['mime'] ?? ''] ?? null;
+    if (!$ext) fail('La foto tiene que ser JPG, PNG o WEBP');
+    $dir = dirname(__DIR__) . '/uploads/' . (int)$e['id']; if (!is_dir($dir)) mkdir($dir, 0755, true);
+    $base = dirname(__DIR__) . '/uploads/.htaccess';
+    if (!is_file($base)) file_put_contents($base, "Options -Indexes\nRemoveHandler .php .phtml .phar\nRemoveType .php .phtml .phar\n<FilesMatch \"\\.(php|phtml|phar|cgi|pl|py|sh)$\">\n  Require all denied\n</FilesMatch>\n");
+    $nombre = 'p' . bin2hex(random_bytes(8)) . '.' . $ext;
+    if (!move_uploaded_file($f['tmp_name'], "$dir/$nombre")) fail('No se pudo guardar la foto');
+    out(['ok' => true, 'url' => '/uploads/' . (int)$e['id'] . '/' . $nombre]);
 
   case 'POST admin/entidad-nueva':
     // Crear una ficha desde el superadmin (farmacia, hospital, profesional, etc.). Después se completa en el editor.
@@ -134,6 +196,9 @@ switch ("$m $r") {
     if ($q !== '') { $w[] = '(p.nombre LIKE ? OR p.categoria LIKE ? OR e.nombre LIKE ?)'; array_push($a, "%$q%", "%$q%", "%$q%"); }
     if (!empty($b['ficha'])) { $w[] = 'p.comercio_id = ?'; $a[] = (int)$b['ficha']; }
     if (in_array($b['tipo'] ?? '', ['producto', 'servicio'], true)) { $w[] = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.tipo')), 'producto') = ?"; $a[] = $b['tipo']; }
+    if (in_array($b['estado'] ?? '', ['activo', 'pausado'], true)) { $w[] = 'p.estado = ?'; $a[] = $b['estado']; }
+    if (!empty($b['destacados'])) $w[] = "JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.destacado')) = 'true'";
+    if (in_array($b['quien'] ?? '', ['profesional', 'centro', 'comerciante', 'servicio'], true)) { $w[] = 'e.tipo = ?'; $a[] = $b['quien']; }
     $where = implode(' AND ', $w);
     $c = db()->prepare("SELECT COUNT(*) FROM productos p LEFT JOIN entidades e ON e.id = p.comercio_id WHERE $where"); $c->execute($a);
     $pag = max(1, (int)($b['pagina'] ?? 1)); $por = 50;
@@ -150,6 +215,18 @@ switch ("$m $r") {
     $res = [];
     foreach ($urls as $u) { try { $res[] = ['url' => $u] + leer_producto_link((string)$u); } catch (Throwable $e) { $res[] = ['url' => $u, 'error' => $e->getMessage()]; } }
     out(['ok' => true, 'items' => $res]);
+
+  case 'POST admin/producto-estado':
+    // Pausar/activar o destacar un producto o servicio desde el superadmin
+    solo_admin();
+    $b = body(); $id = (int)($b['id'] ?? 0);
+    if (isset($b['estado'])) { if (!in_array($b['estado'], ['activo', 'pausado'], true)) fail('Estado inválido'); db()->prepare('UPDATE productos SET estado = ? WHERE id = ?')->execute([$b['estado'], $id]); }
+    if (isset($b['destacado'])) {
+      $q = db()->prepare('SELECT datos FROM productos WHERE id = ?'); $q->execute([$id]); $d = json_decode((string)$q->fetchColumn(), true) ?: [];
+      if ($b['destacado']) $d['destacado'] = true; else unset($d['destacado']);
+      db()->prepare('UPDATE productos SET datos = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $id]);
+    }
+    out(['ok' => true]);
 
   case 'POST admin/productos-importar':
     // Carga masiva desde una planilla (filas ya leídas en el navegador). El superadmin no tiene tope de plan.
@@ -467,6 +544,10 @@ switch ("$m $r") {
       json_encode($extra, JSON_UNESCAPED_UNICODE)];
     $pid = (int)($p['id'] ?? 0);
     if ($pid) {
+      $v = db()->prepare('SELECT datos FROM productos WHERE id = ? AND comercio_id = ?'); $v->execute([$pid, (int)$e['id']]);
+      $viejo = json_decode((string)$v->fetchColumn(), true) ?: [];
+      foreach (['demo', 'destacado'] as $k) if (!empty($viejo[$k])) $extra[$k] = true;
+      $vals[4] = json_encode($extra, JSON_UNESCAPED_UNICODE);
       db()->prepare('UPDATE productos SET nombre = ?, categoria = ?, precio = ?, stock = ?, datos = ? WHERE id = ? AND comercio_id = ?')->execute([...$vals, $pid, (int)$e['id']]);
     } else {
       $q = db()->prepare('SELECT COUNT(*) FROM productos WHERE comercio_id = ?'); $q->execute([(int)$e['id']]);
@@ -507,11 +588,9 @@ switch ("$m $r") {
     fail('Ruta desconocida', 404);
 }
 
-function mostrar_demo(): bool {
-  $f = __DIR__ . '/ajustes.json';
-  if (!is_file($f)) return true;
-  return (bool)(json_decode((string)file_get_contents($f), true)['demo'] ?? true);
-}
+function ajustes(): array { $f = __DIR__ . '/ajustes.json'; return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : []; }
+function guardar_ajuste(string $k, $v): void { $a = ajustes(); $a[$k] = $v; file_put_contents(__DIR__ . '/ajustes.json', json_encode($a)); }
+function mostrar_demo(): bool { return (bool)(ajustes()['demo'] ?? true); }
 
 // La ficha que la persona con sesión puede editar (superadmin: cualquiera)
 function mi_entidad(int $id): array {

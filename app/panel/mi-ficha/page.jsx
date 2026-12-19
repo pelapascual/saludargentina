@@ -298,6 +298,16 @@ function Productos({ id, admin, lista, max, onChange }) {
   };
   const borrar = async (pid) => { setOcupado(true); try { await api("mi/producto-borrar", { method: "POST", admin, body: { id, producto: pid } }); onChange(); } catch (x) { setErr(x.message); } setOcupado(false); };
   const ilim = max >= 100000;
+  const [subiendo, setSubiendo] = useState(false);
+  const subirFoto = async (file, p, set) => {
+    setSubiendo(true); setErr("");
+    try {
+      const fd = new FormData(); fd.append("id", id); fd.append("foto", file);
+      const res = await fetch("/api/?r=mi%2Fproducto-foto", { method: "POST", headers: { Authorization: `Bearer ${admin ? sessionStorage.getItem(ATK) : localStorage.getItem(TK)}` }, body: fd });
+      const r = await res.json(); if (!r.ok) throw new Error(r.error); set({ ...p, foto: r.url });
+    } catch (x) { setErr(x.message || "No se pudo subir la foto"); }
+    setSubiendo(false);
+  };
   const t = "h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
   // Se llama como función (no como <Componente/>) para que los campos no pierdan el foco al escribir
   const fila = (p, set) => (
@@ -308,6 +318,13 @@ function Productos({ id, admin, lista, max, onChange }) {
         <input value={p.category || ""} onChange={(e) => set({ ...p, category: e.target.value })} placeholder="Categoría" className={t} />
         <input type="number" min="0" value={p.price} onChange={(e) => set({ ...p, price: e.target.value })} placeholder="Precio $" className={t} />
         {p.tipo === "producto" ? <input type="number" min="0" value={p.stock} onChange={(e) => set({ ...p, stock: e.target.value })} placeholder="Stock" className={t} /> : <span />}
+      </div>
+      <div className="flex items-center gap-3 text-sm">
+        {p.foto ? <img src={p.foto} alt="" className="w-14 h-14 rounded-lg object-cover border border-slate-200 dark:border-slate-700" /> : <span className="w-14 h-14 rounded-lg bg-slate-100 dark:bg-slate-800 grid place-items-center text-slate-400"><Upload className="w-5 h-5" /></span>}
+        <label className={`${btn2} cursor-pointer ${subiendo ? "opacity-60 pointer-events-none" : ""}`}><Upload className="w-4 h-4" /> {subiendo ? "Subiendo..." : p.foto ? "Cambiar foto" : "Subir foto"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) subirFoto(f, p, set); e.target.value = ""; }} /></label>
+        {p.foto && <button type="button" onClick={() => set({ ...p, foto: "" })} className="text-xs font-bold text-red-600">Quitar</button>}
+        <span className="text-xs text-slate-500">Se guarda al tocar {p.id ? "Guardar" : "Agregar"}.</span>
       </div>
       <details className="text-sm" open={!!p.descripcion}>
         <summary className="cursor-pointer font-bold text-celeste-600">Más detalles: descripción, marca, medidas, envío...</summary>

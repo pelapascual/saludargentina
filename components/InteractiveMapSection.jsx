@@ -101,6 +101,7 @@ export default function InteractiveMapSection({
     const entPoints = (entities || []).map((e, idx) => ({
       id: e.id,
       kind: capaDe(e),
+      turno: capaDe(e) === "farmacia" && esDeTurno(e),
       title: e.name,
       subtitle: `${e.category}${e.matricula ? " • " + e.matricula : ""}`,
       zone: e.zone,

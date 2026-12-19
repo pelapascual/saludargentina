@@ -37,6 +37,9 @@ export default function Page() {
   const [q, setQ] = useState("");
   const [tipo, setTipo] = useState("");
   const [ficha, setFicha] = useState("");
+  const [estado, setEstado] = useState("");
+  const [quien, setQuien] = useState("");
+  const [destacados, setDestacados] = useState(false);
   const [pagina, setPagina] = useState(1);
   const [r, setR] = useState(null);
   const [error, setError] = useState("");
@@ -45,11 +48,15 @@ export default function Page() {
   useEffect(() => { const f = new URLSearchParams(window.location.search).get("ficha"); if (f) setFicha(f); }, []);
   const cargar = async (p = pagina) => {
     if (!hasAdminToken()) { setError("Ingresá como superadmin en Inicio → Sistema → Base de datos para ver esta lista."); return; }
-    try { setR(await api("admin/productos", { method: "POST", admin: true, body: { q, tipo, ficha, pagina: p } })); setError(""); } catch (x) { setError(x.message); }
+    try { setR(await api("admin/productos", { method: "POST", admin: true, body: { q, tipo, ficha, estado, quien, destacados, pagina: p } })); setError(""); } catch (x) { setError(x.message); }
   };
-  useEffect(() => { const t = setTimeout(() => { setPagina(1); cargar(1); }, 300); return () => clearTimeout(t); }, [q, tipo, ficha]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(() => { setPagina(1); cargar(1); }, 300); return () => clearTimeout(t); }, [q, tipo, ficha, estado, quien, destacados]); // eslint-disable-line react-hooks/exhaustive-deps
   const ir = (p) => { setPagina(p); cargar(p); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const paginas = r ? Math.max(1, Math.ceil(r.total / r.por_pagina)) : 1;
+  const cambiar = async (p, cambios) => {
+    setR((x) => ({ ...x, filas: x.filas.map((f) => (f.id === p.id ? { ...f, ...(cambios.estado ? { estado: cambios.estado } : {}), datos: { ...f.datos, ...("destacado" in cambios ? { destacado: cambios.destacado } : {}) } } : f)) }));
+    try { await api("admin/producto-estado", { method: "POST", admin: true, body: { id: p.id, ...cambios } }); } catch (x) { setError(x.message); cargar(); }
+  };
 
   return (
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Productos y servicios">
@@ -61,6 +68,9 @@ export default function Page() {
         <label className="relative flex-[1_1_240px]"><Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto, rubro o negocio" className={`${campo} w-full pl-9`} /></label>
         <select value={tipo} onChange={(e) => setTipo(e.target.value)} className={campo} aria-label="Tipo"><option value="">Productos y servicios</option><option value="producto">Solo productos</option><option value="servicio">Solo servicios</option></select>
+        <select value={quien} onChange={(e) => setQuien(e.target.value)} className={campo} aria-label="Quién lo publicó"><option value="">Publicado por cualquiera</option><option value="comerciante">Negocios y farmacias</option><option value="centro">Hospitales, clínicas, centros, salitas...</option><option value="profesional">Profesionales</option><option value="servicio">Otros servicios</option></select>
+        <select value={estado} onChange={(e) => setEstado(e.target.value)} className={campo} aria-label="Estado"><option value="">Activos y pausados</option><option value="activo">Solo activos</option><option value="pausado">Solo pausados</option></select>
+        <button type="button" onClick={() => setDestacados(!destacados)} aria-pressed={destacados} className={`${btn} ${destacados ? "bg-amber-100 border-amber-300 text-amber-900" : ""}`}>★ Destacados</button>
         {ficha && <button onClick={() => setFicha("")} className={btn}>Ficha {ficha} ✕</button>}
       </div>
       {error && <Card><p className="text-sm font-bold">{error}</p></Card>}
@@ -70,12 +80,14 @@ export default function Page() {
         {r && r.filas.map((p) => (
           <Card key={p.id}>
             <div className="flex flex-col gap-1.5 min-w-0">
-              <div className="flex flex-wrap gap-1.5"><Tag tone={p.datos.tipo === "servicio" ? "celeste" : "menta"}>{p.datos.tipo === "servicio" ? "Servicio" : "Producto"}</Tag>{p.categoria && <Tag>{p.categoria}</Tag>}</div>
+              <div className="flex flex-wrap gap-1.5"><Tag tone={p.datos.tipo === "servicio" ? "celeste" : "menta"}>{p.datos.tipo === "servicio" ? "Servicio" : "Producto"}</Tag>{p.categoria && <Tag>{p.categoria}</Tag>}{p.estado === "pausado" && <Tag tone="red">Pausado</Tag>}{p.datos.destacado && <Tag tone="amber">★ Destacado</Tag>}{p.datos.demo && <Tag tone="amber">Demo</Tag>}</div>
               <a href={`/mercado/producto?id=${p.id}`} target="_blank" rel="noopener noreferrer" className="font-extrabold leading-snug hover:underline break-words">{p.nombre}</a>
               <p className="text-sm text-slate-500 break-words">{p.ficha ? <button onClick={() => setFicha(String(p.comercio_id))} className="hover:underline text-left">{p.ficha}</button> : "Sin ficha"}{p.zona ? ` · ${p.zona}` : ""}{p.plan ? ` · plan ${p.plan}` : ""}</p>
               <p className="text-sm"><b>{pesos(p.precio)}</b>{p.datos.tipo !== "servicio" && <span className="text-slate-500"> · stock {p.stock}</span>}</p>
               <div className="flex flex-wrap gap-2 mt-1">
                 {p.comercio_id && <a href={`/panel/mi-ficha/?id=${p.comercio_id}#productos`} className="flex-1 basis-24 h-9 px-3 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center justify-center">Editar</a>}
+                <button onClick={() => cambiar(p, { estado: p.estado === "pausado" ? "activo" : "pausado" })} className={btn}>{p.estado === "pausado" ? "Activar" : "Pausar"}</button>
+                <button onClick={() => cambiar(p, { destacado: !p.datos.destacado })} aria-pressed={!!p.datos.destacado} className={`${btn} ${p.datos.destacado ? "bg-amber-100 border-amber-300 text-amber-900" : ""}`}>★</button>
                 <Compartir titulo={p.nombre} url={`/mercado/producto?id=${p.id}`} className="h-9 w-9 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center" />
               </div>
             </div>
