@@ -10,8 +10,19 @@ export default function RepetidosCard() {
   const [seguro, setSeguro] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [msg, setMsg] = useState("");
-  useEffect(() => { if (hasAdminToken()) api("admin/repetidos", { admin: true }).then((r) => setN(r.repetidos)).catch(() => {}); }, []);
-  if (n === null) return null;
+  const [admin, setAdmin] = useState(false);
+  // Revisa cada tanto si ya ingresaste como superadmin (la tarjeta de Base de datos guarda el permiso)
+  useEffect(() => {
+    const ver = () => setAdmin(hasAdminToken());
+    ver(); const t = setInterval(ver, 1500); return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (!admin) return;
+    setMsg("Contando lugares repetidos...");
+    api("admin/repetidos", { admin: true }).then((r) => { setN(r.repetidos); setMsg(""); }).catch((x) => setMsg(`No se pudo contar: ${x.message}`));
+  }, [admin]);
+  if (!admin) return null;
+  if (n === null) return <Card title="Lugares repetidos"><p className="text-sm font-bold">{msg}</p></Card>;
   const borrar = async () => {
     setOcupado(true); setSeguro(false);
     try { const r = await api("admin/repetidos", { method: "POST", admin: true }); setMsg(`Listo: se borraron ${r.borrados} repetidos.`); setN(0); syncDirectorio(); }
