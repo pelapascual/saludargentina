@@ -6,6 +6,15 @@ import { Bot, X, Send, MapPin, Calendar, Sparkles, Mic } from "lucide-react";
 
 export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, lang }) {
   const [open, setOpen] = useState(false);
+  // En el celular aparece recién al bajar un poco, para no tapar los botones del inicio.
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const ver = () => setVisible(window.innerWidth >= 640 || window.scrollY > 220);
+    ver();
+    window.addEventListener("scroll", ver, { passive: true });
+    window.addEventListener("resize", ver);
+    return () => { window.removeEventListener("scroll", ver); window.removeEventListener("resize", ver); };
+  }, []);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState([
     {
@@ -125,7 +134,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
   );
 
   return (
-    <div className="fixed bottom-[76px] right-3 sm:bottom-5 sm:right-5 z-50 flex flex-col items-end">
+    <div className={`fixed bottom-[76px] right-3 sm:bottom-5 sm:right-5 z-50 flex flex-col items-end transition-all duration-300 ${visible || open ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"}`}>
       {open && (
         <div className="mb-3 w-[calc(100vw-24px)] max-h-[70vh] sm:max-h-none sm:w-[390px] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col">
           <div className="bg-gradient-to-r from-noche to-noche-2 text-white px-5 py-4 flex items-center justify-between">
@@ -270,15 +279,17 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
 
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex group items-center gap-3 pl-4 pr-3 py-3 rounded-full bg-gradient-to-r from-noche to-menta-700 text-white shadow-xl shadow-teal-900/25 transition"
+        aria-label="Abrir Dr. Sal"
+        className="relative flex group items-center gap-3 p-1.5 sm:pl-4 sm:pr-3 sm:py-3 rounded-full bg-gradient-to-r from-noche to-celeste-600 text-white shadow-xl shadow-sky-900/25 transition"
       >
-        <div className="text-left hidden sm:block">
+        {!open && <span aria-hidden className="absolute inset-0 rounded-full bg-celeste/60 animate-ping motion-reduce:hidden" />}
+        <div className="relative text-left hidden sm:block">
           <div className="text-xs font-extrabold leading-tight flex items-center gap-1">
             <Sparkles className="w-3.5 h-3.5 text-emerald-200" /> Dr. Sal
           </div>
           <div className="text-[11px] text-teal-100">Buscá en toda la web</div>
         </div>
-        <div className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center">
+        <div className="relative w-10 h-10 rounded-full bg-white/15 flex items-center justify-center">
           <Bot className="w-6 h-6" />
         </div>
       </button>
