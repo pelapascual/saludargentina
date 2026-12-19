@@ -10,6 +10,7 @@ import PedirTurno from "../../../components/PedirTurno";
 import Avisarme from "../../../components/Avisarme";
 import MediosPago from "../../../components/MediosPago";
 import { linkMatricula } from "../../../lib/matricula";
+import { estadoAhora, filasHorario } from "../../../lib/horarios";
 import { loadAppData } from "../../../lib/store";
 import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
 
@@ -42,6 +43,7 @@ export default function FichaView({ id: idBuild }) {
   const st = STYLE[item.type] || STYLE.profesional;
   const url = typeof window !== "undefined" ? window.location.href : "";
   const phone = (item.phone || "").replace(/\D/g, "");
+  const estado = estadoAhora(item);
 
   const share = async () => {
     if (navigator.share) { try { await navigator.share({ title: item.name, url }); } catch {} return; }
@@ -57,6 +59,7 @@ export default function FichaView({ id: idBuild }) {
             <span className="self-start text-xs font-extrabold px-2.5 py-1 rounded-lg" style={{ background: st.color }}>{st.label}</span>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{item.name}{item.demo && <span className="ml-2 align-middle text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">De prueba</span>}</h1>
             <p className="text-slate-300">{item.category}{item.zone ? ` · ${item.zone}` : ""}</p>
+            {estado && <span className={`self-start text-sm font-extrabold px-3 py-1 rounded-full ${estado.abierto ? "bg-menta text-noche" : "bg-white/10 text-slate-200"}`}>● {estado.texto}</span>}
             {item.matricula && (item.profesion ? (
               <a href={linkMatricula(item.profesion, item.provincia)} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-menta underline-offset-2 hover:underline">
                 ✓ {item.profesion} · {item.matricula} · {item.provincia} — verificar matrícula ↗
@@ -75,6 +78,14 @@ export default function FichaView({ id: idBuild }) {
               <button onClick={share} className="h-11 px-4 rounded-xl border border-noche-3 font-bold flex items-center gap-2"><Share2 className="w-4 h-4" /> {copied ? "Link copiado" : "Compartir"}</button>
             </div>
           </div>
+          {(item.fotos || []).length > 0 && (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
+              <h2 className="font-extrabold">Fotos</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{item.fotos.map((f, i) => (
+                <a key={i} href={f} target="_blank" rel="noopener noreferrer"><img src={f} alt={`${item.name}, foto ${i + 1}`} loading="lazy" className="w-full aspect-[4/3] object-cover rounded-xl" /></a>
+              ))}</div>
+            </div>
+          )}
           {item.bio && <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 leading-relaxed">{item.bio}</div>}
           {(item.insurances || []).length > 0 && (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
@@ -102,6 +113,16 @@ export default function FichaView({ id: idBuild }) {
             {item.nextSlot && <p><b>Próximo turno:</b> {item.nextSlot}</p>}
             {item.hours && <p><b>Horario:</b> {item.hours}</p>}
           </div>
+          {item.horarios && (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-sm flex flex-col gap-1">
+              <h2 className="font-extrabold text-base mb-1">Horarios de atención</h2>
+              {filasHorario(item).map((f) => (
+                <p key={f.dia} className={`flex justify-between gap-3 py-1 ${f.hoy ? "font-extrabold" : ""}`}>
+                  <span>{f.dia}{f.hoy ? " (hoy)" : ""}</span><span className={f.texto === "Cerrado" ? "text-slate-400" : ""}>{f.texto}</span>
+                </p>
+              ))}
+            </div>
+          )}
         </aside>
       </main>
     </div>

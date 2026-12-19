@@ -10,6 +10,7 @@ import HealthSearchBot from "../../components/HealthSearchBot";
 import Avisarme from "../../components/Avisarme";
 import { capaDe, CAPAS } from "../../components/InteractiveMapSection";
 import { loadAppData } from "../../lib/store";
+import { estadoAhora } from "../../lib/horarios";
 import { DEFAULT_SALUD_DATA } from "../../data/seedData";
 
 // Resultados de la guía: especialistas y lugares por separado, porque un consultorio
@@ -21,6 +22,7 @@ export default function Buscar() {
   const [data] = useAppData();
   const [q, setQ] = useState("");
   const [donde, setDonde] = useState("");
+  const [abiertos, setAbiertos] = useState(false);
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
     setQ(sp.get("q") || ""); setDonde(sp.get("donde") || "");
@@ -30,12 +32,14 @@ export default function Buscar() {
   const hit = (txt) => !words.length || words.some((w) => norm(txt).includes(w));
   const enZona = (z) => !donde || norm(z).includes(norm(donde));
   const texto = (e) => `${e.name} ${e.category} ${(e.expertoEn || []).join(" ")} ${(e.tags || e.especialidades || []).join(" ")} ${(e.insurances || []).join(" ")} ${e.zone}`;
-  const ents = (data.entities || []).filter((e) => hit(texto(e)) && enZona(`${e.zone} ${e.address}`));
+  const abiertoOk = (x) => !abiertos || estadoAhora(x)?.abierto;
+  const ents = (data.entities || []).filter((e) => hit(texto(e)) && enZona(`${e.zone} ${e.address}`) && abiertoOk(e));
   const especialistas = ents.filter((e) => e.type === "profesional");
   const lugares = ents.filter((e) => e.type !== "profesional");
-  const farmacias = (data.pharmacies || []).filter((p) => hit(`farmacia turno ${p.name} ${p.area} ${p.address}`) && enZona(`${p.area} ${p.address}`));
+  const farmacias = (data.pharmacies || []).filter((p) => hit(`farmacia turno ${p.name} ${p.area} ${p.address}`) && enZona(`${p.area} ${p.address}`) && abiertoOk(p));
   const productos = (data.products || []).filter((p) => words.length && hit(`${p.name} ${p.category}`));
 
+  const Estado = ({ x }) => { const e = estadoAhora(x); return e ? <div className={`text-xs font-bold mt-1 ${e.abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}`}>● {e.texto}</div> : null; };
   const Tarjeta = ({ href, titulo, sub, extra, demo }) => (
     <Link href={href} className="block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 hover:border-celeste-600">
       <b>{titulo}</b>{demo && <span className="ml-2 text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">De prueba</span>}<div className="text-sm text-slate-500">{sub}</div>{extra}
@@ -58,22 +62,23 @@ export default function Buscar() {
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("drsal:open", { detail: { query: q } }))} className="h-12 px-4 rounded-2xl border border-menta-700 text-menta-700 dark:text-menta font-bold flex items-center gap-2"><Mic className="w-4 h-4" /> Buscalo por mí</button>
           <Link href={`/mapa/${q ? "?q=" + encodeURIComponent(q) : ""}`} className="h-12 px-4 rounded-2xl bg-celeste text-noche font-bold flex items-center gap-2"><MapPin className="w-4 h-4" /> {q ? "Ver en el mapa" : "Mapa"}</Link>
         </form>
+        <label className="self-start inline-flex items-center gap-2 text-sm font-bold cursor-pointer -mt-2"><input type="checkbox" checked={abiertos} onChange={(e) => setAbiertos(e.target.checked)} className="w-4 h-4 accent-emerald-500" /> Solo abiertos ahora</label>
         <h1 className="text-3xl font-extrabold tracking-tight -mb-3">{q ? <>Resultados para <span className="font-serif italic font-medium text-menta-700 dark:text-menta">{q}</span></> : "Toda la guía"}{donde && ` en ${donde}`}</h1>
 
         <Grupo titulo="Especialistas" n={especialistas.length} vacio="No hay especialistas cargados con eso todavía. Mirá los lugares de abajo.">
           {especialistas.map((e) => (
             <div key={e.id} className="relative">
-              <Tarjeta demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={`${e.category} · ${e.zone}`} extra={e.nextSlot && <div className="text-xs text-menta-700 font-bold mt-1">Próximo turno: {e.nextSlot}</div>} />
+              <Tarjeta demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={`${e.category} · ${e.zone}`} extra={<>{e.nextSlot && <div className="text-xs text-menta-700 font-bold mt-1">Próximo turno: {e.nextSlot}</div>}<Estado x={e} /></>} />
               <div className="absolute top-3 right-3"><Avisarme objetoTipo="profesional" objetoId={`e${e.id}`} nombre={e.name} link={`/ficha/e${e.id}`} className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" /></div>
             </div>
           ))}
         </Grupo>
         <Grupo titulo="Lugares: clínicas, consultorios y centros" n={lugares.length} vacio="No encontramos lugares con eso.">
-          {lugares.map((e) => <Tarjeta key={e.id} href={`/ficha/e${e.id}`} titulo={e.name} sub={[capaLabel(capaDe(e)), e.category, e.zone].filter(Boolean).join(" · ")} />)}
+          {lugares.map((e) => <Tarjeta key={e.id} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={[capaLabel(capaDe(e)), e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
         </Grupo>
         {farmacias.length > 0 && words.some((w) => "farmacia turno".includes(w)) && (
           <Grupo titulo="Farmacias" n={farmacias.length}>
-            {farmacias.map((p) => <Tarjeta key={p.id} demo={p.demo} href={`/ficha/f${p.id}`} titulo={p.name} sub={`${p.hours} · ${p.area}`} />)}
+            {farmacias.map((p) => <Tarjeta key={p.id} demo={p.demo} href={`/ficha/f${p.id}`} titulo={p.name} sub={`${p.hours} · ${p.area}`} extra={<Estado x={p} />} />)}
           </Grupo>
         )}
         {productos.length > 0 && (

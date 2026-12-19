@@ -33,7 +33,7 @@ switch ("$m $r") {
     $prods = array_map(fn($p) => ['id' => (int)$p['id'], 'sku' => $p['sku'], 'name' => $p['nombre'], 'category' => $p['categoria'],
       'price' => (float)$p['precio'], 'stock' => (int)$p['stock']], db()->query("SELECT * FROM productos WHERE estado = 'activo'")->fetchAll());
     $esp = db()->query('SELECT nombre, rubro FROM especialidades ORDER BY nombre')->fetchAll();
-    out(['ok' => true, 'entities' => $ents, 'pharmacies' => $farm, 'products' => $prods, 'especialidades' => $esp]);
+    out(['ok' => true, 'entities' => $ents, 'pharmacies' => $farm, 'products' => $prods, 'especialidades' => $esp, 'demo' => mostrar_demo()]);
 
   // ---------- Usuarios ----------
   case 'POST registro':
@@ -77,6 +77,13 @@ switch ("$m $r") {
     if ($vacio) { $seed = body(); $n = importar('entidades', $seed['entities'] ?? []) + importar('farmacias', $seed['pharmacies'] ?? []) + importar('productos', $seed['products'] ?? []); }
     out(['ok' => true, 'cargados' => $n]);
 
+  case 'POST admin/demo':
+    // Mostrar u ocultar para todos los datos de prueba que vienen con el sitio
+    solo_admin();
+    $mostrar = (bool)(body()['mostrar'] ?? false);
+    file_put_contents(__DIR__ . '/ajustes.json', json_encode(['demo' => $mostrar]));
+    out(['ok' => true, 'demo' => $mostrar]);
+
   case 'POST admin/importar':
     solo_admin();
     $b = body();
@@ -86,6 +93,12 @@ switch ("$m $r") {
 
   default:
     fail('Ruta desconocida', 404);
+}
+
+function mostrar_demo(): bool {
+  $f = __DIR__ . '/ajustes.json';
+  if (!is_file($f)) return true;
+  return (bool)(json_decode((string)file_get_contents($f), true)['demo'] ?? true);
 }
 
 function instalar_tablas(): void {

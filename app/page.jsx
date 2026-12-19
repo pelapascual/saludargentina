@@ -64,7 +64,7 @@ export default function HomePage() {
           <div className="bg-noche-2 border border-noche-3 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col gap-3 sm:gap-4 max-w-5xl">
             <div className="flex gap-1 overflow-x-auto -mx-1 px-1 sm:flex-wrap" role="tablist">
               {TABS.map((t, i) => (
-                <button key={t} role="tab" aria-selected={tab === i} onClick={() => setTab(i)}
+                <button key={t} role="tab" aria-selected={tab === i} onClick={() => (t === "Mercado" ? router.push("/mercado/") : setTab(i))}
                   className={`shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-sm sm:text-[15px] font-bold transition ${tab === i ? "bg-menta text-[#0B1A30]" : "text-slate-300 hover:text-white"}`}>
                   {t}
                 </button>
