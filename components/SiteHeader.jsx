@@ -6,7 +6,6 @@ import { Bell, Download, Instagram, LogIn, ShoppingBag } from "lucide-react";
 import { INSTAGRAM_URL } from "../lib/social";
 import ProvinciaSelect from "./ProvinciaSelect";
 import { KEYS } from "../lib/store";
-import LangSelect from "./LangSelect";
 import { useT } from "../lib/i18n";
 
 export default function SiteHeader({ subtitle }) {
@@ -57,7 +56,6 @@ export default function SiteHeader({ subtitle }) {
         <Link href="/mercado" className="hidden sm:flex items-center gap-2 h-10 px-4 rounded-xl bg-celeste text-[#0B1A30] text-sm font-extrabold hover:brightness-95">
           <ShoppingBag className="w-4 h-4" /> Market
         </Link>
-        <LangSelect />
         <button onClick={enableNotifications} className={`${iconBtn} relative`} aria-label={t("Activar notificaciones")} title={t("Notificaciones")}>
           <Bell className="w-5 h-5" />
           {notif !== "granted" && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-celeste" />}
