@@ -5,7 +5,7 @@ import Banner from "../../../components/Banner";
 
 import { useEffect, useState } from "react";
 import { Phone, MessageCircle, Share2, Star, ArrowLeft, MapPin, ImagePlus, BadgeCheck, Globe, Flag } from "lucide-react";
-import { api } from "../../../lib/api";
+import { api, hasAdminToken } from "../../../lib/api";
 import { capaDe, CAPAS } from "../../../components/InteractiveMapSection";
 import SiteHeader from "../../../components/SiteHeader";
 import MiniMap from "../../../components/MiniMap";
@@ -92,6 +92,7 @@ export default function FichaView({ id: idBuild }) {
     <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100 pb-24">
       <SiteHeader subtitle={st.label} />
       <main className="max-w-6xl mx-auto px-4 sm:px-8 py-4 sm:py-6 flex flex-col gap-5">
+        {hasAdminToken() && <a href={`/panel/mi-ficha/?id=${item.id}`} className="self-start h-10 px-4 rounded-xl bg-menta text-noche font-extrabold text-sm flex items-center">Editar esta ficha (superadmin)</a>}
         <div className="flex items-center gap-3 flex-wrap">
           <button onClick={volver} className="h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold flex items-center gap-1.5"><ArrowLeft className="w-4 h-4" /> Volver</button>
           <nav aria-label="Ubicación en la guía" className="text-xs text-slate-500 flex flex-wrap gap-1">
