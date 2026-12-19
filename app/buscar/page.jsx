@@ -41,7 +41,7 @@ export default function Buscar() {
   const cambiarOrden = (v) => { setOrden(v); if (v === "cerca") ubic.pedir(() => setOrden("relevancia")); };
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
-    setQ(sp.get("q") || ""); setDonde(sp.get("donde") || ""); if (TIPOS.some(([k]) => k === sp.get("tipo"))) setTipo(sp.get("tipo"));
+    setQ(sp.get("q") || ""); setDonde(sp.get("donde") || ""); if (TIPOS.some(([k]) => k === sp.get("tipo"))) setTipo(sp.get("tipo")); if (sp.get("turno")) setDeTurno(true);
   }, []);
 
   const words = norm(q).split(/\s+/).filter((w) => w.length > 2);

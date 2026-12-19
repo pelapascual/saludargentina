@@ -29,6 +29,18 @@ function greeting() {
   return h < 13 ? "Buen día" : h < 20 ? "Buenas tardes" : "Buenas noches";
 }
 
+// Accesos directos de «¿Qué buscás?» arriba del buscador
+const QUE_BUSCAS = [
+  ["Profesional", "🩺", "/buscar/?tipo=profesionales"],
+  ["Farmacia", "💊", "/buscar/?tipo=farmacias"],
+  ["Farmacia de turno", "🌙", "/buscar/?tipo=farmacias&turno=1"],
+  ["Hospital", "🏥", "/buscar/?tipo=hospitales"],
+  ["Clínica o centro", "🏨", "/buscar/?tipo=lugares"],
+  ["Negocio", "🏪", "/buscar/?tipo=servicios"],
+  ["Producto", "🛒", "/mercado/"],
+  ["Ver en el mapa", "📍", "/mapa/"]
+];
+
 export default function HomePage() {
   const [data] = useAppData();
   const [tab, setTab] = useState(0);
@@ -71,6 +83,16 @@ export default function HomePage() {
           <h1 className="text-[28px] sm:text-6xl font-extrabold tracking-tight leading-[1.03] max-w-4xl">
             Toda la salud cerca tuyo, <em className="font-serif font-medium text-menta">en un solo mapa.</em>
           </h1>
+          <div className="flex flex-col gap-2 max-w-5xl">
+            <p className="text-white font-extrabold text-lg sm:text-2xl">¿Qué buscás?</p>
+            <Deslizar className="flex gap-2 -mx-1 px-1 pb-1">
+              {QUE_BUSCAS.map(([label, emoji, href]) => (
+                <Link key={label} href={href} className="shrink-0 w-[104px] sm:w-[124px] h-[88px] rounded-2xl bg-noche-2 border border-noche-3 hover:border-menta flex flex-col items-center justify-center gap-1.5 text-center text-white text-[13px] sm:text-sm font-bold leading-tight px-2">
+                  <span className="text-2xl" aria-hidden="true">{emoji}</span>{label}
+                </Link>
+              ))}
+            </Deslizar>
+          </div>
           <div className="bg-noche-2 border border-noche-3 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col gap-3 sm:gap-4 max-w-5xl">
             <Deslizar className="flex gap-1 -mx-1 px-1 sm:flex-wrap" role="tablist">
               {TABS.map((t, i) => (
