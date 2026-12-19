@@ -130,6 +130,14 @@ switch ("$m $r") {
     $filas = array_map(function ($f) { $f['datos'] = json_decode((string)$f['datos'], true) ?: []; return $f; }, $s->fetchAll());
     out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $filas]);
 
+  case 'POST admin/producto-link':
+    // Lee los datos públicos (nombre, precio, foto) de una o varias páginas de producto. No guarda nada: devuelve una vista previa.
+    solo_admin();
+    $b = body(); $urls = array_slice(array_values(array_filter(array_map('trim', (array)($b['urls'] ?? [])))), 0, 20);
+    $res = [];
+    foreach ($urls as $u) { try { $res[] = ['url' => $u] + leer_producto_link((string)$u); } catch (Throwable $e) { $res[] = ['url' => $u, 'error' => $e->getMessage()]; } }
+    out(['ok' => true, 'items' => $res]);
+
   case 'POST admin/productos-importar':
     // Carga masiva desde una planilla (filas ya leídas en el navegador). El superadmin no tiene tope de plan.
     solo_admin();
@@ -550,3 +558,60 @@ function importar(string $tabla, array $filas, string $tipo = ''): int {
   }
   return $n;
 }
+
+// ---------- Importar un producto desde un link ----------
+function bajar_publico(string $url, int $saltos = 3): string {
+  for ($i = 0; $i <= $saltos; $i++) {
+    $p = parse_url($url);
+    if (!$p || !in_array(strtolower($p['scheme'] ?? ''), ['http', 'https'], true) || empty($p['host'])) throw new RuntimeException('Link inválido');
+    $host = $p['host']; $port = (int)($p['port'] ?? (strtolower($p['scheme']) === 'https' ? 443 : 80));
+    if (!in_array($port, [80, 443], true)) throw new RuntimeException('Puerto no permitido');
+    $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) throw new RuntimeException('No se puede abrir ese sitio');
+    $ch = curl_init($url); $buf = '';
+    curl_setopt_array($ch, [CURLOPT_RESOLVE => ["$host:$port:$ip"], CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 10, CURLOPT_CONNECTTIMEOUT => 5,
+      CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; SaludArgentinaBot/1.0)', CURLOPT_HEADER => false, CURLOPT_RETURNTRANSFER => false,
+      CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$buf) { $buf .= $d; return strlen($buf) > 3000000 ? 0 : strlen($d); }]);
+    curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $loc = (string)curl_getinfo($ch, CURLINFO_REDIRECT_URL); curl_close($ch);
+    if ($code >= 300 && $code < 400 && $loc !== '') { $url = $loc; $buf = ''; continue; }
+    if ($code !== 200 || $buf === '') throw new RuntimeException("La página respondió $code");
+    return $buf;
+  }
+  throw new RuntimeException('Demasiadas redirecciones');
+}
+
+function leer_producto_link(string $url): array {
+  $html = bajar_publico($url);
+  $d = ['nombre' => '', 'descripcion' => '', 'precio' => '', 'foto' => '', 'marca' => '', 'codigo' => '', 'categoria' => ''];
+  // 1) schema.org Product en JSON-LD
+  if (preg_match_all('#<script[^>]+application/ld\+json[^>]*>(.*?)</script>#is', $html, $m)) {
+    foreach ($m[1] as $js) {
+      $j = json_decode(html_entity_decode(trim($js)), true); if (!is_array($j)) continue;
+      $pila = isset($j['@graph']) ? $j['@graph'] : (array_is_list($j) ? $j : [$j]);
+      foreach ($pila as $o) {
+        if (!is_array($o)) continue; $t = (array)($o['@type'] ?? []);
+        if (!in_array('Product', $t, true)) continue;
+        $of = $o['offers'] ?? []; if (is_array($of) && array_is_list($of)) $of = $of[0] ?? [];
+        $img = $o['image'] ?? ''; if (is_array($img)) $img = is_string($img[0] ?? null) ? $img[0] : ($img['url'] ?? ($img[0]['url'] ?? ''));
+        $brand = $o['brand'] ?? ''; if (is_array($brand)) $brand = $brand['name'] ?? '';
+        $d = ['nombre' => (string)($o['name'] ?? ''), 'descripcion' => (string)($o['description'] ?? ''), 'precio' => (string)($of['price'] ?? ($of['lowPrice'] ?? '')),
+          'foto' => (string)$img, 'marca' => (string)$brand, 'codigo' => (string)($o['sku'] ?? ''), 'categoria' => is_string($o['category'] ?? null) ? $o['category'] : ''];
+        break 2;
+      }
+    }
+  }
+  // 2) Etiquetas Open Graph / meta como respaldo
+  $meta = function (string $k) use ($html): string {
+    return preg_match('#<meta[^>]+(?:property|name|itemprop)=["\']' . preg_quote($k, '#') . '["\'][^>]*content=["\']([^"\']*)#i', $html, $x)
+      || preg_match('#<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name|itemprop)=["\']' . preg_quote($k, '#') . '["\']#i', $html, $x) ? html_entity_decode($x[1], ENT_QUOTES) : '';
+  };
+  if ($d['nombre'] === '') $d['nombre'] = $meta('og:title') ?: (preg_match('#<title[^>]*>(.*?)</title>#is', $html, $x) ? html_entity_decode(trim($x[1]), ENT_QUOTES) : '');
+  if ($d['descripcion'] === '') $d['descripcion'] = $meta('og:description') ?: $meta('description');
+  if ($d['foto'] === '') $d['foto'] = $meta('og:image');
+  if ($d['precio'] === '') $d['precio'] = $meta('product:price:amount') ?: $meta('og:price:amount') ?: $meta('price');
+  if ($d['foto'] !== '' && !preg_match('#^https?://#', $d['foto'])) { $b = parse_url($url); $d['foto'] = $b['scheme'] . '://' . $b['host'] . '/' . ltrim($d['foto'], '/'); }
+  foreach ($d as $k => $v) $d[$k] = mb_substr(trim(strip_tags($v)), 0, $k === 'descripcion' ? 3000 : 190);
+  if ($d['nombre'] === '') throw new RuntimeException('No encontramos datos de producto en esa página');
+  return $d;
+}
+

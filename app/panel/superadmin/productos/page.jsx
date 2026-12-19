@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Upload, Search } from "lucide-react";
+import { Download, Upload, Search, Link2 } from "lucide-react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import Columnas, { useColumnas, gridCols } from "../../../../components/Columnas";
 import Compartir from "../../../../components/Compartir";
@@ -55,6 +55,7 @@ export default function Page() {
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Productos y servicios">
       <p className="text-sm text-slate-500 -mt-2">Todo lo que publicó cada negocio, profesional o institución. Desde acá podés cargarles productos y servicios, uno por uno o con una planilla.</p>
       <CargarA />
+      <ImportarLink onListo={() => cargar(1)} />
       <Importar onListo={() => cargar(1)} />
       <div className="flex flex-wrap gap-2">
         <label className="relative flex-[1_1_240px]"><Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
@@ -143,6 +144,91 @@ function Importar({ onListo }) {
         {filas?.length > 0 && <button disabled={ocupado} onClick={subir} className="h-9 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold disabled:opacity-60">{ocupado ? "Cargando..." : `Cargar ${filas.length} ${filas.length === 1 ? "fila" : "filas"}`}</button>}
       </div>
       {filas?.length > 0 && <p className="text-xs text-slate-500 mt-2">Vista previa: {filas.slice(0, 3).map((f) => f.nombre || "(sin nombre)").join(" · ")}{filas.length > 3 ? " ..." : ""}</p>}
+      {msg && <p role="status" className="text-sm font-bold mt-2">{msg}</p>}
+    </Card>
+  );
+}
+
+// Elegir a qué ficha van los productos: buscar por nombre o poner el número.
+function ElegirFicha({ value, onChange }) {
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState([]);
+  useEffect(() => {
+    if (q.trim().length < 2 || !hasAdminToken()) { setRes([]); return; }
+    const t = setTimeout(() => api("admin/entidades", { method: "POST", admin: true, body: { lista: "", q } }).then((x) => setRes(x.filas.slice(0, 6))).catch(() => setRes([])), 300);
+    return () => clearTimeout(t);
+  }, [q]);
+  if (value) return <p className="text-sm">Van a la ficha <b>{value.nombre}</b> (nº {value.id}) <button onClick={() => onChange(null)} className="ml-2 font-bold text-celeste-600 hover:underline">Cambiar</button></p>;
+  return (
+    <div>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="¿A qué negocio o profesional van? Escribí el nombre" className={`${campo} w-full`} />
+      {res.length > 0 && <div className="mt-1.5 grid gap-1">{res.map((f) => <button key={f.id} onClick={() => { onChange(f); setQ(""); }} className="text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-celeste-600 text-sm truncate"><b>{f.nombre}</b> <span className="text-slate-500">· {f.zona || f.provincia || "sin zona"} · nº {f.id}</span></button>)}</div>}
+    </div>
+  );
+}
+
+// Importar por link: pegás uno o varios links de páginas de producto, revisás la vista previa y guardás.
+function ImportarLink({ onListo }) {
+  const [texto, setTexto] = useState("");
+  const [ficha, setFicha] = useState(null);
+  const [items, setItems] = useState(null);
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const leer = async () => {
+    const urls = texto.split(/\s+/).filter((u) => /^https?:\/\//i.test(u)).slice(0, 20);
+    if (!urls.length) { setMsg("Pegá al menos un link que empiece con http."); return; }
+    setOcupado(true); setMsg("");
+    try { const x = await api("admin/producto-link", { method: "POST", admin: true, body: { urls } }); setItems(x.items.map((i) => ({ ...i, tipo: "producto", stock: "", usar: !i.error }))); }
+    catch (x) { setMsg(x.message); }
+    setOcupado(false);
+  };
+  const cambiar = (i, k, v) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const guardar = async () => {
+    const filas = items.filter((x) => x.usar && !x.error).map(({ url, error, usar, ...x }) => ({ ...x, ficha: ficha.id }));
+    if (!filas.length) { setMsg("Elegí al menos uno."); return; }
+    setOcupado(true);
+    try { const x = await api("admin/productos-importar", { method: "POST", admin: true, body: { filas } }); setMsg(`Guardamos ${x.cargados} en ${ficha.nombre}.${x.errores.length ? " Revisá: " + x.errores.join(" · ") : ""}`); setItems(null); setTexto(""); onListo(); }
+    catch (x) { setMsg(x.message); }
+    setOcupado(false);
+  };
+  const t = "h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm min-w-0";
+  return (
+    <Card>
+      <h2 className="font-extrabold flex items-center gap-2"><Link2 className="w-4 h-4 text-celeste-600" /> Importar por link</h2>
+      <p className="text-sm text-slate-500 mt-1">Pegá uno o varios links de páginas de producto (uno por línea, hasta 20). Leemos el nombre, el precio, la foto y la descripción que la página muestra en público, y antes de guardar podés corregirlos. Usalo con webs del negocio o con su permiso.</p>
+      <div className="grid gap-2 mt-3">
+        <ElegirFicha value={ficha} onChange={setFicha} />
+        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} placeholder={"https://tienda-del-negocio.com.ar/producto-1\nhttps://tienda-del-negocio.com.ar/producto-2"} className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm" />
+        <div><button disabled={ocupado} onClick={leer} className={`${btn} disabled:opacity-60`}>{ocupado && !items ? "Leyendo..." : "Leer links"}</button></div>
+      </div>
+      {items && (
+        <div className="mt-3 grid gap-2">
+          {items.map((x, i) => (
+            <div key={i} className={`p-3 rounded-xl border ${x.error ? "border-red-200 bg-red-50/50 dark:bg-red-950/20" : "border-slate-200 dark:border-slate-700"}`}>
+              <p className="text-xs text-slate-500 truncate">{x.url}</p>
+              {x.error ? <p className="text-sm font-bold text-red-700">{x.error}</p> : (
+                <div className="flex gap-3 mt-1.5">
+                  {x.foto && <img src={x.foto} alt="" className="w-16 h-16 rounded-lg object-cover shrink-0 bg-slate-100" />}
+                  <div className="grid gap-1.5 flex-1 min-w-0">
+                    <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={x.usar} onChange={(e) => cambiar(i, "usar", e.target.checked)} /> Guardar</label>
+                    <input value={x.nombre} onChange={(e) => cambiar(i, "nombre", e.target.value)} aria-label="Nombre" className={t} />
+                    <div className="flex flex-wrap gap-1.5">
+                      <select value={x.tipo} onChange={(e) => cambiar(i, "tipo", e.target.value)} aria-label="Tipo" className={t}><option value="producto">Producto</option><option value="servicio">Servicio</option></select>
+                      <input value={x.precio} onChange={(e) => cambiar(i, "precio", e.target.value)} placeholder="Precio" aria-label="Precio" className={`${t} w-28`} />
+                      {x.tipo === "producto" && <input value={x.stock} onChange={(e) => cambiar(i, "stock", e.target.value)} placeholder="Stock" aria-label="Stock" className={`${t} w-20`} />}
+                      <input value={x.categoria} onChange={(e) => cambiar(i, "categoria", e.target.value)} placeholder="Rubro" aria-label="Rubro" className={`${t} w-32`} />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <button disabled={ocupado || !ficha} onClick={guardar} className="h-9 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold disabled:opacity-60">{ficha ? "Guardar elegidos" : "Elegí primero la ficha"}</button>
+            <button onClick={() => setItems(null)} className={btn}>Descartar</button>
+          </div>
+        </div>
+      )}
       {msg && <p role="status" className="text-sm font-bold mt-2">{msg}</p>}
     </Card>
   );
