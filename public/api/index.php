@@ -468,7 +468,7 @@ switch ("$m $r") {
     foreach ($col as $k => $v) if ($v !== null && !($k === 'nombre' && $v === '')) { $sets[] = "$k = ?"; $vals[] = $v; }
     foreach (['lat', 'lng'] as $k) if (array_key_exists($k, $c)) { $sets[] = "$k = ?"; $vals[] = is_numeric($c[$k]) ? (float)$c[$k] : null; }
     $d = json_decode((string)$e['datos'], true) ?: [];
-    foreach (['bio' => 3000, 'web' => 255, 'instagram' => 120, 'email' => 190, 'whatsapp' => 40, 'facebook' => 190] as $k => $n) if (isset($c[$k])) $d[$k] = mb_substr(trim((string)$c[$k]), 0, $n);
+    foreach (['bio' => 3000, 'web' => 255, 'instagram' => 120, 'email' => 190, 'whatsapp' => 40, 'facebook' => 190, 'linkedin' => 255] as $k => $n) if (isset($c[$k])) $d[$k] = mb_substr(trim((string)$c[$k]), 0, $n);
     foreach (['servicios', 'tags', 'insurances', 'mediosPago'] as $k) if (isset($c[$k]) && is_array($c[$k])) $d[$k] = array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter($c[$k], 'is_scalar')), 0, 60));
     if (isset($c['horarios']) && is_array($c['horarios'])) {
       $h = [];
