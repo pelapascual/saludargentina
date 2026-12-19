@@ -30,7 +30,7 @@ export default function Profesionales() {
   const [q, setQ] = useState("");
   const [zona, setZona] = useState("");
   const [obra, setObra] = useState("");
-  const [cols, setCols] = useColumnas("profesionales", 1);
+  const [cols, setCols, colsOk] = useColumnas("profesionales", 1);
   const [esp, setEsp] = useState([]);
   const [tele, setTele] = useState(false);
   const [presencial, setPresencial] = useState(false);
@@ -89,7 +89,7 @@ export default function Profesionales() {
 
         <main className="flex-[999_1_560px] min-w-0 flex flex-col gap-4">
           <div className="flex items-center justify-between gap-3 flex-wrap"><p className="text-sm text-slate-500">{lista.length} profesionales{zona ? ` en ${zona}` : ""}{obra ? ` que atienden ${obra}` : ""}</p><Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} /></div>
-          <div className={`${gridCols(cols)} gap-4`}>
+          <div className={`${gridCols(cols, "grid-cols-1", colsOk)} gap-4`}>
           {lista.map((p) => (
             <article key={p.id} className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 grid ${cols === 1 ? "lg:grid-cols-[1.3fr_1fr]" : ""} gap-5`}>
               <div className="flex gap-4">

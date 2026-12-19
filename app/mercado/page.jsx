@@ -21,7 +21,7 @@ export default function Mercado() {
   const [max, setMax] = useState("");
   const [stock, setStock] = useState(false);
   const [orden, setOrden] = useState("relevancia");
-  const [cols, setCols] = useColumnas("mercado", 3);
+  const [cols, setCols, colsOk] = useColumnas("mercado", 3);
   useEffect(() => { const sp = new URLSearchParams(window.location.search); setQ(sp.get("q") || ""); setCat(sp.get("categoria") || ""); }, []);
 
   const productos = data.products || [];
@@ -65,9 +65,9 @@ export default function Mercado() {
           </select>
           <label className="h-11 px-3 inline-flex items-center gap-2 text-sm font-bold cursor-pointer"><input type="checkbox" checked={stock} onChange={(e) => setStock(e.target.checked)} className="w-4 h-4 accent-emerald-500" /> Solo con stock</label>
         </div>
-        <div className="flex items-center justify-between gap-3 flex-wrap"><p className="text-sm font-bold text-slate-500">{lista.length} {lista.length === 1 ? "producto" : "productos"}</p><Columnas value={cols} onChange={setCols} /></div>
+        <div className="flex items-center justify-between gap-3 flex-wrap"><p className="text-sm font-bold text-slate-500">{lista.length} {lista.length === 1 ? "producto" : "productos"}</p><Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} /></div>
         {lista.length === 0 && <p className="text-sm">No encontramos productos con esos filtros.</p>}
-        <div className={`${gridCols(cols, "grid-cols-1 sm:grid-cols-2")} gap-3`}>
+        <div className={`${gridCols(cols, "grid-cols-1 sm:grid-cols-2", colsOk)} gap-3`}>
           {lista.map((p) => {
             const c = comercios[p.comercioId];
             const sin = Number(p.stock) <= 0;
