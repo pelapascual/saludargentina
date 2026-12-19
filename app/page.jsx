@@ -13,6 +13,7 @@ import Deslizar from "../components/Deslizar";
 import Compartir from "../components/Compartir";
 import Columnas, { useColumnas, gridCols } from "../components/Columnas";
 import { pastel } from "../lib/pastel";
+import Banner from "../components/Banner";
 import HealthSearchBot from "../components/HealthSearchBot";
 import { loadAppData } from "../lib/store";
 import { DEFAULT_SALUD_DATA } from "../data/seedData";
@@ -127,6 +128,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-8 pt-4"><Banner espacio="home-top" /></div>
 
       {/* Mapa en vivo como vista principal, debajo del buscador */}
       <InteractiveMapSection

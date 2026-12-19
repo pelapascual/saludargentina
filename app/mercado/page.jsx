@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Banner from "../../components/Banner";
 import { useEffect, useMemo, useState } from "react";
 import { Search, Store } from "lucide-react";
 import useAppData from "../../lib/useAppData";
@@ -66,6 +67,7 @@ export default function Mercado() {
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">Market <span className="font-serif italic font-medium text-menta-700 dark:text-menta">de salud</span></h1>
           <p className="text-sm text-slate-500 dark:text-slate-300 mt-1">Ortopedia, insumos y bienestar de comercios cerca tuyo. Activá "Avisarme" y te contamos cuando baje el precio o vuelva el stock.</p>
         </div>
+        <Banner espacio="mercado" className="max-w-xs" />
         <div className="flex flex-wrap gap-2">
           <label className="relative flex-[1_1_240px]">
             <Search className="w-4 h-4 absolute left-3 top-3.5 text-slate-400" />

@@ -113,6 +113,77 @@ switch ("$m $r") {
     if (isset($b['plan'])) { if (!isset(PLANES[$b['plan']])) fail('Plan inválido'); db()->prepare('UPDATE entidades SET plan = ? WHERE id = ?')->execute([$b['plan'], $id]); }
     out(['ok' => true]);
 
+  // ---------- Publicidad: banners ----------
+  case 'GET anuncios':
+    // Banners activos de un espacio (y de la zona, si se pide). Cuenta una vista por cada uno que se muestra.
+    $esp = preg_replace('/[^a-z0-9-]/', '', (string)($_GET['espacio'] ?? ''));
+    $zona = trim((string)($_GET['zona'] ?? ''));
+    try {
+      $q = db()->prepare("SELECT id, espacio, anunciante, titulo, imagen, zonas FROM anuncios WHERE espacio = ? AND estado = 'activa'
+        AND (desde IS NULL OR desde <= CURDATE()) AND (hasta IS NULL OR hasta >= CURDATE()) ORDER BY RAND() LIMIT 10");
+      $q->execute([$esp]);
+    } catch (Throwable $x) { out(['ok' => true, 'anuncios' => []]); }
+    $lista = array_values(array_filter($q->fetchAll(), fn($a) => !$a['zonas'] || $zona === '' || in_array(mb_strtolower($zona), array_map('mb_strtolower', array_map('trim', explode(',', $a['zonas']))), true)));
+    $lista = array_slice($lista, 0, 3);
+    if ($lista) db()->exec('UPDATE anuncios SET impresiones = impresiones + 1 WHERE id IN (' . implode(',', array_map(fn($a) => (int)$a['id'], $lista)) . ')');
+    out(['ok' => true, 'anuncios' => array_map(fn($a) => ['id' => (int)$a['id'], 'anunciante' => $a['anunciante'], 'titulo' => $a['titulo'], 'imagen' => $a['imagen']], $lista)]);
+
+  case 'GET clic':
+    // Cuenta el clic y lleva al link del banner
+    $q = db()->prepare('SELECT link FROM anuncios WHERE id = ?'); $q->execute([(int)($_GET['id'] ?? 0)]); $link = (string)($q->fetchColumn() ?: '/');
+    db()->prepare('UPDATE anuncios SET clics = clics + 1 WHERE id = ?')->execute([(int)($_GET['id'] ?? 0)]);
+    if (!preg_match('#^(https?://|/(?!/))#', $link)) $link = '/';
+    header('Location: ' . $link, true, 302); exit;
+
+  case 'GET admin/anuncios':
+    solo_admin(); instalar_tablas();
+    out(['ok' => true, 'anuncios' => db()->query('SELECT * FROM anuncios ORDER BY id DESC LIMIT 300')->fetchAll()]);
+
+  case 'POST admin/anuncio':
+    solo_admin(); instalar_tablas();
+    $b = body();
+    $esp = preg_replace('/[^a-z0-9-]/', '', (string)($b['espacio'] ?? ''));
+    $anun = mb_substr(trim((string)($b['anunciante'] ?? '')), 0, 190);
+    if ($esp === '' || $anun === '') fail('Elegí el espacio y escribí el anunciante');
+    $link = trim((string)($b['link'] ?? ''));
+    if ($link !== '' && !preg_match('#^(https?://|/(?!/))#', $link)) fail('El link tiene que empezar con https:// o con / (una página del sitio)');
+    $fecha = fn($k) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($b[$k] ?? '')) ? $b[$k] : null;
+    $estado = in_array($b['estado'] ?? '', ['activa', 'pausada', 'borrador'], true) ? $b['estado'] : 'activa';
+    $id = (int)($b['id'] ?? 0);
+    $img = null;
+    if (!empty($b['imagen_datos'])) { // imagen armada o recortada en el navegador, como data URL
+      if (!preg_match('#^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$#', (string)$b['imagen_datos'], $im)) fail('Imagen inválida');
+      $bin = base64_decode($im[2]);
+      if (strlen($bin) > 3 * 1024 * 1024) fail('La imagen pesa más de 3 MB');
+      $info = @getimagesizefromstring($bin);
+      $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$info['mime'] ?? ''] ?? null;
+      if (!$ext) fail('La imagen tiene que ser JPG, PNG o WEBP');
+      $dir = dirname(__DIR__) . '/uploads/ads'; if (!is_dir($dir)) mkdir($dir, 0755, true);
+      $base = dirname(__DIR__) . '/uploads/.htaccess';
+      if (!is_file($base)) file_put_contents($base, "Options -Indexes\nRemoveHandler .php .phtml .phar\nRemoveType .php .phtml .phar\n<FilesMatch \"\\.(php|phtml|phar|cgi|pl|py|sh)$\">\n  Require all denied\n</FilesMatch>\n");
+      $nombre = bin2hex(random_bytes(8)) . '.' . $ext;
+      file_put_contents("$dir/$nombre", $bin);
+      $img = "/uploads/ads/$nombre";
+    }
+    $campos = [$esp, $anun, mb_substr((string)($b['titulo'] ?? ''), 0, 190), mb_substr($link, 0, 300), $fecha('desde'), $fecha('hasta'), mb_substr((string)($b['zonas'] ?? ''), 0, 500), $estado];
+    if ($id) {
+      db()->prepare('UPDATE anuncios SET espacio=?, anunciante=?, titulo=?, link=?, desde=?, hasta=?, zonas=?, estado=?' . ($img ? ', imagen=?' : '') . ' WHERE id=?')
+        ->execute(array_merge($campos, $img ? [$img] : [], [$id]));
+    } else {
+      if (!$img) fail('Falta la imagen del banner');
+      db()->prepare('INSERT INTO anuncios (espacio, anunciante, titulo, link, desde, hasta, zonas, estado, imagen) VALUES (?,?,?,?,?,?,?,?,?)')->execute(array_merge($campos, [$img]));
+      $id = (int)db()->lastInsertId();
+    }
+    out(['ok' => true, 'id' => $id]);
+
+  case 'POST admin/anuncio-borrar':
+    solo_admin();
+    $id = (int)(body()['id'] ?? 0);
+    $q = db()->prepare('SELECT imagen FROM anuncios WHERE id = ?'); $q->execute([$id]); $img = (string)$q->fetchColumn();
+    if (preg_match('#^/uploads/ads/[a-f0-9]{16}\.(jpg|png|webp)$#', $img)) @unlink(dirname(__DIR__) . $img);
+    db()->prepare('DELETE FROM anuncios WHERE id = ?')->execute([$id]);
+    out(['ok' => true]);
+
   // ---------- SEO ----------
   case 'GET admin/seo':
     solo_admin();
