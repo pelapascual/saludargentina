@@ -53,6 +53,11 @@ export default function Page() {
   useEffect(() => { const t = setTimeout(() => { setPagina(1); cargar(1); }, 300); return () => clearTimeout(t); }, [q, tipo, ficha, estado, quien, destacados]); // eslint-disable-line react-hooks/exhaustive-deps
   const ir = (p) => { setPagina(p); cargar(p); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const paginas = r ? Math.max(1, Math.ceil(r.total / r.por_pagina)) : 1;
+  const borrar = async (p) => {
+    if (!window.confirm(`¿Borrar "${p.nombre}"? No se puede deshacer.`)) return;
+    try { await api("admin/producto-borrar", { method: "POST", admin: true, body: { id: p.id } }); setR((x) => ({ ...x, filas: x.filas.filter((f) => f.id !== p.id), total: x.total - 1 })); }
+    catch (x) { setError(x.message); }
+  };
   const cambiar = async (p, cambios) => {
     setR((x) => ({ ...x, filas: x.filas.map((f) => (f.id === p.id ? { ...f, ...(cambios.estado ? { estado: cambios.estado } : {}), datos: { ...f.datos, ...("destacado" in cambios ? { destacado: cambios.destacado } : {}) } } : f)) }));
     try { await api("admin/producto-estado", { method: "POST", admin: true, body: { id: p.id, ...cambios } }); } catch (x) { setError(x.message); cargar(); }
@@ -82,11 +87,12 @@ export default function Page() {
             <div className="flex flex-col gap-1.5 min-w-0">
               <div className="flex flex-wrap gap-1.5"><Tag tone={p.datos.tipo === "servicio" ? "celeste" : "menta"}>{p.datos.tipo === "servicio" ? "Servicio" : "Producto"}</Tag>{p.categoria && <Tag>{p.categoria}</Tag>}{p.estado === "pausado" && <Tag tone="red">Pausado</Tag>}{p.datos.destacado && <Tag tone="amber">★ Destacado</Tag>}{p.datos.demo && <Tag tone="amber">Demo</Tag>}</div>
               <a href={`/mercado/producto?id=${p.id}`} target="_blank" rel="noopener noreferrer" className="font-extrabold leading-snug hover:underline break-words">{p.nombre}</a>
-              <p className="text-sm text-slate-500 break-words">{p.ficha ? <button onClick={() => setFicha(String(p.comercio_id))} className="hover:underline text-left">{p.ficha}</button> : "Sin ficha"}{p.zona ? ` · ${p.zona}` : ""}{p.plan ? ` · plan ${p.plan}` : ""}</p>
+              <p className="text-sm text-slate-500 break-words"><span>Publicado por <b>{({ profesional: "profesional", centro: "institución", comerciante: "negocio o farmacia", servicio: "comercio" })[p.ficha_tipo] || "—"}</b>: </span>{p.ficha ? <button onClick={() => setFicha(String(p.comercio_id))} className="hover:underline text-left font-bold">{p.ficha}</button> : "Sin ficha"}{p.zona ? ` · ${p.zona}` : ""}{p.plan ? ` · plan ${p.plan}` : ""}</p>
               <p className="text-sm"><b>{pesos(p.precio)}</b>{p.datos.tipo !== "servicio" && <span className="text-slate-500"> · stock {p.stock}</span>}</p>
               <div className="flex flex-wrap gap-2 mt-1">
                 {p.comercio_id && <a href={`/panel/mi-ficha/?id=${p.comercio_id}#productos`} className="flex-1 basis-24 h-9 px-3 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center justify-center">Editar</a>}
                 <button onClick={() => cambiar(p, { estado: p.estado === "pausado" ? "activo" : "pausado" })} className={btn}>{p.estado === "pausado" ? "Activar" : "Pausar"}</button>
+                <button onClick={() => borrar(p)} className={`${btn} text-red-700`}>Borrar</button>
                 <button onClick={() => cambiar(p, { destacado: !p.datos.destacado })} aria-pressed={!!p.datos.destacado} className={`${btn} ${p.datos.destacado ? "bg-amber-100 border-amber-300 text-amber-900" : ""}`}>★</button>
                 <Compartir titulo={p.nombre} url={`/mercado/producto?id=${p.id}`} className="h-9 w-9 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center" />
               </div>
