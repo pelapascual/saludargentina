@@ -52,7 +52,8 @@ export default function Buscar() {
   const SINONIMOS = { dentista: ["odontolog"], odontologo: ["dentista"], odontologa: ["dentista"], odontologia: ["dentista"], dentista: ["odontolog"] };
   const words = norm(q).split(/\s+/).filter((w) => w.length > 2);
   const formasDe = words.map((w) => [w, w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w + "s", ...(SINONIMOS[w] || [])]);
-  const hit = (txt) => !words.length || formasDe.some((fs) => fs.some((f) => norm(txt).includes(f)));
+  // Hay que encontrar todas las palabras buscadas: «clínica francesa» no trae todas las clínicas, solo las que tienen «francesa».
+  const hit = (txt) => !words.length || formasDe.every((fs) => fs.some((f) => norm(txt).includes(f)));
   const enZona = (z) => !donde || norm(z).includes(norm(donde));
   const texto = (e) => `${e.name} ${e.category} ${(e.expertoEn || []).join(" ")} ${(e.tags || e.especialidades || []).join(" ")} ${(e.insurances || []).join(" ")} ${e.zone}`;
   const abiertoOk = (x) => !abiertos || estadoAhora(x)?.abierto;
@@ -124,6 +125,9 @@ export default function Buscar() {
               </div>
             ))}
           </Grupo>
+        )}
+        {q && !(productos.length || especialistas.length || lugares.length || hospitales.length || farmacias.length) && (
+          <p className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 font-bold">No encontramos «{q}». Probá con otra palabra, o sin zona y filtros.</p>
         )}
         {ver("profesionales") && <Grupo titulo={t("Profesionales")} n={especialistas.length} vacio={t("No hay especialistas cargados con eso todavía. Mirá los lugares de abajo.")}>
           {especialistas.map((e) => (
