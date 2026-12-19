@@ -20,6 +20,11 @@ function NuevaFicha({ lista }) {
   const [abierto, setAbierto] = useState(false);
   const [nombre, setNombre] = useState("");
   const [op, setOp] = useState(0);
+  useEffect(() => {
+    const n = new URLSearchParams(window.location.search).get("nuevo"); if (!n) return;
+    const i = ops.findIndex(([t, sub]) => sub === n || (n === "otro" && t === "servicio") || (n === "profesional" && t === "profesional"));
+    setOp(Math.max(0, i)); setAbierto(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [err, setErr] = useState("");
   const [ocupado, setOcupado] = useState(false);
   if (!ops.length) return null;
@@ -34,7 +39,7 @@ function NuevaFicha({ lista }) {
     <Card>
       <form onSubmit={crear} className="flex flex-wrap gap-2 items-center">
         {ops.length > 1 && <select value={op} onChange={(e) => setOp(Number(e.target.value))} className={sel} aria-label="Qué es">{ops.map((o, i) => <option key={i} value={i}>{o[2]}</option>)}</select>}
-        <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={lista === "profesionales" ? "Nombre y apellido" : "Nombre del lugar"} className={`${sel} flex-[1_1_220px]`} required />
+        <input autoFocus value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder={lista === "profesionales" ? "Nombre y apellido" : "Nombre del lugar"} className={`${sel} flex-[1_1_220px]`} required />
         <button disabled={ocupado} className="h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold disabled:opacity-60">{ocupado ? "Creando..." : "Crear y completar datos"}</button>
         <button type="button" onClick={() => setAbierto(false)} className="h-10 px-3 text-sm font-bold">Cancelar</button>
       </form>

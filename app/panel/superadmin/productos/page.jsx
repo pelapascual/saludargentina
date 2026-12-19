@@ -116,7 +116,7 @@ function CargarA() {
   }, [q]);
   return (
     <Card>
-      <h2 className="font-extrabold">Cargar a un negocio o profesional</h2>
+      <h2 id="cargar" className="font-extrabold scroll-mt-24">Publicar un producto o servicio: ¿de qué negocio o profesional es?</h2>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Escribí el nombre del negocio, profesional o institución" className={`${campo} w-full mt-2`} />
       {res.length > 0 && <div className="mt-2 grid gap-1.5">{res.map((f) => (
         <a key={f.id} href={`/panel/mi-ficha/?id=${f.id}#productos`} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-celeste-600 text-sm flex justify-between gap-2">

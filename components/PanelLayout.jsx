@@ -124,6 +124,16 @@ function SideMenu({ groups, who, role }) {
           Menú <ChevronDown className={`w-4 h-4 transition ${abierto ? "rotate-180" : ""}`} />
         </button>
       </div>
+      {role === "Superadmin" && (
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-extrabold tracking-wider text-menta uppercase">+ Publicar</span>
+          <div className="grid grid-cols-2 gap-1.5">
+            {[["Negocio", "/panel/superadmin/comercios/?nuevo=otro"], ["Farmacia", "/panel/superadmin/comercios/?nuevo=farmacia"], ["Profesional", "/panel/superadmin/profesionales/?nuevo=profesional"], ["Institución", "/panel/superadmin/instituciones/?nuevo=hospital"], ["Producto", "/panel/superadmin/productos/#cargar"], ["Servicio", "/panel/superadmin/productos/#cargar"]].map(([l, h]) => (
+              <a key={l} href={h} className="h-9 px-2 rounded-lg bg-menta text-noche text-[13px] font-extrabold flex items-center justify-center gap-1">+ {l}</a>
+            ))}
+          </div>
+        </div>
+      )}
       <div className={`${abierto ? "flex" : "hidden"} lg:flex flex-col gap-3`}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="¿Qué buscás? Ej: cobros" aria-label="Buscar en el menú"
           className="h-10 px-3 rounded-xl bg-white/10 placeholder:text-slate-400 text-sm outline-none focus:ring-2 focus:ring-menta" />
