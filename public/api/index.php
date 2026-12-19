@@ -184,6 +184,56 @@ switch ("$m $r") {
     db()->prepare('DELETE FROM anuncios WHERE id = ?')->execute([$id]);
     out(['ok' => true]);
 
+  // ---------- Pop-ups ----------
+  case 'GET popups':
+    // Pop-ups activos hoy. El sitio elige cuál mostrar según la sección y la frecuencia.
+    try {
+      $l = db()->query("SELECT id, titulo, texto, imagen, boton, link, secciones, demora, frecuencia, color FROM popups WHERE activo = 1
+        AND (desde IS NULL OR desde <= CURDATE()) AND (hasta IS NULL OR hasta >= CURDATE()) ORDER BY id DESC LIMIT 20")->fetchAll();
+    } catch (Throwable $x) { $l = []; }
+    out(['ok' => true, 'popups' => $l]);
+
+  case 'POST popup/visto':
+    $b = body(); $col = ($b['clic'] ?? false) ? 'clics' : 'vistas';
+    try { db()->prepare("UPDATE popups SET $col = $col + 1 WHERE id = ?")->execute([(int)($b['id'] ?? 0)]); } catch (Throwable $x) {}
+    out(['ok' => true]);
+
+  case 'GET admin/popups':
+    solo_admin(); instalar_tablas();
+    out(['ok' => true, 'popups' => db()->query('SELECT * FROM popups ORDER BY id DESC')->fetchAll()]);
+
+  case 'POST admin/popup':
+    solo_admin(); instalar_tablas();
+    $b = body();
+    $tit = mb_substr(trim((string)($b['titulo'] ?? '')), 0, 120); if ($tit === '') fail('Poné un título');
+    $link = trim((string)($b['link'] ?? ''));
+    if ($link !== '' && !preg_match('#^(https?://|/(?!/))#', $link)) fail('El link tiene que empezar con https:// o con / (una página del sitio)');
+    $img = (string)($b['imagen'] ?? '');
+    if (!empty($b['imagen_datos'])) {
+      if (!preg_match('#^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$#', (string)$b['imagen_datos'], $im)) fail('Imagen inválida');
+      $bin = base64_decode($im[2]); if (strlen($bin) > 3 * 1024 * 1024) fail('La imagen pesa más de 3 MB');
+      $info = @getimagesizefromstring($bin);
+      $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$info['mime'] ?? ''] ?? null; if (!$ext) fail('La imagen tiene que ser JPG, PNG o WEBP');
+      $dir = dirname(__DIR__) . '/uploads/ads'; if (!is_dir($dir)) mkdir($dir, 0755, true);
+      $base = dirname(__DIR__) . '/uploads/.htaccess';
+      if (!is_file($base)) file_put_contents($base, "Options -Indexes\nRemoveHandler .php .phtml .phar\nRemoveType .php .phtml .phar\n<FilesMatch \"\\.(php|phtml|phar|cgi|pl|py|sh)$\">\n  Require all denied\n</FilesMatch>\n");
+      $nombre = bin2hex(random_bytes(8)) . '.' . $ext; file_put_contents("$dir/$nombre", $bin); $img = "/uploads/ads/$nombre";
+    } elseif ($img !== '' && !preg_match('#^/uploads/ads/[a-f0-9]{16}\.(jpg|png|webp)$#', $img)) $img = '';
+    $fecha = fn($k) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($b[$k] ?? '')) ? $b[$k] : null;
+    $secs = implode(',', array_filter(array_map(fn($x) => preg_replace('/[^a-z-]/', '', (string)$x), (array)($b['secciones'] ?? []))));
+    $v = [$tit, mb_substr((string)($b['texto'] ?? ''), 0, 600), $img ?: null, mb_substr((string)($b['boton'] ?? ''), 0, 40), mb_substr($link, 0, 300), $secs,
+      max(0, min(60, (int)($b['demora'] ?? 3))), in_array($b['frecuencia'] ?? '', ['una', 'dia', 'siempre'], true) ? $b['frecuencia'] : 'una',
+      preg_replace('/[^a-z]/', '', (string)($b['color'] ?? 'noche')) ?: 'noche', $fecha('desde'), $fecha('hasta'), (int)(bool)($b['activo'] ?? 1)];
+    $id = (int)($b['id'] ?? 0);
+    if ($id) db()->prepare('UPDATE popups SET titulo=?, texto=?, imagen=?, boton=?, link=?, secciones=?, demora=?, frecuencia=?, color=?, desde=?, hasta=?, activo=? WHERE id=?')->execute([...$v, $id]);
+    else { db()->prepare('INSERT INTO popups (titulo, texto, imagen, boton, link, secciones, demora, frecuencia, color, desde, hasta, activo) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')->execute($v); $id = (int)db()->lastInsertId(); }
+    out(['ok' => true, 'id' => $id]);
+
+  case 'POST admin/popup-borrar':
+    solo_admin();
+    db()->prepare('DELETE FROM popups WHERE id = ?')->execute([(int)(body()['id'] ?? 0)]);
+    out(['ok' => true]);
+
   // ---------- SEO ----------
   case 'GET admin/seo':
     solo_admin();

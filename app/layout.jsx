@@ -1,6 +1,7 @@
 import "./globals.css";
 import PwaRegister from "../components/PwaRegister";
 import BottomBar from "../components/BottomBar";
+import PopUp from "../components/PopUp";
 
 export const metadata = {
   title: "Salud Argentina | Red Médica, Farmacias y Servicios en Mendoza",
@@ -32,6 +33,7 @@ export default function RootLayout({ children }) {
         {children}
         <BottomBar />
         <PwaRegister />
+        <PopUp />
       </body>
     </html>
   );
