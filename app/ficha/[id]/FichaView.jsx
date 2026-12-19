@@ -52,7 +52,7 @@ export default function FichaView({ id: idBuild }) {
   if (!item) return <div className="p-10">No encontramos esta ficha.</div>;
   const st = STYLE[item.type] || STYLE.profesional;
   const url = typeof window !== "undefined" ? window.location.href : "";
-  const phone = (item.phone || "").replace(/\D/g, "");
+  const phone = (item.whatsapp || item.phone || "").replace(/\D/g, "");
   const estado = estadoAhora(item);
   const esLugar = item.type !== "profesional" && item.type !== "farmacia";
   // Profesionales que atienden acá (los que tienen este lugar en "lugares") y, en un profesional, dónde atiende
@@ -128,6 +128,8 @@ export default function FichaView({ id: idBuild }) {
                 {item.type === "profesional" && <PedirTurno nombre={item.name} obrasSociales={item.insurances || []} />}
                 {phone && (item.type !== "profesional" || item.showWhatsapp) && <a href={`https://wa.me/${phone}`} className="h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> WhatsApp</a>}
                 {phone && item.type !== "profesional" && <a href={`tel:${phone}`} className="h-11 px-4 rounded-xl bg-celeste text-[#0B1A30] font-bold flex items-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
+                {item.email && <a href={`mailto:${item.email}`} className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold flex items-center gap-2">Mail</a>}
+                {item.instagram && <a href={`https://instagram.com/${item.instagram.replace(/^@|.*instagram\.com\//g, "")}`} target="_blank" rel="noopener noreferrer" className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold flex items-center gap-2">Instagram</a>}
                 {item.web && <a href={/^https?:/.test(item.web) ? item.web : `https://${item.web}`} target="_blank" rel="noopener noreferrer" className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold flex items-center gap-2"><Globe className="w-4 h-4" /> Web</a>}
                 <Avisarme objetoTipo={item.type === "profesional" ? "profesional" : "lugar"} objetoId={id} nombre={item.name} link={`/ficha/${id}`} className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold flex items-center gap-2" />
                 <button onClick={share} className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold flex items-center gap-2"><Share2 className="w-4 h-4" /> {copied ? "Link copiado" : "Compartir"}</button>

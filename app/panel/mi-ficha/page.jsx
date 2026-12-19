@@ -10,6 +10,7 @@ import { DIAS } from "../../../lib/horarios";
 import { limites } from "../../../lib/planes";
 import useAppData from "../../../lib/useAppData";
 import { ATRIBUTOS, CONDICIONES, MARCAS } from "../../../lib/producto";
+import { PROVINCIAS } from "../../../lib/provincia";
 
 // Panel para que el responsable de una ficha (negocio, centro, hospital o profesional)
 // cambie textos, ubicación, horarios, fotos, servicios, obras sociales y productos.
@@ -45,7 +46,7 @@ export default function MiFicha() {
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const guardar = async () => {
     setGuardando(true); setMsg("");
-    const campos = {}; ["name", "category", "phone", "address", "zone", "lat", "lng", "bio", "web", "instagram", "servicios", "tags", "insurances", "horarios", "sedes"].forEach((k) => (campos[k] = f[k] ?? (["servicios", "tags", "insurances", "sedes"].includes(k) ? [] : k === "horarios" ? {} : "")));
+    const campos = {}; ["name", "category", "phone", "address", "zone", "provincia", "lat", "lng", "bio", "web", "instagram", "email", "whatsapp", "facebook", ...(admin ? ["subtipo", "matricula"] : []), "servicios", "tags", "insurances", "horarios", "sedes"].forEach((k) => (campos[k] = f[k] ?? (["servicios", "tags", "insurances", "sedes"].includes(k) ? [] : k === "horarios" ? {} : "")));
     try { await api("mi/ficha", { method: "POST", admin, body: { id, campos } }); setMsg("✓ Cambios guardados. Ya se ven en tu ficha."); }
     catch (x) { setMsg(x.message); }
     setGuardando(false);
@@ -75,9 +76,14 @@ export default function MiFicha() {
         <div className="grid sm:grid-cols-2 gap-2">
           <L t="Nombre"><input className={inp} value={f.name || ""} onChange={(e) => set("name", e.target.value)} /></L>
           <L t={esPro ? "Especialidad" : "Rubro o especialidades"}><input className={inp} value={f.category || ""} onChange={(e) => set("category", e.target.value)} placeholder="Ej: Clínica médica · Pediatría" /></L>
-          <L t="Teléfono o WhatsApp"><input className={inp} value={f.phone || ""} onChange={(e) => set("phone", e.target.value)} placeholder="Ej: 261 555 0000" /></L>
+          <L t="Teléfono"><input className={inp} value={f.phone || ""} onChange={(e) => set("phone", e.target.value)} placeholder="Ej: 261 555 0000" /></L>
+          <L t="WhatsApp"><input className={inp} value={f.whatsapp || ""} onChange={(e) => set("whatsapp", e.target.value)} placeholder="Ej: 2615550000" /></L>
+          <L t="Mail"><input type="email" className={inp} value={f.email || ""} onChange={(e) => set("email", e.target.value)} placeholder="contacto@..." /></L>
           <L t="Web"><input className={inp} value={f.web || ""} onChange={(e) => set("web", e.target.value)} placeholder="www.tusitio.com.ar" /></L>
           <L t="Instagram"><input className={inp} value={f.instagram || ""} onChange={(e) => set("instagram", e.target.value)} placeholder="@tucuenta" /></L>
+          <L t="Facebook"><input className={inp} value={f.facebook || ""} onChange={(e) => set("facebook", e.target.value)} placeholder="facebook.com/..." /></L>
+          {admin && !esPro && <L t="Tipo (solo superadmin)"><select className={inp} value={f.subtipo || ""} onChange={(e) => set("subtipo", e.target.value)}>{[["", "Sin definir"], ["hospital", "Hospital"], ["clinica", "Clínica"], ["centro", "Centro médico"], ["salita", "Salita / CAPS"], ["vacunatorio", "Vacunatorio"], ["laboratorio", "Laboratorio"], ["consultorio", "Consultorio"], ["guardia", "Guardia"], ["farmacia", "Farmacia"], ["optica", "Óptica"], ["ortopedia", "Ortopedia"], ["insumos", "Insumos médicos"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></L>}
+          {admin && esPro && <L t="Matrícula (solo superadmin)"><input className={inp} value={f.matricula || ""} onChange={(e) => set("matricula", e.target.value)} placeholder="MP 1234" /></L>}
         </div>
         <L t={esPro ? "Sobre mí" : "Sobre el lugar"}><textarea rows={4} className={`${inp} h-auto py-2`} value={f.bio || ""} onChange={(e) => set("bio", e.target.value)} placeholder="Contá qué hacés, a quién atendés y qué te diferencia." /></L>
       </section>
@@ -88,6 +94,7 @@ export default function MiFicha() {
           <div className="grid sm:grid-cols-2 gap-2">
             <L t="Dirección"><input className={inp} value={f.address || ""} onChange={(e) => set("address", e.target.value)} placeholder="Calle y número" /></L>
             <L t="Zona o departamento"><input className={inp} value={f.zone || ""} onChange={(e) => set("zone", e.target.value)} placeholder="Ej: Godoy Cruz" /></L>
+            <L t="Provincia"><select className={inp} value={f.provincia || "Mendoza"} onChange={(e) => set("provincia", e.target.value)}>{PROVINCIAS.map((x) => <option key={x}>{x}</option>)}</select></L>
           </div>
           <Ubicacion lat={f.lat} lng={f.lng} onChange={(lat, lng) => setF((x) => ({ ...x, lat, lng }))} />
         </section>
