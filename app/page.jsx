@@ -237,6 +237,12 @@ export default function HomePage() {
       <footer className="bg-noche text-slate-400 mt-auto">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-8 flex justify-between flex-wrap gap-4 text-sm">
           <span className="text-white font-extrabold">salud<span className="text-menta">argentina</span></span>
+          <nav className="flex flex-wrap gap-x-4 gap-y-1">
+            <a href="/guia/" className="hover:text-white">Guía de salud</a>
+            <a href="/guia/farmacias-de-turno/" className="hover:text-white">Farmacias de turno</a>
+            <a href="/guia/farmacias/" className="hover:text-white">Farmacias</a>
+            <a href="/profesionales/" className="hover:text-white">Profesionales</a>
+          </nav>
           <span>La información no reemplaza la consulta médica · En emergencias llamá al <a href="tel:107" className="text-menta font-bold">107</a></span>
         </div>
       </footer>

@@ -33,6 +33,12 @@ function find(data, id) {
   return (data.entities || []).find((x) => x.id === n);
 }
 
+// Mismo formato que las guías del servidor (api/seo.php)
+const slugGuia = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+const SUB_GUIA = { hospital: "Hospitales", clinica: "Clínicas", salita: "Salitas y centros de salud", centro: "Centros médicos", vacunatorio: "Vacunatorios", consultorio: "Consultorios", guardia: "Guardias" };
+const guiaDe = (it) => (it.type === "farmacia" ? "Farmacias" : SUB_GUIA[it.subtipo] || it.category || "");
+
 export default function FichaView({ id: idBuild }) {
   // El id real sale de la URL (sirve también para fichas nuevas que no existían al publicar)
   const [id, setId] = useState(idBuild);
@@ -206,6 +212,11 @@ export default function FichaView({ id: idBuild }) {
               {item.address && !item.lat && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="self-start h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold flex items-center">Cómo llegar</a>}
               {item.nextSlot && <p><b>Próximo turno:</b> {item.nextSlot}</p>}
             </div>
+            {!item.demo && item.zone && guiaDe(item) && (
+              <a href={`/guia/${slugGuia(guiaDe(item))}/${slugGuia(item.provincia || "Mendoza")}/${slugGuia(item.zone)}/`} className="text-sm font-bold text-menta-700 dark:text-menta hover:underline">
+                Más {guiaDe(item).toLowerCase()} en {item.zone} →
+              </a>
+            )}
             <AvisarError ficha={id} nombre={item.name} />
           </aside>
         </div>
