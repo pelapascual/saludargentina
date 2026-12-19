@@ -247,7 +247,7 @@ function Sedes({ sedes, onChange, lugares, obrasPerfil }) {
 function Fotos({ id, admin, fotos, max, onChange }) {
   const [subiendo, setSubiendo] = useState(false);
   const [err, setErr] = useState("");
-  const token = () => (admin ? sessionStorage.getItem(ATK) : localStorage.getItem(TK));
+  const token = () => (admin ? localStorage.getItem(ATK) : localStorage.getItem(TK));
   const subir = async (files) => {
     setSubiendo(true); setErr("");
     let lista = fotos;
@@ -255,7 +255,7 @@ function Fotos({ id, admin, fotos, max, onChange }) {
       if (lista.length >= max) { setErr(`Tu plan permite hasta ${max} ${max === 1 ? "foto" : "fotos"}.`); break; }
       const fd = new FormData(); fd.append("id", id); fd.append("foto", file);
       try {
-        const res = await fetch("/api/?r=mi%2Ffoto", { method: "POST", headers: { Authorization: `Bearer ${token()}` }, body: fd });
+        const res = await fetch("/api/?r=mi%2Ffoto", { method: "POST", headers: { Authorization: `Bearer ${token()}`, "X-Sa-Token": token() }, body: fd });
         const r = await res.json(); if (!r.ok) throw new Error(r.error); lista = r.fotos; onChange(lista);
       } catch (x) { setErr(x.message || "No se pudo subir la foto"); break; }
     }
@@ -303,7 +303,7 @@ function Productos({ id, admin, lista, max, onChange }) {
     setSubiendo(true); setErr("");
     try {
       const fd = new FormData(); fd.append("id", id); fd.append("foto", file);
-      const res = await fetch("/api/?r=mi%2Fproducto-foto", { method: "POST", headers: { Authorization: `Bearer ${admin ? sessionStorage.getItem(ATK) : localStorage.getItem(TK)}` }, body: fd });
+      const res = await fetch("/api/?r=mi%2Fproducto-foto", { method: "POST", headers: { Authorization: `Bearer ${admin ? localStorage.getItem(ATK) : localStorage.getItem(TK)}`, "X-Sa-Token": admin ? localStorage.getItem(ATK) : localStorage.getItem(TK) }, body: fd });
       const r = await res.json(); if (!r.ok) throw new Error(r.error); set({ ...p, foto: r.url });
     } catch (x) { setErr(x.message || "No se pudo subir la foto"); }
     setSubiendo(false);

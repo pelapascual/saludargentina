@@ -2,6 +2,8 @@
 # la descripción y los datos para Google de cada una. También arma robots.txt, sitemap.xml y las guías.
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # Pasar el encabezado de sesión a PHP (sin esto el hosting lo descarta)
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
   RewriteRule ^robots\.txt$ /api/seo.php?robots=1 [L]
   RewriteRule ^sitemap\.xml$ /api/seo.php?sitemap=index [L]
   RewriteRule ^sitemap-([a-z]+)(-([0-9]+))?\.xml$ /api/seo.php?sitemap=$1&p=$3 [L]
