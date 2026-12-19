@@ -28,31 +28,23 @@ export default function ProvinciaSelect({ className = "" }) {
   }, []);
 
   const cambiarDep = (v) => { setDep(v); setDepartamento(v); setAviso(""); };
-  // Una sola pastilla: el departamento (o la provincia si no hay uno elegido), con flechita para cambiarlo.
-  // La provincia solo se muestra como selector si hay más de una.
   return (
     <div className={`flex items-center gap-1.5 flex-wrap ${className}`}>
-      {PROVINCIAS.length > 1 && (
-        <label className="relative flex items-center gap-1 text-sm text-celeste border border-[#2E5A7A] rounded-full pl-2.5 pr-1 h-9">
-          <MapPin className="w-4 h-4 shrink-0" />
-          <span className="sr-only">Provincia</span>
-          <select value={p} onChange={(e) => { setP(e.target.value); setProvincia(e.target.value); }} className="bg-transparent outline-none font-semibold max-w-[78px] sm:max-w-none appearance-none pr-1">
-            {PROVINCIAS.map((x) => <option key={x} value={x} className="text-noche">{x === "Todas" ? "Todo el país" : x}</option>)}
-          </select>
-        </label>
-      )}
-      {zonas.length > 0 ? (
-        <label className="relative flex items-center gap-1 text-sm text-celeste border border-[#2E5A7A] rounded-full pl-2.5 pr-2 h-9 max-w-full">
-          {PROVINCIAS.length <= 1 && <MapPin className="w-4 h-4 shrink-0" />}
-          <span className="sr-only">Localidad</span>
-          <select value={dep} onChange={(e) => cambiarDep(e.target.value)} className="bg-transparent outline-none font-semibold max-w-[160px] appearance-none pr-1">
-            <option value="" className="text-noche">{p}</option>
+      <label className="relative flex items-center gap-1 text-sm text-celeste border border-[#2E5A7A] rounded-full pl-2.5 pr-1 h-9">
+        <MapPin className="w-4 h-4 shrink-0" />
+        <span className="sr-only">Provincia</span>
+        <select value={p} onChange={(e) => { setP(e.target.value); setProvincia(e.target.value); }} className="bg-transparent outline-none font-semibold max-w-[78px] sm:max-w-none appearance-none pr-1">
+          {PROVINCIAS.map((x) => <option key={x} value={x} className="text-noche">{x === "Todas" ? "Todo el país" : x}</option>)}
+        </select>
+      </label>
+      {zonas.length > 0 && (
+        <label className="relative flex items-center text-sm text-celeste border border-[#2E5A7A] rounded-full pl-2.5 pr-1 h-9">
+          <span className="sr-only">Departamento</span>
+          <select value={dep} onChange={(e) => cambiarDep(e.target.value)} className="bg-transparent outline-none font-semibold max-w-[110px] appearance-none pr-1">
+            <option value="" className="text-noche">Toda la provincia</option>
             {zonas.map((z) => <option key={z} value={z} className="text-noche">{z}</option>)}
           </select>
-          <span className="text-xs" aria-hidden="true">▾</span>
         </label>
-      ) : (
-        <span className="flex items-center gap-1 text-sm text-celeste border border-[#2E5A7A] rounded-full pl-2.5 pr-2 h-9"><MapPin className="w-4 h-4 shrink-0" />{p}</span>
       )}
       {aviso && <span className="text-xs text-celeste">{aviso}</span>}
     </div>
