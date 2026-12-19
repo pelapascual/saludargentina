@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Bell, Download, Instagram, LogIn } from "lucide-react";
+import { Bell, Download, Instagram, LogIn, ShoppingBag } from "lucide-react";
 import { INSTAGRAM_URL } from "../lib/social";
 import ProvinciaSelect from "./ProvinciaSelect";
 import { KEYS } from "../lib/store";
@@ -51,6 +51,9 @@ export default function SiteHeader({ subtitle }) {
         </Link>
         <ProvinciaSelect />
         <div className="flex-1" />
+        <Link href="/mercado" className="hidden sm:flex items-center gap-2 h-10 px-4 rounded-xl bg-celeste text-[#0B1A30] text-sm font-extrabold hover:brightness-95">
+          <ShoppingBag className="w-4 h-4" /> Mercado
+        </Link>
         <button onClick={enableNotifications} className={`${iconBtn} relative`} aria-label="Activar notificaciones" title="Notificaciones">
           <Bell className="w-5 h-5" />
           {notif !== "granted" && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-celeste" />}

@@ -4,7 +4,7 @@ import useAppData from "../lib/useAppData";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Mic, MapPin, Phone } from "lucide-react";
+import { Mic, MapPin, Phone, ShoppingBag } from "lucide-react";
 import { useRouter } from "next/navigation";
 import InteractiveMapSection from "../components/InteractiveMapSection";
 import SiteHeader from "../components/SiteHeader";
@@ -45,6 +45,8 @@ export default function HomePage() {
   const buscar = (q, donde = "") => (window.location.href = `/buscar?q=${encodeURIComponent(q)}${donde ? "&donde=" + encodeURIComponent(donde) : ""}`);
   const ask = (opts) => window.dispatchEvent(new CustomEvent("drsal:open", { detail: opts }));
   const featured = (data.entities || []).slice(0, 4);
+  const comercioName = Object.fromEntries((data.entities || []).filter((e) => e.type === "comerciante").map((e) => [e.id, e.name]));
+  const productos = [...(data.products || [])].sort((a, b) => (Number(b.stock) > 0) - (Number(a.stock) > 0)).slice(0, 4);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F5F6F9] dark:bg-slate-950">
@@ -118,17 +120,7 @@ export default function HomePage() {
         </section>
 
         <section className="flex flex-col gap-4">
-          <SectionTitle a="Buscá por" b="obra social" href="/profesionales" link="Ver todas" />
-          <div className="flex gap-2 flex-wrap">
-            {(todasOS ? OBRAS : OBRAS.slice(0, 9)).map((o) => (
-              <button key={o} onClick={() => buscar(o)} className="h-10 px-4 rounded-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-bold hover:border-celeste-600">{o}</button>
-            ))}
-            <button onClick={() => setTodasOS(!todasOS)} className="h-10 px-4 rounded-full bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold">{todasOS ? "Ver menos" : `Ver todas (${OBRAS.length})`}</button>
-          </div>
-        </section>
-
-        <section className="flex flex-col gap-4">
-          <SectionTitle a="Destacados" b="de esta semana" href="/profesionales" link="Ver todos los profesionales" />
+          <SectionTitle a="Servicios" b="destacados" href="/profesionales" link="Ver todos" />
           <div className="flex gap-2 flex-wrap">
             {CHIPS.map((c, i) => (
               <button key={c} onClick={() => setChip(i)} className={`h-9 px-4 rounded-full text-sm font-semibold ${chip === i ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{c}</button>
@@ -152,6 +144,40 @@ export default function HomePage() {
                 </div>
               </Link>
             ))}
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <SectionTitle a="Productos" b="destacados" href="/mercado" link="Ver todos" />
+          {productos.length ? (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+              {productos.map((p) => (
+                <Link href={`/mercado?q=${encodeURIComponent(p.name)}`} key={p.id} className="text-noche dark:text-slate-100 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col hover:border-celeste-600">
+                  <div className="h-24 sm:h-28 bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste"><ShoppingBag className="w-8 h-8" /></div>
+                  <div className="p-3 sm:p-4 flex flex-col gap-1 flex-1">
+                    <p className="text-xs font-bold text-celeste-600 dark:text-celeste">{p.category}</p>
+                    <h3 className="font-extrabold text-sm sm:text-base leading-snug">{p.name}</h3>
+                    {comercioName[p.comercioId] && <p className="text-xs text-slate-500 dark:text-slate-400">{comercioName[p.comercioId]}</p>}
+                    <div className="flex justify-between items-center mt-auto pt-2">
+                      <span className="font-extrabold">${Number(p.price || 0).toLocaleString("es-AR")}</span>
+                      <span className={`text-[11px] font-bold ${Number(p.stock) > 0 ? "text-menta-700 dark:text-menta" : "text-slate-400"}`}>{Number(p.stock) > 0 ? "En stock" : "Sin stock"}</span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <Link href="/mercado" className="bg-celeste-50 dark:bg-slate-900 border border-celeste/40 rounded-2xl p-5 font-bold text-noche dark:text-slate-100 flex items-center gap-3"><ShoppingBag className="w-5 h-5 text-celeste-600" /> Entrá al Mercado: farmacias, ópticas y ortopedias con precios y stock →</Link>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <SectionTitle a="Buscá por" b="obra social" href="/profesionales" link="Ver todas" />
+          <div className="flex gap-2 flex-wrap">
+            {(todasOS ? OBRAS : OBRAS.slice(0, 9)).map((o) => (
+              <button key={o} onClick={() => buscar(o)} className="h-10 px-4 rounded-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-bold hover:border-celeste-600">{o}</button>
+            ))}
+            <button onClick={() => setTodasOS(!todasOS)} className="h-10 px-4 rounded-full bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold">{todasOS ? "Ver menos" : `Ver todas (${OBRAS.length})`}</button>
           </div>
         </section>
 
