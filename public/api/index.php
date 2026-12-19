@@ -99,7 +99,7 @@ switch ("$m $r") {
     $where = implode(' AND ', $w);
     $c = db()->prepare("SELECT COUNT(*) FROM entidades WHERE $where"); $c->execute($a);
     $pag = max(1, (int)($b['pagina'] ?? 1)); $por = 50;
-    $s = db()->prepare("SELECT id, tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, plan, verificado, lat IS NOT NULL AS en_mapa FROM entidades WHERE $where ORDER BY nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
+    $s = db()->prepare("SELECT id, tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, plan, verificado, lat IS NOT NULL AS en_mapa, (SELECT COUNT(*) FROM productos p WHERE p.comercio_id = entidades.id) AS productos FROM entidades WHERE $where ORDER BY nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
     $s->execute($a);
     $base = ($tipos[(string)($b['lista'] ?? '')] ?? ['1'])[0];
     $z = db()->query("SELECT zona, COUNT(*) n FROM entidades WHERE $base AND zona <> '' GROUP BY zona ORDER BY zona");
@@ -112,6 +112,55 @@ switch ("$m $r") {
     if (isset($b['verificado'])) db()->prepare('UPDATE entidades SET verificado = ? WHERE id = ?')->execute([(int)(bool)$b['verificado'], $id]);
     if (isset($b['plan'])) { if (!isset(PLANES[$b['plan']])) fail('Plan inválido'); db()->prepare('UPDATE entidades SET plan = ? WHERE id = ?')->execute([$b['plan'], $id]); }
     out(['ok' => true]);
+
+  // ---------- Productos y servicios de todas las fichas (superadmin) ----------
+  case 'POST admin/productos':
+    solo_admin();
+    $b = body(); $w = ['1']; $a = [];
+    $q = trim((string)($b['q'] ?? ''));
+    if ($q !== '') { $w[] = '(p.nombre LIKE ? OR p.categoria LIKE ? OR e.nombre LIKE ?)'; array_push($a, "%$q%", "%$q%", "%$q%"); }
+    if (!empty($b['ficha'])) { $w[] = 'p.comercio_id = ?'; $a[] = (int)$b['ficha']; }
+    if (in_array($b['tipo'] ?? '', ['producto', 'servicio'], true)) { $w[] = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.tipo')), 'producto') = ?"; $a[] = $b['tipo']; }
+    $where = implode(' AND ', $w);
+    $c = db()->prepare("SELECT COUNT(*) FROM productos p LEFT JOIN entidades e ON e.id = p.comercio_id WHERE $where"); $c->execute($a);
+    $pag = max(1, (int)($b['pagina'] ?? 1)); $por = 50;
+    $s = db()->prepare("SELECT p.id, p.nombre, p.categoria, p.precio, p.stock, p.estado, p.datos, p.comercio_id, e.nombre AS ficha, e.tipo AS ficha_tipo, e.plan, e.zona
+      FROM productos p LEFT JOIN entidades e ON e.id = p.comercio_id WHERE $where ORDER BY e.nombre, p.nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
+    $s->execute($a);
+    $filas = array_map(function ($f) { $f['datos'] = json_decode((string)$f['datos'], true) ?: []; return $f; }, $s->fetchAll());
+    out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $filas]);
+
+  case 'POST admin/producto-link':
+    // Lee los datos públicos (nombre, precio, foto) de una o varias páginas de producto. No guarda nada: devuelve una vista previa.
+    solo_admin();
+    $b = body(); $urls = array_slice(array_values(array_filter(array_map('trim', (array)($b['urls'] ?? [])))), 0, 20);
+    $res = [];
+    foreach ($urls as $u) { try { $res[] = ['url' => $u] + leer_producto_link((string)$u); } catch (Throwable $e) { $res[] = ['url' => $u, 'error' => $e->getMessage()]; } }
+    out(['ok' => true, 'items' => $res]);
+
+  case 'POST admin/productos-importar':
+    // Carga masiva desde una planilla (filas ya leídas en el navegador). El superadmin no tiene tope de plan.
+    solo_admin();
+    $b = body(); $filas = is_array($b['filas'] ?? null) ? array_slice($b['filas'], 0, 2000) : [];
+    $ok = 0; $errores = [];
+    $ver = db()->prepare('SELECT 1 FROM entidades WHERE id = ?');
+    $ins = db()->prepare('INSERT INTO productos (nombre, categoria, precio, stock, datos, comercio_id) VALUES (?,?,?,?,?,?)');
+    foreach ($filas as $i => $p) {
+      if (!is_array($p)) continue;
+      $fid = (int)($p['ficha'] ?? 0); $nombre = mb_substr(trim((string)($p['nombre'] ?? '')), 0, 190);
+      if ($nombre === '') { $errores[] = 'Fila ' . ($i + 2) . ': falta el nombre'; continue; }
+      $ver->execute([$fid]); if (!$ver->fetchColumn()) { $errores[] = 'Fila ' . ($i + 2) . ": no existe la ficha $fid"; continue; }
+      $extra = ['tipo' => strtolower(trim((string)($p['tipo'] ?? ''))) === 'servicio' ? 'servicio' : 'producto'];
+      foreach (ATRIBUTOS_PRODUCTO as $k => $n) if (isset($p[$k]) && is_scalar($p[$k]) && trim((string)$p[$k]) !== '') $extra[$k] = mb_substr(trim((string)$p[$k]), 0, $n);
+      if (isset($extra['foto']) && !preg_match('#^https?://#', $extra['foto'])) unset($extra['foto']);
+      $pr = preg_replace('/[^0-9,.]/', '', (string)($p['precio'] ?? '0'));
+      // Formato argentino: "45.000" o "45.000,50" (punto de miles, coma decimal)
+      if (str_contains($pr, ',')) $pr = str_replace(['.', ','], ['', '.'], $pr); elseif (preg_match('/^\d{1,3}(\.\d{3})+$/', $pr)) $pr = str_replace('.', '', $pr);
+      $precio = (float)($pr ?: 0);
+      $ins->execute([$nombre, mb_substr(trim((string)($p['categoria'] ?? '')), 0, 120), max(0, $precio), max(0, (int)($p['stock'] ?? 0)), json_encode($extra, JSON_UNESCAPED_UNICODE), $fid]);
+      $ok++;
+    }
+    out(['ok' => true, 'cargados' => $ok, 'errores' => array_slice($errores, 0, 50)]);
 
   // ---------- Publicidad: banners ----------
   case 'GET anuncios':
@@ -405,7 +454,7 @@ switch ("$m $r") {
     } else {
       $q = db()->prepare('SELECT COUNT(*) FROM productos WHERE comercio_id = ?'); $q->execute([(int)$e['id']]);
       $max = limites($e['plan'])['productos'];
-      if ((int)$q->fetchColumn() >= $max) fail($max ? "Llegaste al máximo de productos y servicios de tu plan ($max)." : 'Tu plan no incluye productos ni servicios. Mejoralo para cargarlos.');
+      if ((sesion()['rol'] ?? '') !== 'superadmin' && (int)$q->fetchColumn() >= $max) fail($max ? "Llegaste al máximo de productos y servicios de tu plan ($max)." : 'Tu plan no incluye productos ni servicios. Mejoralo para cargarlos.');
       db()->prepare('INSERT INTO productos (nombre, categoria, precio, stock, datos, comercio_id) VALUES (?,?,?,?,?,?)')->execute([...$vals, (int)$e['id']]);
       $pid = (int)db()->lastInsertId();
     }
@@ -509,3 +558,60 @@ function importar(string $tabla, array $filas, string $tipo = ''): int {
   }
   return $n;
 }
+
+// ---------- Importar un producto desde un link ----------
+function bajar_publico(string $url, int $saltos = 3): string {
+  for ($i = 0; $i <= $saltos; $i++) {
+    $p = parse_url($url);
+    if (!$p || !in_array(strtolower($p['scheme'] ?? ''), ['http', 'https'], true) || empty($p['host'])) throw new RuntimeException('Link inválido');
+    $host = $p['host']; $port = (int)($p['port'] ?? (strtolower($p['scheme']) === 'https' ? 443 : 80));
+    if (!in_array($port, [80, 443], true)) throw new RuntimeException('Puerto no permitido');
+    $ip = filter_var($host, FILTER_VALIDATE_IP) ? $host : gethostbyname($host);
+    if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) throw new RuntimeException('No se puede abrir ese sitio');
+    $ch = curl_init($url); $buf = '';
+    curl_setopt_array($ch, [CURLOPT_RESOLVE => ["$host:$port:$ip"], CURLOPT_FOLLOWLOCATION => false, CURLOPT_TIMEOUT => 10, CURLOPT_CONNECTTIMEOUT => 5,
+      CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS, CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; SaludArgentinaBot/1.0)', CURLOPT_HEADER => false, CURLOPT_RETURNTRANSFER => false,
+      CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$buf) { $buf .= $d; return strlen($buf) > 3000000 ? 0 : strlen($d); }]);
+    curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE); $loc = (string)curl_getinfo($ch, CURLINFO_REDIRECT_URL); curl_close($ch);
+    if ($code >= 300 && $code < 400 && $loc !== '') { $url = $loc; $buf = ''; continue; }
+    if ($code !== 200 || $buf === '') throw new RuntimeException("La página respondió $code");
+    return $buf;
+  }
+  throw new RuntimeException('Demasiadas redirecciones');
+}
+
+function leer_producto_link(string $url): array {
+  $html = bajar_publico($url);
+  $d = ['nombre' => '', 'descripcion' => '', 'precio' => '', 'foto' => '', 'marca' => '', 'codigo' => '', 'categoria' => ''];
+  // 1) schema.org Product en JSON-LD
+  if (preg_match_all('#<script[^>]+application/ld\+json[^>]*>(.*?)</script>#is', $html, $m)) {
+    foreach ($m[1] as $js) {
+      $j = json_decode(html_entity_decode(trim($js)), true); if (!is_array($j)) continue;
+      $pila = isset($j['@graph']) ? $j['@graph'] : (array_is_list($j) ? $j : [$j]);
+      foreach ($pila as $o) {
+        if (!is_array($o)) continue; $t = (array)($o['@type'] ?? []);
+        if (!in_array('Product', $t, true)) continue;
+        $of = $o['offers'] ?? []; if (is_array($of) && array_is_list($of)) $of = $of[0] ?? [];
+        $img = $o['image'] ?? ''; if (is_array($img)) $img = is_string($img[0] ?? null) ? $img[0] : ($img['url'] ?? ($img[0]['url'] ?? ''));
+        $brand = $o['brand'] ?? ''; if (is_array($brand)) $brand = $brand['name'] ?? '';
+        $d = ['nombre' => (string)($o['name'] ?? ''), 'descripcion' => (string)($o['description'] ?? ''), 'precio' => (string)($of['price'] ?? ($of['lowPrice'] ?? '')),
+          'foto' => (string)$img, 'marca' => (string)$brand, 'codigo' => (string)($o['sku'] ?? ''), 'categoria' => is_string($o['category'] ?? null) ? $o['category'] : ''];
+        break 2;
+      }
+    }
+  }
+  // 2) Etiquetas Open Graph / meta como respaldo
+  $meta = function (string $k) use ($html): string {
+    return preg_match('#<meta[^>]+(?:property|name|itemprop)=["\']' . preg_quote($k, '#') . '["\'][^>]*content=["\']([^"\']*)#i', $html, $x)
+      || preg_match('#<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name|itemprop)=["\']' . preg_quote($k, '#') . '["\']#i', $html, $x) ? html_entity_decode($x[1], ENT_QUOTES) : '';
+  };
+  if ($d['nombre'] === '') $d['nombre'] = $meta('og:title') ?: (preg_match('#<title[^>]*>(.*?)</title>#is', $html, $x) ? html_entity_decode(trim($x[1]), ENT_QUOTES) : '');
+  if ($d['descripcion'] === '') $d['descripcion'] = $meta('og:description') ?: $meta('description');
+  if ($d['foto'] === '') $d['foto'] = $meta('og:image');
+  if ($d['precio'] === '') $d['precio'] = $meta('product:price:amount') ?: $meta('og:price:amount') ?: $meta('price');
+  if ($d['foto'] !== '' && !preg_match('#^https?://#', $d['foto'])) { $b = parse_url($url); $d['foto'] = $b['scheme'] . '://' . $b['host'] . '/' . ltrim($d['foto'], '/'); }
+  foreach ($d as $k => $v) $d[$k] = mb_substr(trim(strip_tags($v)), 0, $k === 'descripcion' ? 3000 : 190);
+  if ($d['nombre'] === '') throw new RuntimeException('No encontramos datos de producto en esa página');
+  return $d;
+}
+

@@ -111,7 +111,7 @@ export default function MiFicha() {
       </div>
 
       <Fotos id={id} admin={admin} fotos={f.fotos || []} max={lim.fotos} onChange={(v) => set("fotos", v)} />
-      <Productos id={id} admin={admin} lista={prods} max={lim.productos} onChange={() => cargar(id)} />
+      <Productos id={id} admin={admin} lista={prods} max={admin ? 100000 : lim.productos} onChange={() => cargar(id)} />
     </Marco>
   );
 }
@@ -315,8 +315,9 @@ function Productos({ id, admin, lista, max, onChange }) {
       </details>
     </div>
   );
+  useEffect(() => { if (window.location.hash === "#productos") document.getElementById("productos")?.scrollIntoView({ behavior: "smooth" }); }, []);
   return (
-    <section className={card}>
+    <section id="productos" className={`${card} scroll-mt-20`}>
       <h2 className="font-extrabold">Productos y servicios <span className="text-slate-400 font-medium">{lista.length}{ilim ? "" : ` de ${max}`}</span></h2>
       {max === 0 ? <p className="text-sm">Tu plan Básico no incluye productos ni servicios con precio. Con el plan Intermedio o superior los podés cargar y aparecen en el Market.</p> : (
         <>
