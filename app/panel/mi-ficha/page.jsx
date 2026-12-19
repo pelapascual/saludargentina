@@ -76,7 +76,7 @@ export default function MiFicha() {
         <h2 className="font-extrabold">Datos</h2>
         <div className="grid sm:grid-cols-2 gap-2">
           <L t="Nombre"><input className={inp} value={f.name || ""} onChange={(e) => set("name", e.target.value)} /></L>
-          <L t={esPro ? "Especialidad" : "Rubro o especialidades"}><CategoriaSelect tipo={esPro ? "profesional" : "producto"} valor={f.category || ""} onChange={(v) => set("category", v)} className={inp} label={false} /></L>
+          <L t={esPro ? "Especialidad" : "Rubro o especialidades"}><CategoriaSelect tipo={esPro ? "profesional" : f.type === "centro" ? "centro" : "comerciante"} valor={f.category || ""} onChange={(v) => set("category", v)} className={inp} label={false} /></L>
           <L t="Teléfono"><input className={inp} value={f.phone || ""} onChange={(e) => set("phone", e.target.value)} placeholder="Ej: 261 555 0000" /></L>
           <L t="WhatsApp"><input className={inp} value={f.whatsapp || ""} onChange={(e) => set("whatsapp", e.target.value)} placeholder="Ej: 2615550000" /></L>
           <L t="Mail"><input type="email" className={inp} value={f.email || ""} onChange={(e) => set("email", e.target.value)} placeholder="contacto@..." /></L>
