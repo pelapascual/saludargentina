@@ -24,7 +24,7 @@ export default function Buscar() {
   const [data] = useAppData();
   const [q, setQ] = useState("");
   const [donde, setDonde] = useState("");
-  const [cols, setCols] = useColumnas("buscar", 2);
+  const [cols, setCols, colsOk] = useColumnas("buscar", 2);
   const [abiertos, setAbiertos] = useState(false);
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
@@ -51,8 +51,8 @@ export default function Buscar() {
   );
   const Grupo = ({ titulo, vacio, children, n }) => (
     <section className="grid gap-3">
-      <div className="flex items-center justify-between gap-3 flex-wrap"><h2 className="text-xl font-extrabold">{titulo} <span className="text-slate-400 font-medium">({n})</span></h2>{n > 1 && <Columnas value={cols} onChange={setCols} />}</div>
-      {n ? <div className={`${gridCols(cols, "grid-cols-1 sm:grid-cols-2")} gap-3`}>{children}</div> : <p className="text-sm text-slate-500">{vacio}</p>}
+      <div className="flex items-center justify-between gap-3 flex-wrap"><h2 className="text-xl font-extrabold">{titulo} <span className="text-slate-400 font-medium">({n})</span></h2>{n > 1 && <Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} />}</div>
+      {n ? <div className={`${gridCols(cols, "grid-cols-1 sm:grid-cols-2", colsOk)} gap-3`}>{children}</div> : <p className="text-sm text-slate-500">{vacio}</p>}
     </section>
   );
 

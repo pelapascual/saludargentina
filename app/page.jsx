@@ -38,10 +38,10 @@ export default function HomePage() {
   const [nombre, setNombre] = useState("");
   const [todasOS, setTodasOS] = useState(false);
   const [coords, setCoords] = useState(null);
-  const [colServ, setColServ] = useColumnas("inicio_servicios", 4);
-  const [colProd, setColProd] = useColumnas("inicio_productos", 4);
-  const [colEsp, setColEsp] = useColumnas("inicio_especialidades", 6);
-  const [colZona, setColZona] = useColumnas("inicio_zonas", 4);
+  const [colServ, setColServ, colServOk] = useColumnas("inicio_servicios", 4);
+  const [colProd, setColProd, colProdOk] = useColumnas("inicio_productos", 4);
+  const [colEsp, setColEsp, colEspOk] = useColumnas("inicio_especialidades", 6);
+  const [colZona, setColZona, colZonaOk] = useColumnas("inicio_zonas", 4);
   const router = useRouter();
   // Zonas: en Mendoza las de siempre; en otras provincias, las que más lugares tienen
   const prov = data.provincia || "Mendoza";
@@ -127,13 +127,13 @@ export default function HomePage() {
         </section>
 
         <section className="flex flex-col gap-4">
-          <SectionTitle a="Servicios" b="destacados" href="/profesionales" link="Ver todos" cols={<Columnas value={colServ} onChange={setColServ} />} />
+          <SectionTitle a="Servicios" b="destacados" href="/profesionales" link="Ver todos" cols={<Columnas value={colServ} onChange={setColServ} opciones={[1, 2, 3, 4]} />} />
           <div className="flex gap-2 flex-wrap">
             {CHIPS.map((c, i) => (
               <button key={c} onClick={() => setChip(i)} className={`h-9 px-4 rounded-full text-sm font-semibold ${chip === i ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{c}</button>
             ))}
           </div>
-          <div className={`${gridCols(colServ)} gap-5`}>
+          <div className={`${gridCols(colServ, "grid-cols-1", colServOk)} gap-5`}>
             {featured.map((e, i) => (
               <Link href={`/ficha/e${e.id}`} key={e.id} className="text-noche dark:text-slate-100 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col">
                 <div className={`h-32 ${TINTS[i % TINTS.length]} flex items-end p-3 gap-1.5`}>
@@ -158,7 +158,7 @@ export default function HomePage() {
         <section className="flex flex-col gap-4">
           <SectionTitle a="Productos" b="destacados" href="/mercado" link="Ver todos" cols={<Columnas value={colProd} onChange={setColProd} />} />
           {productos.length ? (
-            <div className={`${gridCols(colProd, "grid-cols-2")} gap-3 sm:gap-5`}>
+            <div className={`${gridCols(colProd, "grid-cols-2", colProdOk)} gap-3 sm:gap-5`}>
               {productos.map((p) => (
                 <Link href={`/mercado?q=${encodeURIComponent(p.name)}`} key={p.id} className="text-noche dark:text-slate-100 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col hover:border-celeste-600">
                   <div className="relative h-24 sm:h-28 bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste"><ShoppingBag className="w-8 h-8" /><span className="absolute top-2 right-2"><Compartir titulo={p.name} url={`/mercado?q=${encodeURIComponent(p.name)}`} /></span></div>
@@ -206,7 +206,7 @@ export default function HomePage() {
 
         <section className="flex flex-col gap-4">
           <SectionTitle a="Buscá por" b="especialidad" href="/buscar" link="Ver todas" cols={<Columnas value={colEsp} onChange={setColEsp} opciones={[2, 3, 4, 6]} />} />
-          <div className={`${gridCols(colEsp, "grid-cols-2")} gap-3`}>
+          <div className={`${gridCols(colEsp, "grid-cols-2", colEspOk)} gap-3`}>
             {SPECIALTIES.map((s) => (
               <button key={s} onClick={() => buscar(s)} className="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 font-bold hover:border-celeste-600">{s}</button>
             ))}
@@ -215,7 +215,7 @@ export default function HomePage() {
 
         <section className="flex flex-col gap-4">
           <SectionTitle a="Buscá por" b="zona" href="/mapa" link="Ver el mapa" cols={<Columnas value={colZona} onChange={setColZona} />} />
-          <div className={`${gridCols(colZona, "grid-cols-2")} gap-3`}>
+          <div className={`${gridCols(colZona, "grid-cols-2", colZonaOk)} gap-3`}>
             {ZONES.map((z) => {
               const n = (data.entities || []).filter((e) => (e.zone || "").toLowerCase().includes(z.toLowerCase().split(" ")[0])).length;
               return (
