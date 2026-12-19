@@ -40,6 +40,8 @@ export default function HomePage() {
   const [coords, setCoords] = useState(null);
   const [colServ, setColServ] = useColumnas("inicio_servicios", 4);
   const [colProd, setColProd] = useColumnas("inicio_productos", 4);
+  const [colEsp, setColEsp] = useColumnas("inicio_especialidades", 6);
+  const [colZona, setColZona] = useColumnas("inicio_zonas", 4);
   const router = useRouter();
   // Zonas: en Mendoza las de siempre; en otras provincias, las que más lugares tienen
   const prov = data.provincia || "Mendoza";
@@ -203,8 +205,8 @@ export default function HomePage() {
         </section>
 
         <section className="flex flex-col gap-4">
-          <SectionTitle a="Buscá por" b="especialidad" href="/buscar" link="Ver todas" />
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <SectionTitle a="Buscá por" b="especialidad" href="/buscar" link="Ver todas" cols={<Columnas value={colEsp} onChange={setColEsp} opciones={[2, 3, 4, 6]} />} />
+          <div className={`${gridCols(colEsp, "grid-cols-2")} gap-3`}>
             {SPECIALTIES.map((s) => (
               <button key={s} onClick={() => buscar(s)} className="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 font-bold hover:border-celeste-600">{s}</button>
             ))}
@@ -212,8 +214,8 @@ export default function HomePage() {
         </section>
 
         <section className="flex flex-col gap-4">
-          <SectionTitle a="Buscá por" b="zona" href="/mapa" link="Ver el mapa" />
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+          <SectionTitle a="Buscá por" b="zona" href="/mapa" link="Ver el mapa" cols={<Columnas value={colZona} onChange={setColZona} />} />
+          <div className={`${gridCols(colZona, "grid-cols-2")} gap-3`}>
             {ZONES.map((z) => {
               const n = (data.entities || []).filter((e) => (e.zone || "").toLowerCase().includes(z.toLowerCase().split(" ")[0])).length;
               return (

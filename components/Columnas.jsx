@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 
 // Elegir cuántas columnas ver en un listado (2, 3 o 4). Se guarda por listado.
 // En celular el listado usa su base (1 o 2 columnas); la elección aplica desde tablet.
-const MD = { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-4" };
-const LABEL = { 1: "Lista", 2: "2", 3: "3", 4: "4" };
+const MD = { 1: "md:grid-cols-1", 2: "md:grid-cols-2", 3: "md:grid-cols-3", 4: "md:grid-cols-4", 6: "md:grid-cols-6" };
+const LABEL = { 1: "Lista", 2: "2", 3: "3", 4: "4", 6: "6" };
 
 export function useColumnas(id, inicial = 3) {
   const key = `sa_columnas_${id}`;
