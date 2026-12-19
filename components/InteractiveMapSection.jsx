@@ -2,6 +2,7 @@
 
 import { TILE_URL, TILE_ATTR } from "../lib/leaflet";
 import Deslizar from "./Deslizar";
+import Columnas, { useColumnas, gridCols } from "./Columnas";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, Navigation, Phone, Calendar, ExternalLink } from "lucide-react";
@@ -84,6 +85,7 @@ export default function InteractiveMapSection({
   const [radio, setRadio] = useState(5); // km alrededor tuyo cuando usás "Cerca mío"
   const [cercaTipo, setCercaTipo] = useState("farmacia_turno");
   const [activePinId, setActivePinId] = useState(null);
+  const [cols, setCols, colsOk] = useColumnas("inicio_cerca", 3);
   const [mostrar, setMostrar] = useState(12); // tarjetas visibles en la lista; "Mostrar más" suma 12
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
@@ -250,16 +252,23 @@ export default function InteractiveMapSection({
   const especialidades = useMemo(() => [...new Set(allPoints.filter((p) => p.kind === "profesional").map((p) => p.raw.category).filter(Boolean))].sort(), [allPoints]);
   const chip = (on) => `shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[13px] sm:text-sm font-bold transition ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200"}`;
 
-  return (
-    <section id="mapa" className="bg-transparent">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4 flex items-center justify-between gap-2 sm:gap-3">
-        <Deslizar fuera="flex-1" className="flex sm:flex-wrap items-center gap-1.5 sm:gap-2 -mx-1 px-1">
+  // Botones por tipo de lugar: arriba del mapa y también abajo de «Cerca»
+  const tipos = (
+    <>
           <button onClick={() => { setMapFilter("todos"); setEsp(""); setRadio(0); }} className={chip(mapFilter === "todos")}>Todo ({allPoints.length})</button>
           {CAPAS.filter(([k]) => counts[k]).map(([k, label, color]) => (
             <button key={k} onClick={() => { setMapFilter(k); if (k !== "profesional") setEsp(""); }} className={chip(mapFilter === k)}>
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: color }} /> {label} ({counts[k]})
             </button>
           ))}
+    </>
+  );
+
+  return (
+    <section id="mapa" className="bg-transparent">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4 flex items-center justify-between gap-2 sm:gap-3">
+        <Deslizar fuera="flex-1" className="flex sm:flex-wrap items-center gap-1.5 sm:gap-2 -mx-1 px-1">
+          {tipos}
         </Deslizar>
 
         {mapFilter === "profesional" && especialidades.length > 0 && (
@@ -302,7 +311,7 @@ export default function InteractiveMapSection({
       </div>
 
       <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8 py-0 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6">
-        <div className="lg:col-span-8 relative sm:rounded-3xl overflow-hidden sm:border border-slate-200 dark:border-slate-700 shadow-sm bg-slate-100">
+        <div className="lg:col-span-12 relative sm:rounded-3xl overflow-hidden sm:border border-slate-200 dark:border-slate-700 shadow-sm bg-slate-100">
           <div ref={mapContainerRef} className="w-full h-[58vh] sm:h-[490px] z-10" />
 
           {activePoint && (
@@ -366,27 +375,26 @@ export default function InteractiveMapSection({
           )}
         </div>
 
-        <div className="lg:col-span-4 flex flex-col lg:max-h-[490px] px-4 sm:px-0 pb-4">
-          <div className="mb-3">
+        <div className="lg:col-span-12 flex flex-col px-4 sm:px-0 pb-4">
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2"><div>
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
               {selectedZone && selectedZone !== "todas" ? `En ${selectedZone}` : "Cerca"} ({filteredPoints.length})
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Tocá un pin o una tarjeta para ver la ficha
+              Tocá una tarjeta para ver la ficha del lugar
             </p>
-          </div>
+          </div><Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} /></div>
+          <Deslizar fuera="mb-3" className="flex items-center gap-1.5 sm:gap-2 -mx-1 px-1 pb-1">{tipos}</Deslizar>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3 content-start overflow-y-auto pr-1 flex-1">
+          <div className={`${gridCols(cols, "grid-cols-1", colsOk)} gap-3 content-start`}>
             {filteredPoints.slice(0, mostrar).map((pt) => {
               const selected = activePoint && activePoint.id === pt.id;
               return (
-                <div
-                  key={pt.id}
-                  onClick={() => {
-                    setActivePinId(pt.id);
-                    if (mapInstanceRef.current) mapInstanceRef.current.panTo([pt.lat, pt.lng]);
-                  }}
-                  className={`cursor-pointer p-4 rounded-2xl border transition ${
+                <a
+                  key={`${pt.kind}-${pt.id}`}
+                  href={`/ficha/${pt.kind === "farmacia" ? "f" : "e"}${pt.id}/`}
+                  onMouseEnter={() => setActivePinId(pt.id)}
+                  className={`block cursor-pointer p-4 rounded-2xl border transition ${
                     selected
                       ? "bg-menta-50 dark:bg-noche-2 border-menta shadow-xs"
                       : "bg-slate-50 dark:bg-noche-2 border-slate-200/80 dark:border-slate-700 hover:border-menta"
@@ -405,19 +413,11 @@ export default function InteractiveMapSection({
                   <div className="mt-2.5 flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-menta-700 dark:text-menta">{pt.nextSlot}</span>
                     {pt.kind === "farmacia" ? (
-                      <a
-                        href={`https://maps.google.com/?q=${encodeURIComponent(pt.title + " " + pt.address + " Mendoza")}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="text-xs font-bold text-menta-700 dark:text-menta hover:underline"
-                      >
-                        Cómo llegar →
-                      </a>
+                      <span className="text-xs font-bold text-menta-700 dark:text-menta">Ver ficha →</span>
                     ) : (
                       <button
                         onClick={(e) => {
-                          e.stopPropagation();
+                          e.preventDefault(); e.stopPropagation();
                           onBookEntity(pt.raw);
                         }}
                         className="px-3 py-1.5 rounded-lg bg-noche hover:bg-menta-700 text-white text-xs font-bold transition"
@@ -426,11 +426,11 @@ export default function InteractiveMapSection({
                       </button>
                     )}
                   </div>
-                </div>
+                </a>
               );
             })}
             {filteredPoints.length > mostrar && (
-              <button onClick={() => setMostrar(mostrar + 12)} className="sm:col-span-2 lg:col-span-1 h-11 rounded-2xl border border-slate-300 dark:border-slate-700 text-sm font-bold hover:border-menta">
+              <button onClick={() => setMostrar(mostrar + 12)} className="col-span-full h-11 rounded-2xl border border-slate-300 dark:border-slate-700 text-sm font-bold hover:border-menta">
                 Mostrar más ({filteredPoints.length - mostrar} restantes)
               </button>
             )}
