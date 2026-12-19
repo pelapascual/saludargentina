@@ -149,6 +149,8 @@ function grupos(): array {
   static $g = null; if ($g !== null) return $g;
   $pdo = db(); if (!$pdo) return $g = [];
   $g = $pdo->query("SELECT categoria, provincia, zona, COUNT(*) n, SUM(tipo = 'profesional') prof FROM entidades WHERE categoria <> '' AND categoria IS NOT NULL GROUP BY categoria, provincia, zona")->fetchAll();
+  // Profesionales por especialidad general: «Cardiología y vascular» reúne a todos los cardiólogos (aunque su subcategoría sea otra)
+  foreach ($pdo->query("SELECT SUBSTRING_INDEX(categoria, ' / ', 1) categoria, provincia, zona, COUNT(*) n, COUNT(*) prof FROM entidades WHERE tipo = 'profesional' AND categoria <> '' AND categoria IS NOT NULL GROUP BY 1, provincia, zona") as $r) $g[] = $r;
   // Por tipo de lugar: «Hospitales en Maipú», «Clínicas en Godoy Cruz»
   foreach ($pdo->query("SELECT subtipo, provincia, zona, COUNT(*) n FROM entidades WHERE subtipo IS NOT NULL AND subtipo <> '' GROUP BY subtipo, provincia, zona") as $r)
     if (isset(SUBTIPOS[$r['subtipo']])) $g[] = ['categoria' => SUBTIPOS[$r['subtipo']][0], 'provincia' => $r['provincia'], 'zona' => $r['zona'], 'n' => $r['n'], 'prof' => 0, 'sub' => $r['subtipo']];
@@ -164,7 +166,7 @@ function como_se_busca(string $cat, bool $prof): string {
   $fijos = ['pediatria' => 'Pediatras', 'psiquiatria' => 'Psiquiatras', 'nutricion' => 'Nutricionistas', 'clinica-medica' => 'Médicos clínicos',
     'medicina-general' => 'Médicos generalistas', 'medicina-familiar' => 'Médicos de familia', 'obstetricia' => 'Obstetras', 'ginecologia-y-obstetricia' => 'Ginecólogos y obstetras',
     'cirugia-general' => 'Cirujanos generales', 'cirugia-plastica' => 'Cirujanos plásticos', 'kinesiologia-y-fisiatria' => 'Kinesiólogos', 'odontologia' => 'Odontólogos (dentistas)',
-    'enfermeria' => 'Enfermeros', 'fonoaudiologia' => 'Fonoaudiólogos', 'psicopedagogia' => 'Psicopedagogos', 'terapia-ocupacional' => 'Terapistas ocupacionales'];
+    'cardiologia-y-vascular' => 'Cardiólogos', 'enfermeria' => 'Enfermeros', 'fonoaudiologia' => 'Fonoaudiólogos', 'psicopedagogia' => 'Psicopedagogos', 'terapia-ocupacional' => 'Terapistas ocupacionales'];
   $k = slug($cat);
   if (isset($fijos[$k])) return $fijos[$k];
   if (preg_match('/^(\S+)olog[ií]a$/u', trim($cat), $m)) return $m[1] . 'ólogos';
@@ -213,7 +215,8 @@ function guia(string $ruta): void {
     if ($zona) { $w[] = 'zona = ?'; $a[] = $zona; }
     $q = db()->prepare("SELECT 'f' pre, id, nombre, direccion, zona, telefono, de_turno verificado FROM farmacias WHERE " . implode(' AND ', $w) . ' ORDER BY de_turno DESC, nombre LIMIT 60');
   } else {
-    $w = !empty($sel[0]['sub']) ? ['subtipo = ?'] : ['categoria = ?']; $a = [$sel[0]['sub'] ?? $cat];
+    // Una categoría general («Cardiología y vascular») incluye sus subcategorías («Cardiología / …») y las fichas con varias especialidades («… · …»)
+    $w = !empty($sel[0]['sub']) ? ['subtipo = ?'] : ['(categoria = ? OR categoria LIKE ? OR categoria LIKE ?)']; $a = !empty($sel[0]['sub']) ? [$sel[0]['sub']] : [$cat, $cat . ' / %', '% · ' . $cat . '%'];
     if ($prov) { $w[] = 'provincia = ?'; $a[] = $prov; }
     if ($zona) { $w[] = 'zona = ?'; $a[] = $zona; }
     $q = db()->prepare("SELECT 'e' pre, id, nombre, direccion, zona, telefono, verificado FROM entidades WHERE " . implode(' AND ', $w)
