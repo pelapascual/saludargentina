@@ -44,8 +44,11 @@ export default function Buscar() {
     setQ(sp.get("q") || ""); setDonde(sp.get("donde") || ""); if (TIPOS.some(([k]) => k === sp.get("tipo"))) setTipo(sp.get("tipo")); if (sp.get("turno")) setDeTurno(true);
   }, []);
 
+  // Búsqueda fácil: singular y plural («curita» = «curitas») y palabras que la gente usa para lo mismo («dentista» = «odontólogo»)
+  const SINONIMOS = { dentista: ["odontolog"], odontologo: ["dentista"], odontologa: ["dentista"], odontologia: ["dentista"], dentista: ["odontolog"] };
   const words = norm(q).split(/\s+/).filter((w) => w.length > 2);
-  const hit = (txt) => !words.length || words.some((w) => norm(txt).includes(w));
+  const formasDe = words.map((w) => [w, w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w + "s", ...(SINONIMOS[w] || [])]);
+  const hit = (txt) => !words.length || formasDe.some((fs) => fs.some((f) => norm(txt).includes(f)));
   const enZona = (z) => !donde || norm(z).includes(norm(donde));
   const texto = (e) => `${e.name} ${e.category} ${(e.expertoEn || []).join(" ")} ${(e.tags || e.especialidades || []).join(" ")} ${(e.insurances || []).join(" ")} ${e.zone}`;
   const abiertoOk = (x) => !abiertos || estadoAhora(x)?.abierto;
@@ -110,8 +113,8 @@ export default function Buscar() {
           <Grupo titulo={conStock ? "Productos con stock" : "Productos"} n={productos.length} vacio="No encontramos productos con eso. Probá en el Market.">
             {productos.map((p) => (
               <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
-                <div className="min-w-0 basis-[10rem] grow"><Link href={`/mercado/producto?id=${p.id}`} className="font-bold hover:underline">{p.name}</Link><div className="text-sm text-slate-500">{p.category} · ${Number(p.price).toLocaleString("es-AR")}</div>
-                  <div className="text-xs font-bold mt-1">{p._v && <Link href={p._v.href} className="text-celeste-600 dark:text-celeste hover:underline">{p._v.name}</Link>}{p._v && estadoAhora(p._v) && <span className={estadoAhora(p._v).abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}> · {estadoAhora(p._v).abierto ? "Abierto" : "Cerrado"}</span>}{p._d != null && <span className="text-slate-500"> · a {kmTexto(p._d)}</span>} · <span className={Number(p.stock) > 0 ? "text-menta-700 dark:text-menta" : "text-slate-400"}>{Number(p.stock) > 0 ? "Hay stock" : "Sin stock"}</span></div></div>
+                <div className="flex items-center gap-3 min-w-0 basis-[10rem] grow">{p.foto && <img src={p.foto} alt="" loading="lazy" className="w-14 h-14 rounded-xl object-cover shrink-0" />}<div className="min-w-0"><Link href={`/mercado/producto?id=${p.id}`} className="font-bold hover:underline">{p.name}</Link><div className="text-sm text-slate-500">{p.category} · ${Number(p.price).toLocaleString("es-AR")}</div>
+                  <div className="text-xs font-bold mt-1">{p._v && <Link href={p._v.href} className="text-celeste-600 dark:text-celeste hover:underline">{p._v.name}</Link>}{p._v && estadoAhora(p._v) && <span className={estadoAhora(p._v).abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}> · {estadoAhora(p._v).abierto ? "Abierto" : "Cerrado"}</span>}{p._d != null && <span className="text-slate-500"> · a {kmTexto(p._d)}</span>} · <span className={Number(p.stock) > 0 ? "text-menta-700 dark:text-menta" : "text-slate-400"}>{Number(p.stock) > 0 ? "Hay stock" : "Sin stock"}</span></div></div></div>
                 <div className="flex gap-1.5 grow sm:grow-0 min-w-0 max-w-full"><Compartir titulo={p.name} url={`/mercado/producto?id=${p.id}`} className="h-9 w-9 shrink-0 rounded-lg border border-slate-300 dark:border-slate-700 flex items-center justify-center" /><Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link={`/mercado/producto?id=${p.id}`} precio={p.price} wrapClass="grow min-w-0" className="w-full min-w-0 h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center justify-center gap-1 overflow-hidden" /></div>
               </div>
             ))}
