@@ -6,11 +6,14 @@ import { Bell, Download, Instagram, LogIn, ShoppingBag } from "lucide-react";
 import { INSTAGRAM_URL } from "../lib/social";
 import ProvinciaSelect from "./ProvinciaSelect";
 import { KEYS } from "../lib/store";
+import LangSelect from "./LangSelect";
+import { useT } from "../lib/i18n";
 
 export default function SiteHeader({ subtitle }) {
   const [notif, setNotif] = useState("default");
   const [installable, setInstallable] = useState(false);
   const [toast, setToast] = useState("");
+  const { t } = useT();
 
   useEffect(() => {
     if (typeof Notification !== "undefined") setNotif(Notification.permission);
@@ -23,18 +26,18 @@ export default function SiteHeader({ subtitle }) {
   const say = (m) => { setToast(m); setTimeout(() => setToast(""), 3500); };
 
   const enableNotifications = async () => {
-    if (typeof Notification === "undefined") return say("Tu navegador no permite notificaciones.");
+    if (typeof Notification === "undefined") return say(t("Tu navegador no permite notificaciones."));
     const perm = await Notification.requestPermission();
     setNotif(perm);
     if (perm === "granted") {
       const reg = await navigator.serviceWorker?.ready;
-      reg?.showNotification("Salud Argentina", { body: "¡Listo! Te vamos a avisar de tus turnos y farmacias de turno.", icon: "/icon.svg" });
-    } else say("Las notificaciones quedaron desactivadas.");
+      reg?.showNotification("Salud Argentina", { body: t("¡Listo! Te vamos a avisar de tus turnos y farmacias de turno."), icon: "/icon.svg" });
+    } else say(t("Las notificaciones quedaron desactivadas."));
   };
 
   const install = async () => {
     const p = window.__saInstallPrompt;
-    if (!p) return say("Para instalarla: en el menú del navegador elegí \"Agregar a pantalla de inicio\".");
+    if (!p) return say(t("Para instalarla: en el menú del navegador elegí \"Agregar a pantalla de inicio\"."));
     p.prompt();
     await p.userChoice;
     window.__saInstallPrompt = null;
@@ -54,7 +57,8 @@ export default function SiteHeader({ subtitle }) {
         <Link href="/mercado" className="hidden sm:flex items-center gap-2 h-10 px-4 rounded-xl bg-celeste text-[#0B1A30] text-sm font-extrabold hover:brightness-95">
           <ShoppingBag className="w-4 h-4" /> Market
         </Link>
-        <button onClick={enableNotifications} className={`${iconBtn} relative`} aria-label="Activar notificaciones" title="Notificaciones">
+        <LangSelect />
+        <button onClick={enableNotifications} className={`${iconBtn} relative`} aria-label={t("Activar notificaciones")} title={t("Notificaciones")}>
           <Bell className="w-5 h-5" />
           {notif !== "granted" && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-celeste" />}
         </button>
@@ -62,12 +66,12 @@ export default function SiteHeader({ subtitle }) {
           <Instagram className="w-5 h-5" />
         </a>
         <button onClick={install} className="hidden md:flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white">
-          <Download className="w-4 h-4" /> {installable ? "Instalar la app" : "Descargá la app"}
+          <Download className="w-4 h-4" /> {installable ? t("Instalar la app") : t("Descargá la app")}
         </button>
-        <Link href="/registro?modo=ingresar" className="hidden sm:inline text-sm font-semibold text-slate-300 hover:text-white">Ingresar</Link>
-        <Link href="/registro?modo=ingresar" className={`${iconBtn} sm:hidden`} aria-label="Ingresar"><LogIn className="w-5 h-5" /></Link>
+        <Link href="/registro?modo=ingresar" className="hidden sm:inline text-sm font-semibold text-slate-300 hover:text-white">{t("Ingresar")}</Link>
+        <Link href="/registro?modo=ingresar" className={`${iconBtn} sm:hidden`} aria-label={t("Ingresar")}><LogIn className="w-5 h-5" /></Link>
         <Link href="/registro" className="hidden sm:inline bg-menta text-[#0B1A30] text-sm font-extrabold px-4 py-2.5 rounded-xl hover:brightness-95">
-          Sumá tu consultorio o negocio
+          {t("Sumá tu consultorio o negocio")}
         </Link>
       </div>
       {toast && (
