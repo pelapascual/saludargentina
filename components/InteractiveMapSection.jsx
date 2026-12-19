@@ -252,16 +252,23 @@ export default function InteractiveMapSection({
   const especialidades = useMemo(() => [...new Set(allPoints.filter((p) => p.kind === "profesional").map((p) => p.raw.category).filter(Boolean))].sort(), [allPoints]);
   const chip = (on) => `shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[13px] sm:text-sm font-bold transition ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200"}`;
 
-  return (
-    <section id="mapa" className="bg-transparent">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4 flex items-center justify-between gap-2 sm:gap-3">
-        <Deslizar fuera="flex-1" className="flex sm:flex-wrap items-center gap-1.5 sm:gap-2 -mx-1 px-1">
+  // Botones por tipo de lugar: arriba del mapa y también abajo de «Cerca»
+  const tipos = (
+    <>
           <button onClick={() => { setMapFilter("todos"); setEsp(""); setRadio(0); }} className={chip(mapFilter === "todos")}>Todo ({allPoints.length})</button>
           {CAPAS.filter(([k]) => counts[k]).map(([k, label, color]) => (
             <button key={k} onClick={() => { setMapFilter(k); if (k !== "profesional") setEsp(""); }} className={chip(mapFilter === k)}>
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: color }} /> {label} ({counts[k]})
             </button>
           ))}
+    </>
+  );
+
+  return (
+    <section id="mapa" className="bg-transparent">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4 flex items-center justify-between gap-2 sm:gap-3">
+        <Deslizar fuera="flex-1" className="flex sm:flex-wrap items-center gap-1.5 sm:gap-2 -mx-1 px-1">
+          {tipos}
         </Deslizar>
 
         {mapFilter === "profesional" && especialidades.length > 0 && (
@@ -377,6 +384,7 @@ export default function InteractiveMapSection({
               Tocá una tarjeta para ver la ficha del lugar
             </p>
           </div><Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} /></div>
+          <Deslizar fuera="mb-3" className="flex items-center gap-1.5 sm:gap-2 -mx-1 px-1 pb-1">{tipos}</Deslizar>
 
           <div className={`${gridCols(cols, "grid-cols-1", colsOk)} gap-3 content-start`}>
             {filteredPoints.slice(0, mostrar).map((pt) => {
