@@ -160,8 +160,8 @@ export default function HomePage() {
           {productos.length ? (
             <div className={`${gridCols(colProd, "grid-cols-2", colProdOk)} gap-3 sm:gap-5`}>
               {productos.map((p) => (
-                <Link href={`/mercado?q=${encodeURIComponent(p.name)}`} key={p.id} className="text-noche dark:text-slate-100 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col hover:border-celeste-600">
-                  <div className="relative h-24 sm:h-28 bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste"><ShoppingBag className="w-8 h-8" /><span className="absolute top-2 right-2"><Compartir titulo={p.name} url={`/mercado?q=${encodeURIComponent(p.name)}`} /></span></div>
+                <Link href={`/mercado/producto?id=${p.id}`} key={p.id} className="text-noche dark:text-slate-100 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col hover:border-celeste-600">
+                  <div className="relative h-24 sm:h-28 bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste"><ShoppingBag className="w-8 h-8" /><span className="absolute top-2 right-2"><Compartir titulo={p.name} url={`/mercado/producto?id=${p.id}`} /></span></div>
                   <div className="p-3 sm:p-4 flex flex-col gap-1 flex-1">
                     <p className="text-xs font-bold text-celeste-600 dark:text-celeste">{p.category}</p>
                     <h3 className="font-extrabold text-sm sm:text-base leading-snug">{p.name}</h3>
