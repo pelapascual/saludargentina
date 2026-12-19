@@ -9,6 +9,7 @@ import MiniMap from "../../../components/MiniMap";
 import PedirTurno from "../../../components/PedirTurno";
 import Avisarme from "../../../components/Avisarme";
 import MediosPago from "../../../components/MediosPago";
+import PedirAdministrar from "../../../components/PedirAdministrar";
 import { linkMatricula } from "../../../lib/matricula";
 import { estadoAhora, filasHorario } from "../../../lib/horarios";
 import { loadAppData } from "../../../lib/store";
@@ -105,6 +106,7 @@ export default function FichaView({ id: idBuild }) {
               <button key={n} onClick={() => setRate(n)} aria-label={`Puntuar ${n} de 5`} className="p-1"><Star className={`w-7 h-7 ${n <= rate ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} /></button>
             ))}</div>
           </div>
+          {!item.demo && <PedirAdministrar ficha={id} nombre={item.name} />}
         </section>
         <aside className="flex flex-col gap-4">
           {item.lat && <MiniMap lat={item.lat} lng={item.lng} color={st.color} glyph={st.glyph} label={item.name} address={item.address} height={300} />}

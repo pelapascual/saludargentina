@@ -84,6 +84,47 @@ switch ("$m $r") {
     file_put_contents(__DIR__ . '/ajustes.json', json_encode(['demo' => $mostrar]));
     out(['ok' => true, 'demo' => $mostrar]);
 
+  // ---------- Pedidos para administrar una ficha ----------
+  case 'POST reclamo':
+    $b = body();
+    $ficha = (string)($b['ficha'] ?? '');
+    if (!preg_match('/^[ef](\d{1,9})$/', $ficha, $fm)) fail('Ficha inválida');
+    $nombre = trim((string)($b['nombre'] ?? '')); $email = trim((string)($b['email'] ?? ''));
+    if ($nombre === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) fail('Completá tu nombre y un email válido');
+    instalar_tablas();
+    db()->prepare('INSERT INTO reclamos (entidad_id, ficha, nombre, email, telefono, rol, mensaje) VALUES (?,?,?,?,?,?,?)')
+      ->execute([(int)$fm[1], $ficha, mb_substr($nombre, 0, 120), mb_substr($email, 0, 190), mb_substr((string)($b['telefono'] ?? ''), 0, 60),
+        mb_substr((string)($b['rol'] ?? ''), 0, 60), mb_substr((string)($b['mensaje'] ?? ''), 0, 2000)]);
+    out(['ok' => true]);
+
+  case 'GET admin/reclamos':
+    solo_admin();
+    instalar_tablas();
+    $rows = db()->query("SELECT r.*, e.nombre AS lugar FROM reclamos r LEFT JOIN entidades e ON e.id = r.entidad_id AND r.ficha LIKE 'e%' ORDER BY r.estado = 'pendiente' DESC, r.creado DESC LIMIT 500")->fetchAll();
+    out(['ok' => true, 'reclamos' => $rows]);
+
+  case 'POST admin/reclamo':
+    solo_admin();
+    $b = body();
+    $estado = $b['estado'] ?? '';
+    if (!in_array($estado, ['pendiente', 'aprobado', 'rechazado'], true)) fail('Estado inválido');
+    db()->prepare('UPDATE reclamos SET estado = ? WHERE id = ?')->execute([$estado, (int)($b['id'] ?? 0)]);
+    out(['ok' => true]);
+
+  // ---------- Repetidos (mismo establecimiento REFES cargado más de una vez) ----------
+  case 'GET admin/repetidos':
+    solo_admin();
+    out(['ok' => true, 'repetidos' => contar_repetidos()]);
+
+  case 'POST admin/repetidos':
+    solo_admin();
+    $antes = contar_repetidos();
+    db()->exec("DELETE e FROM entidades e JOIN (
+        SELECT JSON_UNQUOTE(JSON_EXTRACT(datos, '$.refes_id')) AS r, MIN(id) AS m FROM entidades
+        WHERE JSON_EXTRACT(datos, '$.refes_id') IS NOT NULL GROUP BY r HAVING COUNT(*) > 1
+      ) d ON JSON_UNQUOTE(JSON_EXTRACT(e.datos, '$.refes_id')) = d.r AND e.id <> d.m");
+    out(['ok' => true, 'borrados' => $antes]);
+
   case 'POST admin/importar':
     solo_admin();
     $b = body();
@@ -99,6 +140,11 @@ function mostrar_demo(): bool {
   $f = __DIR__ . '/ajustes.json';
   if (!is_file($f)) return true;
   return (bool)(json_decode((string)file_get_contents($f), true)['demo'] ?? true);
+}
+
+function contar_repetidos(): int {
+  return (int)db()->query("SELECT COALESCE(SUM(c - 1), 0) FROM (SELECT COUNT(*) AS c FROM entidades
+    WHERE JSON_EXTRACT(datos, '$.refes_id') IS NOT NULL GROUP BY JSON_UNQUOTE(JSON_EXTRACT(datos, '$.refes_id')) HAVING COUNT(*) > 1) t")->fetchColumn();
 }
 
 function instalar_tablas(): void {
@@ -122,6 +168,11 @@ function importar(string $tabla, array $filas, string $tipo = ''): int {
         ->execute([$f['sku'] ?? null, $nombre, $f['category'] ?? $f['categoria'] ?? null, (float)($f['price'] ?? $f['precio'] ?? 0), (int)($f['stock'] ?? 10)]);
     } else {
       $t = $f['type'] ?? ($tipo === 'profesionales' ? 'profesional' : ($tipo === 'negocios' ? 'comerciante' : 'centro'));
+      if (!empty($f['refes_id'])) {
+        $q = db()->prepare("SELECT 1 FROM entidades WHERE JSON_UNQUOTE(JSON_EXTRACT(datos, '$.refes_id')) = ? LIMIT 1");
+        $q->execute([(string)$f['refes_id']]);
+        if ($q->fetchColumn()) continue; // ya estaba cargado
+      }
       $extra = array_diff_key($f, array_flip(['id', 'type', 'subtipo', 'name', 'nombre', 'category', 'matricula', 'phone', 'address', 'zone', 'provincia', 'lat', 'lng', 'plan']));
       db()->prepare('INSERT INTO entidades (tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, lat, lng, plan, datos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$t, $f['subtipo'] ?? null, $nombre, $f['category'] ?? null, $f['matricula'] ?? null, $f['phone'] ?? null, $f['address'] ?? null,
