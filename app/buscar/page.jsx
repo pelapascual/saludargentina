@@ -8,6 +8,8 @@ import { Mic, MapPin } from "lucide-react";
 import SiteHeader from "../../components/SiteHeader";
 import HealthSearchBot from "../../components/HealthSearchBot";
 import Avisarme from "../../components/Avisarme";
+import Compartir from "../../components/Compartir";
+import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
 import { capaDe, CAPAS } from "../../components/InteractiveMapSection";
 import { loadAppData } from "../../lib/store";
 import { estadoAhora } from "../../lib/horarios";
@@ -22,6 +24,7 @@ export default function Buscar() {
   const [data] = useAppData();
   const [q, setQ] = useState("");
   const [donde, setDonde] = useState("");
+  const [cols, setCols] = useColumnas("buscar", 2);
   const [abiertos, setAbiertos] = useState(false);
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
@@ -41,14 +44,15 @@ export default function Buscar() {
 
   const Estado = ({ x }) => { const e = estadoAhora(x); return e ? <div className={`text-xs font-bold mt-1 ${e.abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}`}>● {e.texto}</div> : null; };
   const Tarjeta = ({ href, titulo, sub, extra, demo }) => (
-    <Link href={href} className="block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 hover:border-celeste-600">
+    <Link href={href} className="relative block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 pb-12 hover:border-celeste-600">
       <b>{titulo}</b>{demo && <span className="ml-2 text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">De prueba</span>}<div className="text-sm text-slate-500">{sub}</div>{extra}
+      <span className="absolute bottom-3 right-3"><Compartir titulo={titulo} url={href} /></span>
     </Link>
   );
   const Grupo = ({ titulo, vacio, children, n }) => (
     <section className="grid gap-3">
-      <h2 className="text-xl font-extrabold">{titulo} <span className="text-slate-400 font-medium">({n})</span></h2>
-      {n ? <div className="grid sm:grid-cols-2 gap-3">{children}</div> : <p className="text-sm text-slate-500">{vacio}</p>}
+      <div className="flex items-center justify-between gap-3 flex-wrap"><h2 className="text-xl font-extrabold">{titulo} <span className="text-slate-400 font-medium">({n})</span></h2>{n > 1 && <Columnas value={cols} onChange={setCols} />}</div>
+      {n ? <div className={`${gridCols(cols, "grid-cols-1 sm:grid-cols-2")} gap-3`}>{children}</div> : <p className="text-sm text-slate-500">{vacio}</p>}
     </section>
   );
 
@@ -86,7 +90,7 @@ export default function Buscar() {
             {productos.map((p) => (
               <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex justify-between items-center gap-3">
                 <div><b>{p.name}</b><div className="text-sm text-slate-500">{p.category} · ${Number(p.price).toLocaleString("es-AR")}</div></div>
-                <Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link="/buscar" precio={p.price} className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" />
+                <div className="flex gap-1.5 shrink-0"><Compartir titulo={p.name} url={`/mercado?q=${encodeURIComponent(p.name)}`} className="h-9 w-9 rounded-lg border border-slate-300 dark:border-slate-700 flex items-center justify-center" /><Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link="/buscar" precio={p.price} className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" /></div>
               </div>
             ))}
           </Grupo>

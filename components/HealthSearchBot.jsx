@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Deslizar from "./Deslizar";
 import { Bot, X, Send, MapPin, Calendar, Sparkles, Mic } from "lucide-react";
 
 export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, lang }) {
@@ -222,7 +223,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
             ))}
           </div>
 
-          <div className="px-3 py-2 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex gap-1.5 overflow-x-auto">
+          <Deslizar fuera="bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800" className="px-3 py-2 flex gap-1.5">
             {quickPrompts.map((qp) => (
               <button
                 key={qp}
@@ -232,7 +233,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
                 {qp}
               </button>
             ))}
-          </div>
+          </Deslizar>
 
           <form
             onSubmit={(e) => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { TILE_URL, TILE_ATTR } from "../lib/leaflet";
+import Deslizar from "./Deslizar";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, Navigation, Phone, Calendar, ExternalLink } from "lucide-react";
@@ -249,14 +250,14 @@ export default function InteractiveMapSection({
   return (
     <section id="mapa" className="bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-4 flex items-center justify-between gap-2 sm:gap-3">
-        <div className="flex-1 min-w-0 flex overflow-x-auto sm:flex-wrap items-center gap-1.5 sm:gap-2 -mx-1 px-1">
+        <Deslizar fuera="flex-1" className="flex sm:flex-wrap items-center gap-1.5 sm:gap-2 -mx-1 px-1">
           <button onClick={() => { setMapFilter("todos"); setEsp(""); setRadio(0); }} className={chip(mapFilter === "todos")}>Todo ({allPoints.length})</button>
           {CAPAS.filter(([k]) => counts[k]).map(([k, label, color]) => (
             <button key={k} onClick={() => { setMapFilter(k); if (k !== "profesional") setEsp(""); }} className={chip(mapFilter === k)}>
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: color }} /> {label} ({counts[k]})
             </button>
           ))}
-        </div>
+        </Deslizar>
 
         {mapFilter === "profesional" && especialidades.length > 0 && (
           <select value={esp} onChange={(e) => setEsp(e.target.value)} aria-label="Especialidad" className="shrink-0 h-9 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[13px] sm:text-sm font-bold max-w-[150px]">

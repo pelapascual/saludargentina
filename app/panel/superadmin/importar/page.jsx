@@ -1,4 +1,5 @@
 "use client";
+import Deslizar from "../../../../components/Deslizar";
 
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
@@ -136,7 +137,7 @@ export default function Importar() {
             <Tag tone="amber">{cuenta("ya existe") + cuenta("repetida en el archivo")} duplicadas</Tag>
             {cuenta("sin nombre") > 0 && <Tag tone="red">{cuenta("sin nombre")} sin nombre</Tag>}
           </div>
-          <div className="overflow-x-auto max-h-[420px]">
+          <Deslizar className="max-h-[420px]">
             <table className="w-full text-sm">
               <thead className="text-left text-slate-500"><tr><th className="py-2">Cargar</th>{T.cols.map((c) => <th key={c} className="capitalize">{c.replace("_", " ")}</th>)}<th>Estado</th></tr></thead>
               <tbody>
@@ -149,7 +150,7 @@ export default function Importar() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Deslizar>
           <div className="flex gap-2">
             <button onClick={confirmar} className="h-11 px-5 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm">Cargar {visibles.filter(([f]) => f._ok).length} seleccionadas</button>
             <button onClick={() => setFilas(null)} className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm">Cancelar</button>
