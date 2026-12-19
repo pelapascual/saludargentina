@@ -6,6 +6,8 @@ import { Search, Store } from "lucide-react";
 import useAppData from "../../lib/useAppData";
 import SiteHeader from "../../components/SiteHeader";
 import Avisarme from "../../components/Avisarme";
+import Compartir from "../../components/Compartir";
+import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
 
 // Mercado: productos de los comercios de salud, con filtros y "Avisarme" por precio o stock.
 const norm = (t) => (t || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -19,6 +21,7 @@ export default function Mercado() {
   const [max, setMax] = useState("");
   const [stock, setStock] = useState(false);
   const [orden, setOrden] = useState("relevancia");
+  const [cols, setCols] = useColumnas("mercado", 3);
   useEffect(() => { const sp = new URLSearchParams(window.location.search); setQ(sp.get("q") || ""); setCat(sp.get("categoria") || ""); }, []);
 
   const productos = data.products || [];
@@ -62,9 +65,9 @@ export default function Mercado() {
           </select>
           <label className="h-11 px-3 inline-flex items-center gap-2 text-sm font-bold cursor-pointer"><input type="checkbox" checked={stock} onChange={(e) => setStock(e.target.checked)} className="w-4 h-4 accent-emerald-500" /> Solo con stock</label>
         </div>
-        <p className="text-sm font-bold text-slate-500">{lista.length} {lista.length === 1 ? "producto" : "productos"}</p>
+        <div className="flex items-center justify-between gap-3 flex-wrap"><p className="text-sm font-bold text-slate-500">{lista.length} {lista.length === 1 ? "producto" : "productos"}</p><Columnas value={cols} onChange={setCols} /></div>
         {lista.length === 0 && <p className="text-sm">No encontramos productos con esos filtros.</p>}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className={`${gridCols(cols, "grid-cols-1 sm:grid-cols-2")} gap-3`}>
           {lista.map((p) => {
             const c = comercios[p.comercioId];
             const sin = Number(p.stock) <= 0;
@@ -85,6 +88,7 @@ export default function Mercado() {
                 {c && <Link href={`/ficha/e${c.id}`} className="text-sm text-slate-500 hover:underline flex items-center gap-1"><Store className="w-4 h-4" /> {c.name}{c.zone ? ` · ${c.zone}` : ""}</Link>}
                 <div className="flex gap-2 mt-auto pt-1">
                   {c && <Link href={`/ficha/e${c.id}`} className="h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center">Consultar</Link>}
+                  <Compartir titulo={p.name} url={`/mercado?q=${encodeURIComponent(p.name)}`} className="h-10 w-10 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center hover:border-celeste-600" />
                   <Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link="/mercado/" precio={p.price} className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center gap-1.5" />
                 </div>
               </div>

@@ -1,4 +1,5 @@
 "use client";
+import Deslizar from "../../../../components/Deslizar";
 
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
@@ -110,8 +111,8 @@ export default function Productos() {
         </div>
         {preview && (
           <>
-            <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-slate-500"><tr>{COLS.map((c) => <th key={c} className="py-1 capitalize">{c}</th>)}<th>Estado</th></tr></thead>
-              <tbody>{preview.map((f, i) => <tr key={i} className="border-t border-slate-100 dark:border-slate-800">{COLS.map((c) => <td key={c} className="py-1.5 pr-3">{c === "precio" ? $(f[c]) : f[c]}</td>)}<td><Tag tone={f._estado === "nuevo" ? "menta" : f._estado === "actualiza" ? "celeste" : "red"}>{f._estado}</Tag></td></tr>)}</tbody></table></div>
+            <Deslizar><table className="w-full text-sm"><thead className="text-left text-slate-500"><tr>{COLS.map((c) => <th key={c} className="py-1 capitalize">{c}</th>)}<th>Estado</th></tr></thead>
+              <tbody>{preview.map((f, i) => <tr key={i} className="border-t border-slate-100 dark:border-slate-800">{COLS.map((c) => <td key={c} className="py-1.5 pr-3">{c === "precio" ? $(f[c]) : f[c]}</td>)}<td><Tag tone={f._estado === "nuevo" ? "menta" : f._estado === "actualiza" ? "celeste" : "red"}>{f._estado}</Tag></td></tr>)}</tbody></table></Deslizar>
             <div className="flex gap-2"><button onClick={confirmar} className={btn()}>Confirmar carga</button><button onClick={() => setPreview(null)} className={btn(false)}>Cancelar</button></div>
           </>
         )}
@@ -137,7 +138,7 @@ export default function Productos() {
                 </div>
               )
             ) : <p className="text-xs text-slate-500">Acciones en lote: desde el plan Full.</p>}
-            <div className="overflow-x-auto">
+            <Deslizar>
               <table className="w-full text-sm">
                 <thead className="text-left text-slate-500"><tr><th></th><th>Foto</th><th>SKU</th><th>Nombre</th><th>Precio</th><th>Stock</th><th>Estado</th></tr></thead>
                 <tbody>
@@ -154,7 +155,7 @@ export default function Productos() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Deslizar>
           </>
         )}
       </Card>

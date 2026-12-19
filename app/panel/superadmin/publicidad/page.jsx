@@ -1,4 +1,5 @@
 "use client";
+import Deslizar from "../../../../components/Deslizar";
 
 import { useState } from "react";
 import PanelLayout, { Card, Btn, Stat, Tag } from "../../../../components/PanelLayout";
@@ -45,7 +46,7 @@ export default function Publicidad() {
             <button key={f} onClick={() => setFiltro(f)} className={`px-3 py-1.5 rounded-full text-xs font-bold capitalize ${filtro === f ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-slate-100 dark:bg-slate-800"}`}>{f === "revision" ? "En revisión" : f}</button>
           ))}
         </div>
-        <div className="overflow-x-auto">
+        <Deslizar>
           <table className="w-full text-sm">
             <thead className="text-left text-slate-500"><tr><th className="py-2">Anunciante</th><th>Espacio</th><th>Segmento</th><th>Fechas</th><th>Vistas / clics</th><th>Estado</th></tr></thead>
             <tbody>
@@ -61,7 +62,7 @@ export default function Publicidad() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Deslizar>
       </Card>
 
       <div className="grid lg:grid-cols-2 gap-5">

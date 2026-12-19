@@ -1,4 +1,5 @@
 "use client";
+import Deslizar from "../../../components/Deslizar";
 
 import PanelLayout, { Card, Row, Tag, Btn } from "../../../components/PanelLayout";
 
@@ -43,7 +44,7 @@ export default function PanelPaciente() {
         </Card>
       </div>
       <Card title="Mis estudios">
-        <div className="overflow-x-auto">
+        <Deslizar>
           <table className="w-full text-sm min-w-[720px]">
             <thead><tr className="text-left text-slate-500">{["Fecha", "Estudio", "Valor o resultado", "Lo pidió", "Dónde", "Resultado"].map((h) => <th key={h} className="py-2 pr-3 font-semibold">{h}</th>)}</tr></thead>
             <tbody>
@@ -59,7 +60,7 @@ export default function PanelPaciente() {
               ))}
             </tbody>
           </table>
-        </div>
+        </Deslizar>
         <p className="text-xs text-slate-500">Guardás el link que te da el laboratorio en vez del archivo, así no ocupa espacio. El especialista y el centro quedan vinculados a sus fichas. Fase 2: si ellos usan la app, el estudio les llega solo.</p>
       </Card>
       <div className="grid md:grid-cols-2 gap-5">

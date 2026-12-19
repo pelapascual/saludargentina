@@ -9,6 +9,9 @@ import { useRouter } from "next/navigation";
 import InteractiveMapSection from "../components/InteractiveMapSection";
 import SiteHeader from "../components/SiteHeader";
 import PedirNombre from "../components/PedirNombre";
+import Deslizar from "../components/Deslizar";
+import Compartir from "../components/Compartir";
+import Columnas, { useColumnas, gridCols } from "../components/Columnas";
 import HealthSearchBot from "../components/HealthSearchBot";
 import { loadAppData } from "../lib/store";
 import { DEFAULT_SALUD_DATA } from "../data/seedData";
@@ -35,6 +38,8 @@ export default function HomePage() {
   const [nombre, setNombre] = useState("");
   const [todasOS, setTodasOS] = useState(false);
   const [coords, setCoords] = useState(null);
+  const [colServ, setColServ] = useColumnas("inicio_servicios", 4);
+  const [colProd, setColProd] = useColumnas("inicio_productos", 4);
   const router = useRouter();
   // Zonas: en Mendoza las de siempre; en otras provincias, las que más lugares tienen
   const prov = data.provincia || "Mendoza";
@@ -64,14 +69,14 @@ export default function HomePage() {
             Toda la salud cerca tuyo, <em className="font-serif font-medium text-menta">en un solo mapa.</em>
           </h1>
           <div className="bg-noche-2 border border-noche-3 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col gap-3 sm:gap-4 max-w-5xl">
-            <div className="flex gap-1 overflow-x-auto -mx-1 px-1 sm:flex-wrap" role="tablist">
+            <Deslizar className="flex gap-1 -mx-1 px-1 sm:flex-wrap" role="tablist">
               {TABS.map((t, i) => (
                 <button key={t} role="tab" aria-selected={tab === i} onClick={() => (t === "Mercado" ? router.push("/mercado/") : setTab(i))}
                   className={`shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-sm sm:text-[15px] font-bold transition ${tab === i ? "bg-menta text-[#0B1A30]" : "text-slate-300 hover:text-white"}`}>
                   {t}
                 </button>
               ))}
-            </div>
+            </Deslizar>
             <form className="flex gap-2 sm:gap-2.5 flex-wrap" onSubmit={(e) => { e.preventDefault(); buscar(q.trim() || TABS[tab], donde); }}>
               <label className="flex-[1_1_100%] sm:flex-[1_1_320px] h-12 sm:h-14 bg-white rounded-2xl flex items-center px-4">
                 <span className="sr-only">Especialidad u obra social</span>
@@ -120,18 +125,19 @@ export default function HomePage() {
         </section>
 
         <section className="flex flex-col gap-4">
-          <SectionTitle a="Servicios" b="destacados" href="/profesionales" link="Ver todos" />
+          <SectionTitle a="Servicios" b="destacados" href="/profesionales" link="Ver todos" cols={<Columnas value={colServ} onChange={setColServ} />} />
           <div className="flex gap-2 flex-wrap">
             {CHIPS.map((c, i) => (
               <button key={c} onClick={() => setChip(i)} className={`h-9 px-4 rounded-full text-sm font-semibold ${chip === i ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{c}</button>
             ))}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className={`${gridCols(colServ)} gap-5`}>
             {featured.map((e, i) => (
               <Link href={`/ficha/e${e.id}`} key={e.id} className="text-noche dark:text-slate-100 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col">
                 <div className={`h-32 ${TINTS[i % TINTS.length]} flex items-end p-3 gap-1.5`}>
                   {i === 0 && <span className="text-[11px] font-bold px-2 py-1 rounded-lg bg-noche text-white">Destacado</span>}
                   {e.nextSlot && <span className="text-[11px] font-bold px-2 py-1 rounded-lg bg-menta text-[#0B1A30]">{e.nextSlot}</span>}
+                  <span className="ml-auto"><Compartir titulo={e.name} url={`/ficha/e${e.id}`} /></span>
                 </div>
                 <div className="p-4 flex flex-col gap-1.5 flex-1">
                   <h3 className="font-extrabold text-base">{e.name}</h3>
@@ -148,12 +154,12 @@ export default function HomePage() {
         </section>
 
         <section className="flex flex-col gap-4">
-          <SectionTitle a="Productos" b="destacados" href="/mercado" link="Ver todos" />
+          <SectionTitle a="Productos" b="destacados" href="/mercado" link="Ver todos" cols={<Columnas value={colProd} onChange={setColProd} />} />
           {productos.length ? (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+            <div className={`${gridCols(colProd, "grid-cols-2")} gap-3 sm:gap-5`}>
               {productos.map((p) => (
                 <Link href={`/mercado?q=${encodeURIComponent(p.name)}`} key={p.id} className="text-noche dark:text-slate-100 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col hover:border-celeste-600">
-                  <div className="h-24 sm:h-28 bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste"><ShoppingBag className="w-8 h-8" /></div>
+                  <div className="relative h-24 sm:h-28 bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste"><ShoppingBag className="w-8 h-8" /><span className="absolute top-2 right-2"><Compartir titulo={p.name} url={`/mercado?q=${encodeURIComponent(p.name)}`} /></span></div>
                   <div className="p-3 sm:p-4 flex flex-col gap-1 flex-1">
                     <p className="text-xs font-bold text-celeste-600 dark:text-celeste">{p.category}</p>
                     <h3 className="font-extrabold text-sm sm:text-base leading-snug">{p.name}</h3>
@@ -188,7 +194,8 @@ export default function HomePage() {
             {(data.pharmacies || []).map((p) => (
               <div key={p.id} className="flex justify-between items-center gap-3 py-3 border-b border-noche-3">
                 <Link href={`/ficha/f${p.id}`} className="text-white"><div className="font-bold">{p.name}</div><div className="text-sm text-slate-400">{p.address} · {p.hours}</div></Link>
-                <a href={`tel:${(p.phone || "").replace(/\s/g, "")}`} aria-label={`Llamar a ${p.name}`} className="w-10 h-10 rounded-xl bg-noche-2 flex items-center justify-center text-menta"><Phone className="w-4 h-4" /></a>
+                <div className="flex gap-2 shrink-0"><Compartir titulo={p.name} url={`/ficha/f${p.id}`} className="w-10 h-10 rounded-xl bg-noche-2 flex items-center justify-center text-celeste" />
+                <a href={`tel:${(p.phone || "").replace(/\s/g, "")}`} aria-label={`Llamar a ${p.name}`} className="w-10 h-10 rounded-xl bg-noche-2 flex items-center justify-center text-menta"><Phone className="w-4 h-4" /></a></div>
               </div>
             ))}
             <a href={`https://wa.me/?text=${encodeURIComponent("Farmacias de turno hoy en Salud Argentina: https://saludargentina.com.ar")}`} className="text-menta font-bold mt-4">Compartir por WhatsApp →</a>
@@ -238,10 +245,11 @@ export default function HomePage() {
   );
 }
 
-function SectionTitle({ a, b, href, link }) {
+function SectionTitle({ a, b, href, link, cols }) {
   return (
     <div className="flex justify-between items-baseline gap-4 flex-wrap">
       <h2 className="text-3xl font-extrabold tracking-tight">{a} <em className="font-serif font-medium">{b}</em></h2>
+      {cols && <div className="ml-auto">{cols}</div>}
       <Link href={href} className="font-bold text-celeste-600">{link} →</Link>
     </div>
   );

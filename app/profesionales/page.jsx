@@ -8,6 +8,8 @@ import { Search, MapPin, ShieldCheck, Star, Video, Phone } from "lucide-react";
 import { MEDIOS } from "../../components/MediosPago";
 import { linkMatricula } from "../../lib/matricula";
 import Avisarme from "../../components/Avisarme";
+import Compartir from "../../components/Compartir";
+import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
 import SiteHeader from "../../components/SiteHeader";
 import PedirTurno, { DISPONIBLE } from "../../components/PedirTurno";
 import { loadAppData } from "../../lib/store";
@@ -28,6 +30,7 @@ export default function Profesionales() {
   const [q, setQ] = useState("");
   const [zona, setZona] = useState("");
   const [obra, setObra] = useState("");
+  const [cols, setCols] = useColumnas("profesionales", 1);
   const [esp, setEsp] = useState([]);
   const [tele, setTele] = useState(false);
   const [presencial, setPresencial] = useState(false);
@@ -85,9 +88,10 @@ export default function Profesionales() {
         </aside>
 
         <main className="flex-[999_1_560px] min-w-0 flex flex-col gap-4">
-          <p className="text-sm text-slate-500">{lista.length} profesionales{zona ? ` en ${zona}` : ""}{obra ? ` que atienden ${obra}` : ""}</p>
+          <div className="flex items-center justify-between gap-3 flex-wrap"><p className="text-sm text-slate-500">{lista.length} profesionales{zona ? ` en ${zona}` : ""}{obra ? ` que atienden ${obra}` : ""}</p><Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} /></div>
+          <div className={`${gridCols(cols)} gap-4`}>
           {lista.map((p) => (
-            <article key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 grid lg:grid-cols-[1.3fr_1fr] gap-5">
+            <article key={p.id} className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 grid ${cols === 1 ? "lg:grid-cols-[1.3fr_1fr]" : ""} gap-5`}>
               <div className="flex gap-4">
                 <div className="w-20 h-20 rounded-full bg-celeste-50 shrink-0 flex items-center justify-center text-2xl font-extrabold text-celeste-600">{p.name.replace(/^(Dra?\.|Lic\.)\s*/, "")[0]}</div>
                 <div className="flex flex-col gap-1.5 min-w-0">
@@ -123,12 +127,14 @@ export default function Profesionales() {
                 </div>
                 <div className="flex gap-2 mt-1">
                   {p.showWhatsapp && p.phone && <a href={`tel:${p.phone}`} className="flex-1 h-10 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center justify-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
+                  <Compartir titulo={p.name} url={`/ficha/e${p.id}`} className="h-10 w-10 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center" />
                   <Avisarme objetoTipo="profesional" objetoId={`e${p.id}`} nombre={p.name} link={`/ficha/e${p.id}`} className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center gap-1.5" />
                   <PedirTurno nombre={p.name} obrasSociales={p.insurances || []} label="Reservar" className="flex-1 h-10 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm" />
                 </div>
               </div>
             </article>
           ))}
+          </div>
           {lista.length === 0 && <p className="text-slate-500">No hay profesionales con esos filtros. Probá sacar alguno.</p>}
         </main>
       </div>
