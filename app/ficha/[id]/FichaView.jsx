@@ -10,6 +10,8 @@ import { capaDe, CAPAS } from "../../../components/InteractiveMapSection";
 import SiteHeader from "../../../components/SiteHeader";
 import MiniMap from "../../../components/MiniMap";
 import PedirTurno from "../../../components/PedirTurno";
+import IconoEspecialidad from "../../../components/IconoEspecialidad";
+import { separarCategoria } from "../../../lib/categorias";
 import Avisarme from "../../../components/Avisarme";
 import MediosPago from "../../../components/MediosPago";
 import PedirAdministrar from "../../../components/PedirAdministrar";
@@ -38,7 +40,7 @@ function find(data, id) {
 const slugGuia = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 const SUB_GUIA = { hospital: "Hospitales", clinica: "Clínicas", salita: "Salitas y centros de salud", centro: "Centros médicos", vacunatorio: "Vacunatorios", consultorio: "Consultorios", guardia: "Guardias" };
-const guiaDe = (it) => (it.type === "farmacia" ? "Farmacias" : SUB_GUIA[it.subtipo] || it.category || "");
+const guiaDe = (it) => (it.type === "farmacia" ? "Farmacias" : SUB_GUIA[it.subtipo] || (it.type === "profesional" ? (it.category || "").split(/\s*[·\/]\s*/)[0].trim() : it.category) || "");
 
 export default function FichaView({ id: idBuild }) {
   // El id real sale de la URL (sirve también para fichas nuevas que no existían al publicar)
@@ -106,7 +108,11 @@ export default function FichaView({ id: idBuild }) {
           <img src={fotos[0]} alt={item.name} className="w-full h-56 sm:h-80 object-cover rounded-3xl" />
         ) : (
           <div className="w-full h-40 sm:h-56 rounded-3xl grid place-items-center text-white relative overflow-hidden" style={{ background: `linear-gradient(135deg, ${st.color}, #13213B)` }}>
-            <span className="text-6xl sm:text-7xl font-extrabold opacity-90">{st.glyph}</span>
+            {item.type === "profesional" ? (
+              <IconoEspecialidad categoria={separarCategoria((item.category || "").split(/\s*·\s*/)[0]).cat} size={96} className="opacity-90" />
+            ) : (
+              <span className="text-6xl sm:text-7xl font-extrabold opacity-90">{st.glyph}</span>
+            )}
             <span className="absolute bottom-3 right-3 text-xs bg-black/30 px-2.5 py-1 rounded-full flex items-center gap-1"><ImagePlus className="w-3.5 h-3.5" /> Sin fotos todavía</span>
           </div>
         )}
