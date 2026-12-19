@@ -52,7 +52,7 @@ export default function SiteHeader({ subtitle }) {
         <ProvinciaSelect />
         <div className="flex-1" />
         <Link href="/mercado" className="hidden sm:flex items-center gap-2 h-10 px-4 rounded-xl bg-celeste text-[#0B1A30] text-sm font-extrabold hover:brightness-95">
-          <ShoppingBag className="w-4 h-4" /> Mercado
+          <ShoppingBag className="w-4 h-4" /> Market
         </Link>
         <button onClick={enableNotifications} className={`${iconBtn} relative`} aria-label="Activar notificaciones" title="Notificaciones">
           <Bell className="w-5 h-5" />

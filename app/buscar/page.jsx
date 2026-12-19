@@ -11,6 +11,7 @@ import Avisarme from "../../components/Avisarme";
 import Compartir from "../../components/Compartir";
 import { useUbicacion, ordenar, km, kmTexto } from "../../lib/cerca";
 import Deslizar from "../../components/Deslizar";
+import { vendedorDe } from "../../lib/productoCampos";
 import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
 import { capaDe, CAPAS } from "../../components/InteractiveMapSection";
 import { loadAppData } from "../../lib/store";
@@ -62,8 +63,8 @@ export default function Buscar() {
   const servicios = ver("servicios") ? ents.filter(esComercio) : [];
   const farmacias = ordenar((data.pharmacies || []).filter((p) => hit(`farmacia turno ${p.name} ${p.area} ${p.address}`) && enZona(`${p.area} ${p.address}`) && abiertoOk(p) && (!deTurno || (p.deTurno ?? /turno/i.test(p.hours || "")))), orden, ubic.yo);
   const comercioDe = Object.fromEntries((data.entities || []).filter((e) => e.type === "comerciante").map((e) => [e.id, e]));
-  const productos = (tipo === "productos" || (tipo === "todo" && words.length) ? (data.products || []).filter((p) => hit(`${p.name} ${p.category} ${comercioDe[p.comercioId]?.name || ""}`) && (!conStock || Number(p.stock) > 0) && (!zonaSel || comercioDe[p.comercioId]?.zone === zonaSel)) : [])
-    .map((p) => ({ ...p, _d: km(ubic.yo, comercioDe[p.comercioId]) }))
+  const productos = (tipo === "productos" || (tipo === "todo" && words.length) ? (data.products || []).filter((p) => hit(`${p.name} ${p.category} ${p.descripcion || ""} ${vendedorDe(p, data)?.name || ""}`) && (!conStock || Number(p.stock) > 0) && (!zonaSel || vendedorDe(p, data)?.zone === zonaSel) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto)) : [])
+    .map((p) => { const v = vendedorDe(p, data); return { ...p, _v: v, _d: km(ubic.yo, v) }; })
     .sort((a, b) => (orden === "cerca" && ubic.yo ? (a._d ?? 1e9) - (b._d ?? 1e9) : 0) || (orden === "menor" ? a.price - b.price : orden === "mayor" ? b.price - a.price : 0));
   const verFarmacias = tipo === "farmacias" || deTurno || (tipo === "todo" && (!words.length || words.some((w) => "farmacia turno".includes(w))));
 
@@ -105,6 +106,17 @@ export default function Buscar() {
         {ubic.aviso && <p role="status" className="text-sm font-bold text-celeste-600 dark:text-celeste -mt-4">{ubic.aviso}</p>}
         <h1 className="text-3xl font-extrabold tracking-tight -mb-3">{q ? <>Resultados para <span className="font-serif italic font-medium text-menta-700 dark:text-menta">{q}</span></> : "Toda la guía"}{donde && ` en ${donde}`}</h1>
 
+        {(productos.length > 0 || tipo === "productos") && (
+          <Grupo titulo={conStock ? "Productos con stock" : "Productos"} n={productos.length} vacio="No encontramos productos con eso. Probá en el Market.">
+            {productos.map((p) => (
+              <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex justify-between items-center gap-3">
+                <div><Link href={`/mercado/producto?id=${p.id}`} className="font-bold hover:underline">{p.name}</Link><div className="text-sm text-slate-500">{p.category} · ${Number(p.price).toLocaleString("es-AR")}</div>
+                  <div className="text-xs font-bold mt-1">{p._v && <Link href={p._v.href} className="text-celeste-600 dark:text-celeste hover:underline">{p._v.name}</Link>}{p._v && estadoAhora(p._v) && <span className={estadoAhora(p._v).abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}> · {estadoAhora(p._v).abierto ? "Abierto" : "Cerrado"}</span>}{p._d != null && <span className="text-slate-500"> · a {kmTexto(p._d)}</span>} · <span className={Number(p.stock) > 0 ? "text-menta-700 dark:text-menta" : "text-slate-400"}>{Number(p.stock) > 0 ? "Hay stock" : "Sin stock"}</span></div></div>
+                <div className="flex gap-1.5 shrink-0"><Compartir titulo={p.name} url={`/mercado/producto?id=${p.id}`} className="h-9 w-9 rounded-lg border border-slate-300 dark:border-slate-700 flex items-center justify-center" /><Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link="/buscar" precio={p.price} className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" /></div>
+              </div>
+            ))}
+          </Grupo>
+        )}
         {ver("profesionales") && <Grupo titulo="Profesionales" n={especialistas.length} vacio="No hay especialistas cargados con eso todavía. Mirá los lugares de abajo.">
           {especialistas.map((e) => (
             <div key={e.id} className="relative">
@@ -125,17 +137,6 @@ export default function Buscar() {
         {verFarmacias && (
           <Grupo titulo={deTurno ? "Farmacias de turno" : "Farmacias"} n={farmacias.length} vacio="No encontramos farmacias con esos filtros.">
             {farmacias.map((p) => <Tarjeta key={p.id} dist={km(ubic.yo, p)} demo={p.demo} href={`/ficha/f${p.id}`} titulo={p.name} sub={`${p.hours} · ${p.area}`} extra={<Estado x={p} />} />)}
-          </Grupo>
-        )}
-        {(productos.length > 0 || tipo === "productos") && (
-          <Grupo titulo={conStock ? "Productos con stock" : "Productos"} n={productos.length} vacio="No encontramos productos con eso. Probá en el Mercado.">
-            {productos.map((p) => (
-              <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex justify-between items-center gap-3">
-                <div><b>{p.name}</b><div className="text-sm text-slate-500">{p.category} · ${Number(p.price).toLocaleString("es-AR")}</div>
-                  <div className="text-xs font-bold mt-1">{comercioDe[p.comercioId]?.name && <Link href={`/ficha/e${p.comercioId}`} className="text-celeste-600 dark:text-celeste hover:underline">{comercioDe[p.comercioId].name}</Link>}{p._d != null && <span className="text-slate-500"> · a {kmTexto(p._d)}</span>} · <span className={Number(p.stock) > 0 ? "text-menta-700 dark:text-menta" : "text-slate-400"}>{Number(p.stock) > 0 ? "Hay stock" : "Sin stock"}</span></div></div>
-                <div className="flex gap-1.5 shrink-0"><Compartir titulo={p.name} url={`/mercado?q=${encodeURIComponent(p.name)}`} className="h-9 w-9 rounded-lg border border-slate-300 dark:border-slate-700 flex items-center justify-center" /><Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link="/buscar" precio={p.price} className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" /></div>
-              </div>
-            ))}
           </Grupo>
         )}
       </main>

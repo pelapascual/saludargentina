@@ -63,7 +63,7 @@ export default function PanelComercio() {
             </div>
           ))}
         </div>
-        <p className="text-xs text-slate-500">Los particulares también pueden publicar cosas usadas en el Mercado gratis. No se publican medicamentos con receta ni productos sin aprobación de ANMAT.</p>
+        <p className="text-xs text-slate-500">Los particulares también pueden publicar cosas usadas en el Market gratis. No se publican medicamentos con receta ni productos sin aprobación de ANMAT.</p>
       </Card>
     </PanelLayout>
   );

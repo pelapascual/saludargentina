@@ -10,7 +10,7 @@ import PanelLayout, { Card, Btn, Stat } from "../../../components/PanelLayout";
 // Visitas a fichas por día (datos de ejemplo, últimos 30 días)
 const VISITAS = [0, 0, 1, 0, 2, 1, 0, 3, 2, 4, 3, 5, 2, 6, 4, 8, 7, 5, 9, 12, 10, 8, 14, 11, 16, 13, 18, 22, 19, 25];
 const PLANES = [["Básico", 64], ["Intermedio", 18], ["Pro", 9], ["Full", 5], ["Tienda", 3]];
-const REVISAR = [["3", "profesionales para verificar matrícula"], ["5", "reseñas para aprobar"], ["2", "publicaciones del Mercado en moderación"], ["1", "comprobante de pago"]];
+const REVISAR = [["3", "profesionales para verificar matrícula"], ["5", "reseñas para aprobar"], ["2", "publicaciones del Market en moderación"], ["1", "comprobante de pago"]];
 
 const KEY = "salud_argentina_dash_v1";
 const DEFAULT_ORDER = ["metricas", "revisar", "visitas", "planes", "plata", "crm"];

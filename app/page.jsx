@@ -16,7 +16,7 @@ import HealthSearchBot from "../components/HealthSearchBot";
 import { loadAppData } from "../lib/store";
 import { DEFAULT_SALUD_DATA } from "../data/seedData";
 
-const TABS = ["Profesionales", "Clínicas y guardias", "Farmacias de turno", "Vacunatorios", "Mercado"];
+const TABS = ["Profesionales", "Clínicas y guardias", "Farmacias de turno", "Vacunatorios", "Market"];
 const ZONES_MZA = ["Ciudad", "Godoy Cruz", "Guaymallén", "Las Heras", "Maipú", "Chacras", "Luján"];
 const CHIPS = ["Todo", "Turno hoy", "Teleconsulta", "Acepta OSEP", "Acepta PAMI", "Abierto ahora"];
 import { OBRAS_SOCIALES as OBRAS } from "../lib/obrasSociales";
@@ -73,7 +73,7 @@ export default function HomePage() {
           <div className="bg-noche-2 border border-noche-3 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col gap-3 sm:gap-4 max-w-5xl">
             <Deslizar className="flex gap-1 -mx-1 px-1 sm:flex-wrap" role="tablist">
               {TABS.map((t, i) => (
-                <button key={t} role="tab" aria-selected={tab === i} onClick={() => (t === "Mercado" ? router.push("/mercado/") : setTab(i))}
+                <button key={t} role="tab" aria-selected={tab === i} onClick={() => (t === "Market" ? router.push("/mercado/") : setTab(i))}
                   className={`shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-sm sm:text-[15px] font-bold transition ${tab === i ? "bg-menta text-[#0B1A30]" : "text-slate-300 hover:text-white"}`}>
                   {t}
                 </button>
@@ -160,8 +160,8 @@ export default function HomePage() {
           {productos.length ? (
             <div className={`${gridCols(colProd, "grid-cols-2", colProdOk)} gap-3 sm:gap-5`}>
               {productos.map((p) => (
-                <Link href={`/mercado?q=${encodeURIComponent(p.name)}`} key={p.id} className="text-noche dark:text-slate-100 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col hover:border-celeste-600">
-                  <div className="relative h-24 sm:h-28 bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste"><ShoppingBag className="w-8 h-8" /><span className="absolute top-2 right-2"><Compartir titulo={p.name} url={`/mercado?q=${encodeURIComponent(p.name)}`} /></span></div>
+                <Link href={`/mercado/producto?id=${p.id}`} key={p.id} className="text-noche dark:text-slate-100 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col hover:border-celeste-600">
+                  <div className="relative h-24 sm:h-28 bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste"><ShoppingBag className="w-8 h-8" /><span className="absolute top-2 right-2"><Compartir titulo={p.name} url={`/mercado/producto?id=${p.id}`} /></span></div>
                   <div className="p-3 sm:p-4 flex flex-col gap-1 flex-1">
                     <p className="text-xs font-bold text-celeste-600 dark:text-celeste">{p.category}</p>
                     <h3 className="font-extrabold text-sm sm:text-base leading-snug">{p.name}</h3>
@@ -175,7 +175,7 @@ export default function HomePage() {
               ))}
             </div>
           ) : (
-            <Link href="/mercado" className="bg-celeste-50 dark:bg-slate-900 border border-celeste/40 rounded-2xl p-5 font-bold text-noche dark:text-slate-100 flex items-center gap-3"><ShoppingBag className="w-5 h-5 text-celeste-600" /> Entrá al Mercado: farmacias, ópticas y ortopedias con precios y stock →</Link>
+            <Link href="/mercado" className="bg-celeste-50 dark:bg-slate-900 border border-celeste/40 rounded-2xl p-5 font-bold text-noche dark:text-slate-100 flex items-center gap-3"><ShoppingBag className="w-5 h-5 text-celeste-600" /> Entrá al Market: farmacias, ópticas y ortopedias con precios y stock →</Link>
           )}
         </section>
 

@@ -35,7 +35,7 @@ export default function BottomBar() {
   if (path.startsWith("/admin")) return null;
 
   const items = [
-    ["/", "Inicio", Home], ["/buscar", "Buscar", Search], ["/mapa", "Mapa", Map], ["/mercado", "Mercado", ShoppingBag],
+    ["/", "Inicio", Home], ["/buscar", "Buscar", Search], ["/mapa", "Mapa", Map], ["/mercado", "Market", ShoppingBag],
     ["ajustes", "Ajustes", SlidersHorizontal], ["/panel/paciente", "Cuenta", User]
   ];
   const active = (h) => (h === "/" ? path === "/" : path.startsWith(h));

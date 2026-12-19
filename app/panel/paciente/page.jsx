@@ -23,7 +23,7 @@ const MEDS = [
 export default function PanelPaciente() {
   return (
     <PanelLayout role="Paciente" who="Juan P."
-      nav={["Inicio|/panel/paciente", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis turnos", "Mis estudios", "Mi historia clínica", "Ficha de emergencia", "Mi familia", "Favoritos", "Mis alertas|/panel/alertas", "Mercado", "Mis publicaciones", "Configuración"]}
+      nav={["Inicio|/panel/paciente", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis turnos", "Mis estudios", "Mi historia clínica", "Ficha de emergencia", "Mi familia", "Favoritos", "Mis alertas|/panel/alertas", "Market", "Mis publicaciones", "Configuración"]}
       title="Hola, Juan" action={<Btn>Cargar un estudio</Btn>}>
       <div className="grid md:grid-cols-3 gap-5">
         <Card title="Próximo turno">
@@ -86,7 +86,7 @@ export default function PanelPaciente() {
           <Row a="Clínica Chacras Salud · Guardia 14/12" b={<span className="text-xl text-slate-300">★★★★★</span>} />
           <Row a="Farmacia Chacras Centro · 10/12" b={<span className="text-xl text-amber-500">★★★★<span className="text-slate-300">★</span></span>} />
         </Card>
-        <Card title="Mercado: cerca tuyo">
+        <Card title="Market: cerca tuyo">
           <Row a="Silla de ruedas plegable · usada" b="$180.000" />
           <Row a="Tensiómetro digital · Ortopedia Cuyo" b="$48.500" />
           <Btn ghost>Publicar algo que ya no uso</Btn>
