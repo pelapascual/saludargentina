@@ -52,7 +52,8 @@ export default function Buscar() {
   const SINONIMOS = { dentista: ["odontolog"], odontologo: ["dentista"], odontologa: ["dentista"], odontologia: ["dentista"], dentista: ["odontolog"] };
   const words = norm(q).split(/\s+/).filter((w) => w.length > 2);
   const formasDe = words.map((w) => [w, w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w + "s", ...(SINONIMOS[w] || [])]);
-  const hit = (txt) => !words.length || formasDe.some((fs) => fs.some((f) => norm(txt).includes(f)));
+  // Hay que encontrar todas las palabras buscadas: «clínica francesa» no trae todas las clínicas, solo las que tienen «francesa».
+  const hit = (txt) => !words.length || formasDe.every((fs) => fs.some((f) => norm(txt).includes(f)));
   const enZona = (z) => !donde || norm(z).includes(norm(donde));
   const texto = (e) => `${e.name} ${e.category} ${(e.expertoEn || []).join(" ")} ${(e.tags || e.especialidades || []).join(" ")} ${(e.insurances || []).join(" ")} ${e.zone}`;
   const abiertoOk = (x) => !abiertos || estadoAhora(x)?.abierto;
