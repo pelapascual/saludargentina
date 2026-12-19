@@ -11,6 +11,8 @@ import { OBRAS_SOCIALES } from "../../../lib/obrasSociales";
 import { DIAS } from "../../../lib/horarios";
 import { limites } from "../../../lib/planes";
 import useAppData from "../../../lib/useAppData";
+import { loadAppData } from "../../../lib/store";
+import { syncDirectorio } from "../../../lib/api";
 import { ATRIBUTOS, CONDICIONES, MARCAS } from "../../../lib/producto";
 import { PROVINCIAS } from "../../../lib/provincia";
 
@@ -25,6 +27,14 @@ const TK = "salud_argentina_token_v1", ATK = "salud_argentina_admin_token_v1";
 
 export default function MiFicha() {
   const [data] = useAppData();
+  // Todas las instituciones y negocios de la base (sin filtrar por provincia), para elegir las sedes
+  const [lugaresDB, setLugaresDB] = useState([]);
+  useEffect(() => {
+    const cargarLugares = () => setLugaresDB(loadAppData().entities || []);
+    syncDirectorio().finally(cargarLugares);
+    window.addEventListener("salud:data", cargarLugares);
+    return () => window.removeEventListener("salud:data", cargarLugares);
+  }, []);
   const [admin, setAdmin] = useState(false);
   const [fichas, setFichas] = useState(null);
   const [id, setId] = useState(null);
@@ -104,7 +114,7 @@ export default function MiFicha() {
       )}
 
       {esPro ? (
-        <Sedes sedes={f.sedes || []} onChange={(v) => set("sedes", v)} lugares={(data.entities || []).filter((x) => x.type !== "profesional")} obrasPerfil={f.insurances || []} />
+        <Sedes sedes={f.sedes || []} onChange={(v) => set("sedes", v)} lugares={lugaresDB.filter((x) => x.type !== "profesional")} obrasPerfil={f.insurances || []} />
       ) : (
         <section className={card}><h2 className="font-extrabold">Horarios</h2><Horarios value={f.horarios || {}} onChange={(v) => set("horarios", v)} /></section>
       )}
