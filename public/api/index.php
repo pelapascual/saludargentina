@@ -85,6 +85,34 @@ switch ("$m $r") {
     file_put_contents(__DIR__ . '/ajustes.json', json_encode(['demo' => $mostrar]));
     out(['ok' => true, 'demo' => $mostrar]);
 
+  // ---------- Listas del superadmin: profesionales, instituciones, comercios ----------
+  case 'POST admin/entidades':
+    solo_admin();
+    $b = body();
+    $tipos = ['profesionales' => ["tipo = 'profesional'"], 'instituciones' => ["tipo = 'centro'"], 'comercios' => ["tipo IN ('comerciante','servicio')"]];
+    $w = $tipos[(string)($b['lista'] ?? '')] ?? ['1']; $a = [];
+    $q = trim((string)($b['q'] ?? ''));
+    if ($q !== '') { $w[] = '(nombre LIKE ? OR categoria LIKE ? OR direccion LIKE ? OR matricula LIKE ?)'; array_push($a, "%$q%", "%$q%", "%$q%", "%$q%"); }
+    if (!empty($b['zona'])) { $w[] = 'zona = ?'; $a[] = (string)$b['zona']; }
+    if (!empty($b['subtipo'])) { $w[] = 'subtipo = ?'; $a[] = (string)$b['subtipo']; }
+    if (isset($b['verificado']) && $b['verificado'] !== '') { $w[] = 'verificado = ?'; $a[] = (int)(bool)$b['verificado']; }
+    $where = implode(' AND ', $w);
+    $c = db()->prepare("SELECT COUNT(*) FROM entidades WHERE $where"); $c->execute($a);
+    $pag = max(1, (int)($b['pagina'] ?? 1)); $por = 50;
+    $s = db()->prepare("SELECT id, tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, plan, verificado, lat IS NOT NULL AS en_mapa FROM entidades WHERE $where ORDER BY nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
+    $s->execute($a);
+    $base = ($tipos[(string)($b['lista'] ?? '')] ?? ['1'])[0];
+    $z = db()->query("SELECT zona, COUNT(*) n FROM entidades WHERE $base AND zona <> '' GROUP BY zona ORDER BY zona");
+    out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $s->fetchAll(), 'zonas' => $z->fetchAll()]);
+
+  case 'POST admin/entidad':
+    // Cambios rápidos desde la lista: verificado y plan
+    solo_admin();
+    $b = body(); $id = (int)($b['id'] ?? 0);
+    if (isset($b['verificado'])) db()->prepare('UPDATE entidades SET verificado = ? WHERE id = ?')->execute([(int)(bool)$b['verificado'], $id]);
+    if (isset($b['plan'])) { if (!isset(PLANES[$b['plan']])) fail('Plan inválido'); db()->prepare('UPDATE entidades SET plan = ? WHERE id = ?')->execute([$b['plan'], $id]); }
+    out(['ok' => true]);
+
   // ---------- SEO ----------
   case 'GET admin/seo':
     solo_admin();
