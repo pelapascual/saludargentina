@@ -29,6 +29,7 @@ export default function Mercado() {
   const [abiertos, setAbiertos] = useState(false);
   const [rubro, setRubro] = useState("");
   const [zona, setZona] = useState("");
+  const [marca, setMarca] = useState("");
   const [yo, setYo] = useState(null);
   const [ubicando, setUbicando] = useState("");
   const pedirUbicacion = () => {
@@ -45,13 +46,14 @@ export default function Mercado() {
   const categorias = useMemo(() => [...new Set(productos.map((p) => p.category).filter(Boolean))].sort(), [productos]);
   const tiendas = useMemo(() => { const m = new Map(); productos.forEach((p) => { const v = vendedorDe(p, data); if (v) m.set(v.href, v); }); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name)); }, [productos, data]);
   const rubros = useMemo(() => [...new Set(tiendas.map((c) => c.category).filter(Boolean))].sort(), [tiendas]);
+  const marcas = useMemo(() => [...new Set(productos.map((p) => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [productos]);
   const zonas = useMemo(() => [...new Set(tiendas.map((c) => c.zone).filter(Boolean))].sort(), [tiendas]);
   const dist = (p) => { const c = vendedorDe(p, data); return yo && c && c.lat && c.lng ? kmLib(yo, c) : null; };
   const lista = useMemo(() => {
     const ws = norm(q).split(/\s+/).filter(Boolean);
     const r = productos.filter((p) =>
       (!ws.length || ws.every((w) => norm(`${p.name} ${p.category} ${p.descripcion || ""} ${vendedorDe(p, data)?.name || ""}`).includes(w))) &&
-      (!cat || p.category === cat) && (!negocio || vendedorDe(p, data)?.href === negocio) && (!rubro || vendedorDe(p, data)?.category === rubro) && (!zona || vendedorDe(p, data)?.zone === zona) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto) && (!max || Number(p.price) <= Number(max)) && (!stock || p.tipo === "servicio" || Number(p.stock) > 0));
+      (!cat || p.category === cat) && (!negocio || vendedorDe(p, data)?.href === negocio) && (!rubro || vendedorDe(p, data)?.category === rubro) && (!zona || vendedorDe(p, data)?.zone === zona) && (!marca || p.marca === marca) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto) && (!max || Number(p.price) <= Number(max)) && (!stock || p.tipo === "servicio" || Number(p.stock) > 0));
     if (orden === "menor") r.sort((a, b) => a.price - b.price);
     if (orden === "mayor") r.sort((a, b) => b.price - a.price);
     if (orden === "negocio") r.sort((a, b) => (vendedorDe(a, data)?.name || "").localeCompare(vendedorDe(b, data)?.name || "") || a.price - b.price);
@@ -85,6 +87,7 @@ export default function Mercado() {
             <option value="">Todos los rubros</option>
             {rubros.map((c) => <option key={c}>{c}</option>)}
           </select>}
+          {marcas.length > 0 && <select value={marca} onChange={(e) => setMarca(e.target.value)} aria-label="Marca" className={campo}><option value="">Todas las marcas</option>{marcas.map((m) => <option key={m}>{m}</option>)}</select>}
           {zonas.length > 0 && <select value={zona} onChange={(e) => setZona(e.target.value)} aria-label="Zona" className={campo}>
             <option value="">Todas las zonas</option>
             {zonas.map((c) => <option key={c}>{c}</option>)}

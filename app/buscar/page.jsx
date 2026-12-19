@@ -38,6 +38,8 @@ export default function Buscar() {
   const [deTurno, setDeTurno] = useState(false);
   const [conStock, setConStock] = useState(false);
   const [zonaSel, setZonaSel] = useState("");
+  const [marcaSel, setMarcaSel] = useState("");
+  const marcas = [...new Set((data.products || []).map((p) => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const ubic = useUbicacion();
   const { t, locale } = useT();
   const cambiarOrden = (v) => { setOrden(v); if (v === "cerca") ubic.pedir(() => setOrden("relevancia")); };
@@ -68,7 +70,7 @@ export default function Buscar() {
   const servicios = ver("servicios") ? ents.filter(esComercio) : [];
   const farmacias = ordenar((data.pharmacies || []).filter((p) => hit(`farmacia turno ${p.name} ${p.area} ${p.address}`) && enZona(`${p.area} ${p.address}`) && abiertoOk(p) && (!deTurno || (p.deTurno ?? /turno/i.test(p.hours || "")))), orden, ubic.yo);
   const comercioDe = Object.fromEntries((data.entities || []).filter((e) => e.type === "comerciante").map((e) => [e.id, e]));
-  const productos = (tipo === "productos" || (tipo === "todo" && words.length) ? (data.products || []).filter((p) => hit(`${p.name} ${p.category} ${p.descripcion || ""} ${vendedorDe(p, data)?.name || ""}`) && (!conStock || Number(p.stock) > 0) && (!zonaSel || vendedorDe(p, data)?.zone === zonaSel) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto)) : [])
+  const productos = (tipo === "productos" || (tipo === "todo" && words.length) ? (data.products || []).filter((p) => hit(`${p.name} ${p.category} ${p.descripcion || ""} ${vendedorDe(p, data)?.name || ""}`) && (!conStock || Number(p.stock) > 0) && (!marcaSel || p.marca === marcaSel) && (!zonaSel || vendedorDe(p, data)?.zone === zonaSel) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto)) : [])
     .map((p) => { const v = vendedorDe(p, data); return { ...p, _v: v, _d: km(ubic.yo, v) }; })
     .sort((a, b) => (orden === "cerca" && ubic.yo ? (a._d ?? 1e9) - (b._d ?? 1e9) : 0) || (orden === "menor" ? a.price - b.price : orden === "mayor" ? b.price - a.price : 0));
   const verFarmacias = tipo === "farmacias" || deTurno || (tipo === "todo" && (!words.length || words.some((w) => "farmacia turno".includes(w))));
@@ -105,6 +107,7 @@ export default function Buscar() {
             <button key={l} type="button" onClick={fn} aria-pressed={on} className={`h-10 px-3.5 rounded-full text-sm font-bold border ${on ? "bg-celeste border-celeste text-[#0B1A30]" : "border-celeste-600 text-celeste-600 dark:text-celeste"}`}>{on ? "✓ " : ""}{l}</button>
           ))}
           <select value={rubro} onChange={(e) => setRubro(e.target.value)} aria-label={t("Rubro")} className="h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="">{t("Todos los rubros")}</option>{rubros.map((r) => <option key={r}>{r}</option>)}</select>
+          {marcas.length > 0 && <select value={marcaSel} onChange={(e) => setMarcaSel(e.target.value)} aria-label={t("Marca")} className="h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"><option value="">{t("Todas las marcas")}</option>{marcas.map((m) => <option key={m} value={m}>{m}</option>)}</select>}
           <select value={zonaSel} onChange={(e) => setZonaSel(e.target.value)} aria-label={t("Zona")} className="h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="">{t("Todas las zonas")}</option>{zonasLista.map((r) => <option key={r}>{r}</option>)}</select>
           <select value={orden} onChange={(e) => cambiarOrden(e.target.value)} aria-label={t("Ordenar")} className="h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="relevancia">{t("Más relevantes")}</option><option value="cerca">{t("Más cerca primero")}</option><option value="puntuacion">{t("Mejor puntuados")}</option><option value="menor">{t("Menor precio")}</option><option value="mayor">{t("Mayor precio")}</option><option value="zona">{t("Por zona")}</option><option value="az">{t("Por nombre (A-Z)")}</option></select>
         </div>
