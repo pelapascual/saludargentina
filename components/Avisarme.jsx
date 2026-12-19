@@ -5,7 +5,7 @@ import { Bell, BellRing } from "lucide-react";
 import { TIPOS, CANALES, findAlerta, upsertAlerta } from "../lib/alertas";
 
 // Botón "Avisarme": el usuario elige qué aviso quiere (turno, precio, stock) y por dónde.
-export default function Avisarme({ objetoTipo, objetoId, nombre, link, precio, className = "" }) {
+export default function Avisarme({ objetoTipo, objetoId, nombre, link, precio, className = "", wrapClass = "" }) {
   const [open, setOpen] = useState(false);
   const [tipos, setTipos] = useState([]);
   const [canales, setCanales] = useState(["push"]);
@@ -23,12 +23,12 @@ export default function Avisarme({ objetoTipo, objetoId, nombre, link, precio, c
   };
   const Icon = activa ? BellRing : Bell;
   return (
-    <span className="relative inline-block">
+    <span className={`relative inline-block ${wrapClass}`}>
       <button type="button" onClick={() => setOpen(!open)} className={className || "h-11 px-4 rounded-xl border border-noche-3 font-bold flex items-center gap-2"}>
         <Icon className="w-4 h-4" /> {activa ? "Aviso activo" : "Avisarme"}
       </button>
       {open && (
-        <div className="absolute z-50 mt-2 right-0 w-72 bg-white dark:bg-slate-900 text-noche dark:text-white border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-4 text-sm grid gap-3">
+        <div className="absolute z-50 mt-2 right-0 w-72 max-w-[calc(100vw-2rem)] bg-white dark:bg-slate-900 text-noche dark:text-white border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-4 text-sm grid gap-3">
           <b>Avisarme sobre {nombre}</b>
           <div className="grid gap-1.5">
             {TIPOS[objetoTipo].map(([k, l]) => (

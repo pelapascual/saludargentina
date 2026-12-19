@@ -126,10 +126,10 @@ export default function Mercado() {
                   <span className={`text-xs font-bold ${sin ? "text-red-600" : "text-menta-700 dark:text-menta"}`}>{sin ? "Sin stock" : `${p.stock} disponibles`}</span>
                 </div>
                 {c && <Link href={c.href} className="text-sm text-slate-500 hover:underline flex items-center gap-1"><Store className="w-4 h-4" /> {c.name}{c.zone ? ` · ${c.zone}` : ""}{estadoAhora(c) && <span className={estadoAhora(c).abierto ? "text-menta-700 dark:text-menta font-bold" : "text-slate-400"}>· {estadoAhora(c).abierto ? "Abierto" : "Cerrado"}</span>}</Link>}
-                <div className="flex gap-2 mt-auto pt-1">
-                  <Link href={`/mercado/producto?id=${p.id}`} className="h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center">Ver producto</Link>
+                <div className="flex flex-wrap gap-2 mt-auto pt-1">
+                  <Link href={`/mercado/producto?id=${p.id}`} className="grow basis-[7.5rem] justify-center whitespace-nowrap h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center">Ver producto</Link>
                   <Compartir titulo={p.name} url={`/mercado/producto?id=${p.id}`} className="h-10 w-10 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center hover:border-celeste-600" />
-                  <Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link={`/mercado/producto?id=${p.id}`} precio={p.price} className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center gap-1.5" />
+                  <Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link={`/mercado/producto?id=${p.id}`} precio={p.price} wrapClass="grow" className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap" />
                 </div>
               </div>
             );

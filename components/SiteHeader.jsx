@@ -46,7 +46,7 @@ export default function SiteHeader({ subtitle }) {
   return (
     <header className="bg-noche text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-2.5 sm:py-4 flex items-center gap-2 sm:gap-5">
-        <Link href="/" className="text-lg sm:text-2xl font-extrabold tracking-tight text-white">
+        <Link href="/" className="text-base sm:text-2xl font-extrabold tracking-tight text-white shrink-0">
           salud<span className="text-menta">argentina</span>
         </Link>
         <ProvinciaSelect />
