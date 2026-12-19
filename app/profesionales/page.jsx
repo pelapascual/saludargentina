@@ -102,9 +102,9 @@ export default function Profesionales() {
           <div className={`${gridCols(cols, "grid-cols-1", colsOk)} gap-4`}>
           {lista.map((p) => (
             <article key={p.id} className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 grid ${cols === 1 ? "lg:grid-cols-[1.3fr_1fr]" : ""} gap-5`}>
-              <div className="flex gap-4">
-                <div className="w-20 h-20 rounded-full bg-celeste-50 shrink-0 flex items-center justify-center text-2xl font-extrabold text-celeste-600">{p.name.replace(/^(Dra?\.|Lic\.)\s*/, "")[0]}</div>
-                <div className="flex flex-col gap-1.5 min-w-0">
+              <div className={`flex ${cols > 1 ? "flex-col gap-2" : "gap-4"} min-w-0`}>
+                <div className={`${cols > 1 ? "w-12 h-12 text-lg" : "w-20 h-20"} rounded-full bg-celeste-50 shrink-0 flex items-center justify-center font-extrabold text-celeste-600 ${cols > 1 ? "" : "text-2xl"}`}>{p.name.replace(/^(Dra?\.|Lic\.)\s*/, "")[0]}</div>
+                <div className="flex flex-col gap-1.5 min-w-0 break-words">
                   <Link href={`/ficha/e${p.id}`} className="text-lg font-extrabold text-noche dark:text-slate-100 hover:underline">{p.name}</Link>{p.demo && <span className="ml-2 align-middle text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">De prueba</span>}
                   <p className="text-sm text-celeste-600 font-semibold">{p.category}</p>
                   <p className="text-sm flex items-center gap-1"><Star className="w-4 h-4 fill-amber-400 text-amber-400" /> <b>{p.rating}</b> <span className="text-slate-500">· {p.zone}</span>{ubic.yo && km(ubic.yo, p) != null && <span className="text-celeste-600 font-semibold">· a {kmTexto(km(ubic.yo, p))}</span>}</p>
@@ -130,16 +130,16 @@ export default function Profesionales() {
                       <span className="text-xs font-bold text-center">{d.dia}</span>
                       {d.horas.slice(0, 3).map((h) => (
                         <PedirTurno key={h} nombre={p.name} obrasSociales={p.insurances || []} presetDia={di} presetHora={h} label={h}
-                          className="h-9 rounded-lg bg-celeste-50 text-celeste-600 text-sm font-bold hover:bg-celeste hover:text-noche" />
+                          className={`h-9 rounded-lg bg-celeste-50 text-celeste-600 ${cols > 2 ? "text-[11px]" : cols > 1 ? "text-xs" : "text-sm"} font-bold hover:bg-celeste hover:text-noche`} />
                       ))}
                     </div>
                   ))}
                 </div>
-                <div className="flex gap-2 mt-1">
+                <div className="flex flex-wrap gap-2 mt-1">
                   {p.showWhatsapp && p.phone && <a href={`tel:${p.phone}`} className="flex-1 h-10 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center justify-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
                   <Compartir titulo={p.name} url={`/ficha/e${p.id}`} className="h-10 w-10 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center" />
                   <Avisarme objetoTipo="profesional" objetoId={`e${p.id}`} nombre={p.name} link={`/ficha/e${p.id}`} className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center gap-1.5" />
-                  <PedirTurno nombre={p.name} obrasSociales={p.insurances || []} label="Reservar" className="flex-1 h-10 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm" />
+                  <PedirTurno nombre={p.name} obrasSociales={p.insurances || []} label="Reservar" className="flex-1 basis-[7rem] h-10 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm" />
                 </div>
               </div>
             </article>
