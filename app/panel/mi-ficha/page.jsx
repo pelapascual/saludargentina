@@ -224,10 +224,12 @@ function Sedes({ sedes, onChange, lugares, obrasPerfil }) {
         <div key={i} className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 flex flex-col gap-3">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 grid sm:grid-cols-2 gap-2">
+              {s.pausada && <p className="sm:col-span-2 text-sm font-bold text-amber-700">Pausada: no aparece en tu ficha hasta que la reanudes.</p>}
               <L t="Lugar"><input className={inp} value={s.nombre || ""} onChange={(e) => upd(i, "nombre", e.target.value)} disabled={!!s.lugarId} /></L>
               <L t="Dirección"><input className={inp} value={s.direccion || ""} onChange={(e) => upd(i, "direccion", e.target.value)} disabled={!!s.lugarId} /></L>
               <L t="Teléfono para turnos ahí (opcional)"><input className={inp} value={s.telefono || ""} onChange={(e) => upd(i, "telefono", e.target.value)} /></L>
             </div>
+            <button type="button" onClick={() => upd(i, "pausada", !s.pausada)} className="h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold whitespace-nowrap">{s.pausada ? "Reanudar" : "Pausar"}</button>
             <button type="button" onClick={() => onChange(sedes.filter((_, j) => j !== i))} aria-label="Quitar lugar" className="p-2 text-slate-400"><Trash2 className="w-5 h-5" /></button>
           </div>
           {s.lugarId && <p className="text-xs text-menta-700 font-bold">✓ Vinculado a la ficha del lugar: vas a aparecer en "Profesionales que atienden acá".</p>}

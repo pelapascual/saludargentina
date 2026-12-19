@@ -58,7 +58,7 @@ export default function FichaView({ id: idBuild }) {
   // Profesionales que atienden acá (los que tienen este lugar en "lugares") y, en un profesional, dónde atiende
   const ents = data.entities || [];
   // Dónde atiende un profesional: sus "sedes" (cada una con horarios y obras sociales) o, si no cargó, los lugares vinculados
-  const sedes = item.type !== "profesional" ? [] : (item.sedes || []).length ? item.sedes.map((sd) => ({ ...sd, lugar: ents.find((x) => x.id === sd.lugarId) }))
+  const sedes = item.type !== "profesional" ? [] : (item.sedes || []).filter((sd) => !sd.pausada).length ? (item.sedes || []).filter((sd) => !sd.pausada).map((sd) => ({ ...sd, lugar: ents.find((x) => x.id === sd.lugarId) }))
     : ents.filter((x) => (item.lugares || []).includes(x.id)).map((x) => ({ lugarId: x.id, nombre: x.name, direccion: x.address, lugar: x, mismasObras: true }));
   const sedeEn = (pro) => (pro.sedes || []).find((sd) => sd.lugarId === item.id);
   const resumenHorario = (h) => DIAS.filter((d) => h && h[d]).map((d) => `${d} ${h[d].map(([a, b]) => `${a}–${b}`).join(" y ")}`).join(" · ");

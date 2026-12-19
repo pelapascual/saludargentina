@@ -491,7 +491,7 @@ switch ("$m $r") {
         }
         $d['sedes'][] = ['lugarId' => isset($sd['lugarId']) && is_numeric($sd['lugarId']) ? (int)$sd['lugarId'] : null, 'nombre' => $nom,
           'direccion' => mb_substr(trim((string)($sd['direccion'] ?? '')), 0, 255), 'telefono' => mb_substr(trim((string)($sd['telefono'] ?? '')), 0, 60),
-          'horarios' => $hs, 'mismasObras' => !empty($sd['mismasObras']),
+          'horarios' => $hs, 'mismasObras' => !empty($sd['mismasObras']), 'pausada' => !empty($sd['pausada']),
           'obras' => array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter((array)($sd['obras'] ?? []), 'is_scalar')), 0, 60))];
       }
       $d['lugares'] = array_values(array_filter(array_map(fn($x) => $x['lugarId'], $d['sedes'])));
