@@ -1,6 +1,7 @@
 "use client";
 
 import useAppData from "../../../lib/useAppData";
+import Banner from "../../../components/Banner";
 
 import { useEffect, useState } from "react";
 import { Phone, MessageCircle, Share2, Star, ArrowLeft, MapPin, ImagePlus, BadgeCheck, Globe, Flag } from "lucide-react";
@@ -217,6 +218,7 @@ export default function FichaView({ id: idBuild }) {
                 Más {guiaDe(item).toLowerCase()} en {item.zone} →
               </a>
             )}
+            {!item.demo && <Banner espacio="ficha-lateral" zona={item.zone || ""} />}
             <AvisarError ficha={id} nombre={item.name} />
           </aside>
         </div>

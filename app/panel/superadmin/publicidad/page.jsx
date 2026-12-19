@@ -1,10 +1,12 @@
 "use client";
 import Deslizar from "../../../../components/Deslizar";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import CreadorBanner from "../../../../components/CreadorBanner";
+import { api, hasAdminToken } from "../../../../lib/api";
 import PanelLayout, { Card, Btn, Stat, Tag } from "../../../../components/PanelLayout";
 import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
-import { ESPACIOS, CAMPANIAS, NOTIFICACIONES, RUBROS, ZONAS, ROLES } from "../../../../lib/publicidad";
+import { ESPACIOS, NOTIFICACIONES, ZONAS, ROLES } from "../../../../lib/publicidad";
 
 const $ = (n) => "$" + Number(n).toLocaleString("es-AR");
 const TONO = { activa: "menta", revision: "amber", borrador: "celeste", pausada: "celeste", terminada: "red", programada: "celeste", enviada: "menta" };
@@ -23,73 +25,64 @@ function Chips({ items, value, onChange }) {
 
 export default function Publicidad() {
   const [filtro, setFiltro] = useState("todas");
-  const [rubros, setRubros] = useState(["Ortopedia"]);
-  const [zonas, setZonas] = useState(["Gran Mendoza"]);
   const [roles, setRoles] = useState(["Pacientes"]);
   const [nZonas, setNZonas] = useState(["Todas"]);
-  const activas = CAMPANIAS.filter((c) => c.estado === "activa");
-  const lista = filtro === "todas" ? CAMPANIAS : CAMPANIAS.filter((c) => c.estado === filtro);
+  const [lista, setLista] = useState([]);
+  const [error, setError] = useState("");
+  const cargar = () => {
+    if (!hasAdminToken()) { setError("Ingresá como superadmin en Inicio → Sistema → Base de datos para crear y ver banners."); return; }
+    api("admin/anuncios", { admin: true }).then((r) => setLista(r.anuncios)).catch((x) => setError(x.message));
+  };
+  useEffect(cargar, []);
+  const activas = lista.filter((c) => c.estado === "activa");
+  const vista = filtro === "todas" ? lista : lista.filter((c) => c.estado === filtro);
   const esp = (id) => ESPACIOS.find((e) => e.id === id)?.nombre || id;
+  const sum = (k) => activas.reduce((a, c) => a + Number(c[k] || 0), 0);
+  const cambiar = async (c, estado) => { await api("admin/anuncio", { method: "POST", admin: true, body: { ...c, estado } }).catch((x) => setError(x.message)); cargar(); };
+  const borrar = async (c) => { if (c._seguro) { await api("admin/anuncio-borrar", { method: "POST", admin: true, body: { id: c.id } }).catch((x) => setError(x.message)); cargar(); } else setLista((l) => l.map((x) => (x.id === c.id ? { ...x, _seguro: true } : x))); };
 
   return (
-    <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Publicidad" action={<Btn>+ Nueva campaña</Btn>}>
+    <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Publicidad">
+      {error && <Card><p className="text-sm font-bold">{error}</p></Card>}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-        <Stat label="Campañas activas" value={activas.length} note={`${CAMPANIAS.filter((c) => c.estado === "revision").length} esperando revisión`} />
-        <Stat label="Ingresos del mes" value={$(activas.reduce((a, c) => a + c.cobrado, 0))} />
-        <Stat label="Impresiones" value={activas.reduce((a, c) => a + c.impresiones, 0).toLocaleString("es-AR")} />
-        <Stat label="Clics (CTR)" value={activas.reduce((a, c) => a + c.clics, 0)} note={`${((activas.reduce((a, c) => a + c.clics, 0) / Math.max(1, activas.reduce((a, c) => a + c.impresiones, 0))) * 100).toFixed(1)}% de las vistas`} />
+        <Stat label="Banners activos" value={activas.length} note={`${lista.filter((c) => c.estado === "borrador").length} en borrador`} />
+        <Stat label="Vistas" value={sum("impresiones").toLocaleString("es-AR")} />
+        <Stat label="Clics" value={sum("clics").toLocaleString("es-AR")} />
+        <Stat label="CTR" value={`${((sum("clics") / Math.max(1, sum("impresiones"))) * 100).toFixed(1)}%`} note="Clics sobre vistas" />
       </div>
 
-      <Card title="Campañas">
-        <div className="flex flex-wrap gap-1.5 mb-2">
-          {["todas", "activa", "revision", "pausada", "terminada"].map((f) => (
-            <button key={f} onClick={() => setFiltro(f)} className={`px-3 py-1.5 rounded-full text-xs font-bold capitalize ${filtro === f ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-slate-100 dark:bg-slate-800"}`}>{f === "revision" ? "En revisión" : f}</button>
+      <div className="grid lg:grid-cols-2 gap-5 items-start">
+        <Card title="Crear banner">
+          <CreadorBanner onGuardado={cargar} />
+        </Card>
+        <Card title="Banners">
+          <div className="flex flex-wrap gap-1.5 mb-2">
+            {["todas", "activa", "pausada", "borrador"].map((f) => (
+              <button key={f} onClick={() => setFiltro(f)} className={`px-3 py-1.5 rounded-full text-xs font-bold capitalize ${filtro === f ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-slate-100 dark:bg-slate-800"}`}>{f}</button>
+            ))}
+          </div>
+          {!vista.length && <p className="text-sm text-slate-500">Todavía no hay banners. Creá el primero acá al lado.</p>}
+          {vista.map((c) => (
+            <div key={c.id} className="py-3 border-b border-slate-100 dark:border-slate-800 last:border-0 grid gap-2">
+              <img src={c.imagen} alt={c.titulo || c.anunciante} className="w-full rounded-lg border border-slate-200 dark:border-slate-700" />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div><b className="text-sm">{c.anunciante}</b><div className="text-xs text-slate-500">{esp(c.espacio)}{c.desde || c.hasta ? ` · ${c.desde || "hoy"} → ${c.hasta || "sin fin"}` : ""}{c.zonas ? ` · ${c.zonas}` : ""}</div>
+                  <div className="text-xs text-slate-500">{Number(c.impresiones).toLocaleString("es-AR")} vistas · {c.clics} clics</div></div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Tag tone={TONO[c.estado]}>{c.estado}</Tag>
+                  <button onClick={() => cambiar(c, c.estado === "activa" ? "pausada" : "activa")} className="h-8 px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold">{c.estado === "activa" ? "Pausar" : "Activar"}</button>
+                  <button onClick={() => borrar(c)} className={`h-8 px-3 rounded-lg text-xs font-bold ${c._seguro ? "bg-red-600 text-white" : "border border-slate-300 dark:border-slate-700"}`}>{c._seguro ? "Sí, borrar" : "Borrar"}</button>
+                </div>
+              </div>
+            </div>
           ))}
-        </div>
-        <Deslizar>
-          <table className="w-full text-sm">
-            <thead className="text-left text-slate-500"><tr><th className="py-2">Anunciante</th><th>Espacio</th><th>Segmento</th><th>Fechas</th><th>Vistas / clics</th><th>Estado</th></tr></thead>
-            <tbody>
-              {lista.map((c) => (
-                <tr key={c.id} className="border-t border-slate-100 dark:border-slate-800">
-                  <td className="py-2.5"><b>{c.anunciante}</b><div className="text-xs text-slate-500">{c.titulo}</div></td>
-                  <td>{esp(c.espacioId)}</td>
-                  <td className="text-xs">{c.segmento.rubros.join(", ")} · {c.segmento.zonas.join(", ")}</td>
-                  <td className="text-xs whitespace-nowrap">{c.desde} → {c.hasta}</td>
-                  <td>{c.impresiones.toLocaleString("es-AR")} / {c.clics}</td>
-                  <td><Tag tone={TONO[c.estado]}>{c.estado === "revision" ? "En revisión" : c.estado}</Tag></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Deslizar>
-      </Card>
+        </Card>
+      </div>
 
       <div className="grid lg:grid-cols-2 gap-5">
-        <Card title="Nueva campaña o banner">
-          <div className="grid gap-3 text-sm">
-            <label className="grid gap-1">Anunciante<input className={input} placeholder="Buscá un negocio o profesional del directorio" /></label>
-            <label className="grid gap-1">Espacio
-              <select className={input}>{ESPACIOS.map((e) => <option key={e.id}>{e.nombre} · {$(e.precioMes)}/mes</option>)}</select>
-            </label>
-            <label className="grid gap-1">Imagen del banner
-              <div className="h-24 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 grid place-items-center text-slate-500 text-xs">Arrastrá la imagen o tocá para subirla</div>
-            </label>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="grid gap-1">Desde<input type="date" className={input} /></label>
-              <label className="grid gap-1">Hasta<input type="date" className={input} /></label>
-            </div>
-            <label className="grid gap-1">Link al tocar<input className={input} placeholder="Su ficha, su tienda o una web" /></label>
-            <div className="grid gap-1">Rubros donde aparece<Chips items={RUBROS} value={rubros} onChange={setRubros} /></div>
-            <div className="grid gap-1">Zonas<Chips items={ZONAS} value={zonas} onChange={setZonas} /></div>
-            <div className="flex gap-2 pt-1"><Btn>Guardar y activar</Btn><Btn ghost>Guardar borrador</Btn></div>
-            <p className="text-xs text-slate-500">Maqueta: guardar y cobrar se conectan cuando esté la base de datos.</p>
-          </div>
-        </Card>
-
         <Card title="Espacios a la venta">
           {ESPACIOS.map((e) => {
-            const usados = CAMPANIAS.filter((c) => c.espacioId === e.id && c.estado === "activa").length;
+            const usados = lista.filter((c) => c.espacio === e.id && c.estado === "activa").length;
             return (
               <div key={e.id} className="py-2.5 border-b border-slate-100 dark:border-slate-800 last:border-0 flex justify-between gap-3">
                 <div><b className="text-sm">{e.nombre}</b><div className="text-xs text-slate-500">{e.ubicacion} · {e.medidas}</div></div>
