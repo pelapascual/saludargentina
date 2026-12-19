@@ -126,6 +126,9 @@ export default function Buscar() {
             ))}
           </Grupo>
         )}
+        {q && !(productos.length || especialistas.length || lugares.length || hospitales.length || farmacias.length) && (
+          <p className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 font-bold">No encontramos «{q}». Probá con otra palabra, o sin zona y filtros.</p>
+        )}
         {ver("profesionales") && <Grupo titulo={t("Profesionales")} n={especialistas.length} vacio={t("No hay especialistas cargados con eso todavía. Mirá los lugares de abajo.")}>
           {especialistas.map((e) => (
             <div key={e.id} className="relative">
