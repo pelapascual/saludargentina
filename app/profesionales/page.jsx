@@ -129,7 +129,7 @@ export default function Profesionales() {
                     <div key={d.dia} className="flex flex-col gap-1.5">
                       <span className="text-xs font-bold text-center">{d.dia}</span>
                       {d.horas.slice(0, 3).map((h) => (
-                        <PedirTurno key={h} nombre={p.name} obrasSociales={p.insurances || []} presetDia={di} presetHora={h} label={h}
+                        <PedirTurno key={h} nombre={p.name} obrasSociales={p.insurances || []} lugares={(p.sedes || []).map((sd) => ({ nombre: sd.nombre || "Lugar", direccion: sd.direccion }))} presetDia={di} presetHora={h} label={h}
                           className={`h-9 rounded-lg bg-celeste-50 text-celeste-600 ${cols > 2 ? "text-[11px]" : cols > 1 ? "text-xs" : "text-sm"} font-bold hover:bg-celeste hover:text-noche`} />
                       ))}
                     </div>
@@ -139,7 +139,7 @@ export default function Profesionales() {
                   {p.showWhatsapp && p.phone && <a href={`tel:${p.phone}`} className="flex-1 h-10 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center justify-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
                   <Compartir titulo={p.name} url={`/ficha/e${p.id}`} className="h-10 w-10 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center" />
                   <Avisarme objetoTipo="profesional" objetoId={`e${p.id}`} nombre={p.name} link={`/ficha/e${p.id}`} className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center gap-1.5" />
-                  <PedirTurno nombre={p.name} obrasSociales={p.insurances || []} label="Reservar" className="flex-1 basis-[7rem] h-10 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm" />
+                  <PedirTurno nombre={p.name} obrasSociales={p.insurances || []} lugares={(p.sedes || []).map((sd) => ({ nombre: sd.nombre || "Lugar", direccion: sd.direccion }))} label="Reservar" className="flex-1 basis-[7rem] h-10 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm" />
                 </div>
               </div>
             </article>

@@ -126,7 +126,7 @@ export default function FichaView({ id: idBuild }) {
               ) : <p className="text-sm font-bold text-menta-700 dark:text-menta">✓ {item.matricula}</p>)}
               {(item.precio || item.modalidad) && <p className="text-sm">{item.precio && <b>Consulta {item.precio}</b>}{item.modalidad ? ` · ${item.modalidad}` : ""}</p>}
               <div className="flex gap-2 flex-wrap mt-1">
-                {item.type === "profesional" && <PedirTurno nombre={item.name} obrasSociales={item.insurances || []} />}
+                {item.type === "profesional" && <PedirTurno nombre={item.name} obrasSociales={item.insurances || []} lugares={sedes.map((sd) => ({ nombre: sd.nombre, direccion: sd.direccion || sd.lugar?.address }))} />}
                 {phone && (item.type !== "profesional" || item.showWhatsapp) && <a href={`https://wa.me/${phone}`} className="h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> WhatsApp</a>}
                 {phone && item.type !== "profesional" && <a href={`tel:${phone}`} className="h-11 px-4 rounded-xl bg-celeste text-[#0B1A30] font-bold flex items-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
                 {item.email && <a href={`mailto:${item.email}`} className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold flex items-center gap-2">Mail</a>}

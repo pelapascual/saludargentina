@@ -10,8 +10,10 @@ export const DISPONIBLE = [
   { dia: "Jue 24/12", horas: ["15:00", "16:30", "18:00"] }
 ];
 
-export default function PedirTurno({ nombre, obrasSociales = [], label, className, presetDia = 0, presetHora = null }) {
+// lugares: sedes donde atiende el profesional ({ nombre, direccion }). Si tiene más de una, se elige antes del día y la hora.
+export default function PedirTurno({ nombre, obrasSociales = [], lugares = [], label, className, presetDia = 0, presetHora = null }) {
   const [open, setOpen] = useState(false);
+  const [lugar, setLugar] = useState(0);
   const [dia, setDia] = useState(presetDia);
   const [hora, setHora] = useState(presetHora);
   const [enviado, setEnviado] = useState(false);
@@ -20,7 +22,7 @@ export default function PedirTurno({ nombre, obrasSociales = [], label, classNam
 
   return (
     <>
-      <button onClick={() => { setDia(presetDia); setHora(presetHora); setOpen(true); }} className={className || "h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2"}>
+      <button onClick={() => { setDia(presetDia); setHora(presetHora); setLugar(0); setOpen(true); }} className={className || "h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2"}>
         {label || <><CalendarCheck className="w-4 h-4" /> Pedir turno</>}
       </button>
       {open && (
@@ -33,11 +35,22 @@ export default function PedirTurno({ nombre, obrasSociales = [], label, classNam
             {enviado ? (
               <div className="rounded-2xl bg-menta-50 text-noche p-5 flex flex-col gap-2">
                 <b className="text-lg">¡Solicitud enviada!</b>
-                <p className="text-sm">Pediste el {DISPONIBLE[dia].dia} a las {hora}. Le avisamos por mail al profesional y te notificamos cuando lo acepte o te proponga otro horario.</p>
+                <p className="text-sm">Pediste el {DISPONIBLE[dia].dia} a las {hora}{lugares.length > 1 ? ` en ${lugares[lugar]?.nombre}` : ""}. Le avisamos por mail al profesional y te notificamos cuando lo acepte o te proponga otro horario.</p>
                 <p className="text-sm font-bold">Estado: pendiente de confirmación</p>
               </div>
             ) : (
               <>
+                {lugares.length > 1 && (
+                  <div className="flex flex-col gap-2">
+                    <span className="text-sm font-semibold">Dónde querés atenderte</span>
+                    {lugares.map((l, k) => (
+                      <button key={k} onClick={() => setLugar(k)} className={`text-left p-3 rounded-xl border text-sm ${k === lugar ? "border-celeste bg-celeste-50 dark:bg-slate-800 font-bold" : "border-slate-300 dark:border-slate-700"}`}>
+                        <span className="block">{l.nombre}</span>
+                        {l.direccion && <span className="block text-xs text-slate-500">📍 {l.direccion}</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="flex gap-2 flex-wrap">
                   {DISPONIBLE.map((d, k) => (
                     <button key={d.dia} onClick={() => { setDia(k); setHora(null); }} className={`h-10 px-3 rounded-xl text-sm font-bold ${k === dia ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`}>{d.dia}</button>
@@ -59,7 +72,7 @@ export default function PedirTurno({ nombre, obrasSociales = [], label, classNam
                 <button disabled={!hora} onClick={() => setEnviado(true)} className="h-12 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-extrabold disabled:opacity-40">
                   {hora ? `Pedir turno ${DISPONIBLE[dia].dia} ${hora}` : "Elegí un horario"}
                 </button>
-                <p className="text-xs text-slate-500">Vista de ejemplo: la solicitud todavía no se envía. Funciona cuando el sitio tenga base de datos y avisos por mail.</p>
+                <p className="text-xs text-slate-500">Vista de ejemplo: la solicitud todavía no se envía. La disponibilidad se va a cargar por cada lugar. Funciona cuando el sitio tenga base de datos y avisos por mail.</p>
               </>
             )}
           </div>
