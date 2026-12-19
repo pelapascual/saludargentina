@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import SiteHeader from "./SiteHeader";
+import AdminAvisoIngreso from "./AdminAvisoIngreso";
 
 const ROLES = [
   { href: "/panel/paciente", label: "Paciente" },
@@ -18,6 +19,7 @@ export default function PanelLayout({ role, who, nav, title, action, children })
   return (
     <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100">
       <SiteHeader subtitle={`Modo ${role}`} />
+      <AdminAvisoIngreso />
       <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-4 flex gap-2 flex-wrap" aria-label="Cambiar de modo">
         {ROLES.map((r) => (
           <Link key={r.href} href={r.href}

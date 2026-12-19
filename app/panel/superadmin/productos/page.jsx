@@ -6,7 +6,7 @@ import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import Columnas, { useColumnas, gridCols } from "../../../../components/Columnas";
 import Compartir from "../../../../components/Compartir";
 import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
-import { api, hasAdminToken } from "../../../../lib/api";
+import { api, hasAdminToken, pedirIngreso } from "../../../../lib/api";
 
 const campo = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
 const btn = "h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center gap-1.5";
@@ -47,7 +47,7 @@ export default function Page() {
 
   useEffect(() => { const f = new URLSearchParams(window.location.search).get("ficha"); if (f) setFicha(f); }, []);
   const cargar = async (p = pagina) => {
-    if (!hasAdminToken()) { setError("Ingresá como superadmin en Inicio → Sistema → Base de datos para ver esta lista."); return; }
+    if (!hasAdminToken()) { setError(pedirIngreso()); return; }
     try { setR(await api("admin/productos", { method: "POST", admin: true, body: { q, tipo, ficha, estado, quien, destacados, pagina: p } })); setError(""); } catch (x) { setError(x.message); }
   };
   useEffect(() => { const t = setTimeout(() => { setPagina(1); cargar(1); }, 300); return () => clearTimeout(t); }, [q, tipo, ficha, estado, quien, destacados]); // eslint-disable-line react-hooks/exhaustive-deps

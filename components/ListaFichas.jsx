@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "./PanelLayout";
 import { SUPERADMIN_NAV } from "../lib/superadminNav";
-import { api, hasAdminToken } from "../lib/api";
+import { api, hasAdminToken, pedirIngreso } from "../lib/api";
 import { PLANES } from "../lib/planes";
 
 const SUBTIPOS = { hospital: "Hospital", clinica: "Clínica", salita: "Salita / CAPS", centro: "Centro médico", vacunatorio: "Vacunatorio", consultorio: "Consultorio", guardia: "Guardia", laboratorio: "Laboratorio", farmacia: "Farmacia", optica: "Óptica", ortopedia: "Ortopedia", insumos: "Insumos médicos" };
@@ -62,7 +62,7 @@ export default function ListaFichas({ lista, titulo, texto }) {
   const [cargando, setCargando] = useState(false);
 
   const cargar = async (p = pagina) => {
-    if (!hasAdminToken()) { setError("Ingresá como superadmin en Inicio → Sistema → Base de datos para ver esta lista."); return; }
+    if (!hasAdminToken()) { setError(pedirIngreso()); return; }
     setCargando(true);
     try { setR(await api("admin/entidades", { method: "POST", admin: true, body: { lista, q, zona, subtipo, verificado: verif, pagina: p } })); setError(""); }
     catch (x) { setError(x.message); }

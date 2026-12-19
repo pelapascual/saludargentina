@@ -3,7 +3,7 @@ import Deslizar from "../../../../components/Deslizar";
 
 import { useEffect, useState } from "react";
 import CreadorBanner from "../../../../components/CreadorBanner";
-import { api, hasAdminToken } from "../../../../lib/api";
+import { api, hasAdminToken, pedirIngreso } from "../../../../lib/api";
 import PanelLayout, { Card, Btn, Stat, Tag } from "../../../../components/PanelLayout";
 import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
 import { ESPACIOS } from "../../../../lib/publicidad";
@@ -16,7 +16,7 @@ export default function Publicidad() {
   const [lista, setLista] = useState([]);
   const [error, setError] = useState("");
   const cargar = () => {
-    if (!hasAdminToken()) { setError("Ingresá como superadmin en Inicio → Sistema → Base de datos para crear y ver banners."); return; }
+    if (!hasAdminToken()) { setError(pedirIngreso()); return; }
     api("admin/anuncios", { admin: true }).then((r) => setLista(r.anuncios)).catch((x) => setError(x.message));
   };
   useEffect(cargar, []);
