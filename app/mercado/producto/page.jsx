@@ -8,6 +8,7 @@ import SiteHeader from "../../../components/SiteHeader";
 import Avisarme from "../../../components/Avisarme";
 import Compartir from "../../../components/Compartir";
 import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
+import { hasAdminToken } from "../../../lib/api";
 import { vendedorDe, caracteristicas, grupoDe, GRUPOS, necesitaReceta } from "../../../lib/productoCampos";
 
 // Ficha de un producto: /mercado/producto?id=1001
@@ -40,6 +41,7 @@ export default function Producto() {
     <div className="min-h-screen bg-[#F6F8F7] dark:bg-noche text-noche dark:text-white pb-24">
       <SiteHeader subtitle="Producto" />
       <main className="max-w-5xl mx-auto px-4 sm:px-8 py-5 sm:py-8 flex flex-col gap-6">
+        {hasAdminToken() && c && c.id && <a href={`/panel/mi-ficha/?id=${c.id}#productos`} className="self-start h-10 px-4 rounded-xl bg-menta text-noche font-extrabold text-sm flex items-center">Editar producto y su ficha (superadmin)</a>}
         <Link href="/mercado" className="self-start text-sm font-bold text-celeste-600 dark:text-celeste flex items-center gap-1"><ArrowLeft className="w-4 h-4" /> Volver al Market</Link>
         {!p ? (
           <p className="text-slate-500">{id ? "No encontramos ese producto." : "Cargando…"}</p>
