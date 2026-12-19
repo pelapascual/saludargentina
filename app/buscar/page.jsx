@@ -10,6 +10,7 @@ import HealthSearchBot from "../../components/HealthSearchBot";
 import Avisarme from "../../components/Avisarme";
 import Compartir from "../../components/Compartir";
 import { useUbicacion, ordenar, km, kmTexto } from "../../lib/cerca";
+import Deslizar from "../../components/Deslizar";
 import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
 import { capaDe, CAPAS } from "../../components/InteractiveMapSection";
 import { loadAppData } from "../../lib/store";
@@ -21,6 +22,8 @@ import { DEFAULT_SALUD_DATA } from "../../data/seedData";
 const norm = (t) => (t || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const capaLabel = (k) => (CAPAS.find((c) => c[0] === k) || [])[1];
 
+const TIPOS = [["todo", "Todo"], ["profesionales", "Profesionales y especialidades"], ["lugares", "Clínicas y hospitales"], ["farmacias", "Farmacias"], ["servicios", "Comercios y servicios"], ["productos", "Productos"]];
+
 export default function Buscar() {
   const [data] = useAppData();
   const [q, setQ] = useState("");
@@ -29,12 +32,15 @@ export default function Buscar() {
   const [abiertos, setAbiertos] = useState(false);
   const [orden, setOrden] = useState("relevancia");
   const [rubro, setRubro] = useState("");
+  const [tipo, setTipo] = useState("todo");
+  const [deTurno, setDeTurno] = useState(false);
+  const [conStock, setConStock] = useState(false);
   const [zonaSel, setZonaSel] = useState("");
   const ubic = useUbicacion();
   const cambiarOrden = (v) => { setOrden(v); if (v === "cerca") ubic.pedir(() => setOrden("relevancia")); };
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
-    setQ(sp.get("q") || ""); setDonde(sp.get("donde") || "");
+    setQ(sp.get("q") || ""); setDonde(sp.get("donde") || ""); if (TIPOS.some(([k]) => k === sp.get("tipo"))) setTipo(sp.get("tipo"));
   }, []);
 
   const words = norm(q).split(/\s+/).filter((w) => w.length > 2);
@@ -46,10 +52,17 @@ export default function Buscar() {
   const rubros = [...new Set(ents0.map((e) => e.category).filter(Boolean))].sort();
   const zonasLista = [...new Set(ents0.map((e) => e.zone).filter(Boolean))].sort();
   const ents = ordenar(ents0.filter((e) => (!rubro || e.category === rubro) && (!zonaSel || e.zone === zonaSel)), orden, ubic.yo);
-  const especialistas = ents.filter((e) => e.type === "profesional");
-  const lugares = ents.filter((e) => e.type !== "profesional");
-  const farmacias = ordenar((data.pharmacies || []).filter((p) => hit(`farmacia turno ${p.name} ${p.area} ${p.address}`) && enZona(`${p.area} ${p.address}`) && abiertoOk(p)), orden, ubic.yo);
-  const productos = (data.products || []).filter((p) => words.length && hit(`${p.name} ${p.category}`));
+  const ver = (k) => tipo === "todo" || tipo === k;
+  const esComercio = (e) => e.type === "comerciante" || e.type === "servicio";
+  const especialistas = ver("profesionales") ? ents.filter((e) => e.type === "profesional") : [];
+  const lugares = ver("lugares") ? ents.filter((e) => e.type !== "profesional" && !esComercio(e)) : [];
+  const servicios = ver("servicios") ? ents.filter(esComercio) : [];
+  const farmacias = ordenar((data.pharmacies || []).filter((p) => hit(`farmacia turno ${p.name} ${p.area} ${p.address}`) && enZona(`${p.area} ${p.address}`) && abiertoOk(p) && (!deTurno || (p.deTurno ?? /turno/i.test(p.hours || "")))), orden, ubic.yo);
+  const comercioDe = Object.fromEntries((data.entities || []).filter((e) => e.type === "comerciante").map((e) => [e.id, e]));
+  const productos = (tipo === "productos" || (tipo === "todo" && words.length) ? (data.products || []).filter((p) => hit(`${p.name} ${p.category} ${comercioDe[p.comercioId]?.name || ""}`) && (!conStock || Number(p.stock) > 0) && (!zonaSel || comercioDe[p.comercioId]?.zone === zonaSel)) : [])
+    .map((p) => ({ ...p, _d: km(ubic.yo, comercioDe[p.comercioId]) }))
+    .sort((a, b) => (orden === "cerca" && ubic.yo ? (a._d ?? 1e9) - (b._d ?? 1e9) : 0) || (orden === "menor" ? a.price - b.price : orden === "mayor" ? b.price - a.price : 0));
+  const verFarmacias = tipo === "farmacias" || deTurno || (tipo === "todo" && (!words.length || words.some((w) => "farmacia turno".includes(w))));
 
   const Estado = ({ x }) => { const e = estadoAhora(x); return e ? <div className={`text-xs font-bold mt-1 ${e.abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}`}>● {e.texto}</div> : null; };
   const Tarjeta = ({ href, titulo, sub, extra, demo, dist }) => (
@@ -70,41 +83,50 @@ export default function Buscar() {
       <SiteHeader />
       <main className="max-w-5xl mx-auto px-4 py-6 grid gap-7">
         <form onSubmit={(e) => { e.preventDefault(); window.history.replaceState(null, "", `/buscar?q=${encodeURIComponent(q)}${donde ? "&donde=" + encodeURIComponent(donde) : ""}`); }} className="flex flex-wrap gap-2">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Especialidad, obra social o nombre" className="flex-[1_1_260px] h-12 px-4 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Profesional, especialidad, clínica, farmacia o producto" className="flex-[1_1_260px] h-12 px-4 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900" />
           <input value={donde} onChange={(e) => setDonde(e.target.value)} placeholder="¿Dónde?" className="flex-[0_1_180px] h-12 px-4 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900" />
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("drsal:open", { detail: { query: q } }))} className="h-12 px-4 rounded-2xl border border-menta-700 text-menta-700 dark:text-menta font-bold flex items-center gap-2"><Mic className="w-4 h-4" /> Buscalo por mí</button>
           <Link href={`/mapa/${q ? "?q=" + encodeURIComponent(q) : ""}`} className="h-12 px-4 rounded-2xl bg-celeste text-noche font-bold flex items-center gap-2"><MapPin className="w-4 h-4" /> {q ? "Ver en el mapa" : "Mapa"}</Link>
         </form>
+        <Deslizar className="flex gap-2 -mt-2 pb-1" role="tablist" aria-label="Qué buscás">
+          {TIPOS.map(([k, l]) => <button key={k} role="tab" aria-selected={tipo === k} onClick={() => setTipo(k)} className={`shrink-0 h-10 px-4 rounded-full text-sm font-bold ${tipo === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{l}</button>)}
+        </Deslizar>
         <div className="flex flex-wrap items-center gap-2 -mt-2">
-          <label className="self-start inline-flex items-center gap-2 text-sm font-bold cursor-pointer"><input type="checkbox" checked={abiertos} onChange={(e) => setAbiertos(e.target.checked)} className="w-4 h-4 accent-emerald-500" /> Solo abiertos ahora</label>
+          {[["Más cerca", orden === "cerca", () => cambiarOrden(orden === "cerca" ? "relevancia" : "cerca")], ["Abierto ahora", abiertos, () => setAbiertos(!abiertos)], ["De turno", deTurno, () => setDeTurno(!deTurno)], ["Con stock", conStock, () => { setConStock(!conStock); if (!conStock && tipo !== "productos") setTipo("productos"); }]].map(([l, on, fn]) => (
+            <button key={l} type="button" onClick={fn} aria-pressed={on} className={`h-10 px-3.5 rounded-full text-sm font-bold border ${on ? "bg-celeste border-celeste text-[#0B1A30]" : "border-celeste-600 text-celeste-600 dark:text-celeste"}`}>{on ? "✓ " : ""}{l}</button>
+          ))}
           <select value={rubro} onChange={(e) => setRubro(e.target.value)} aria-label="Rubro" className="h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="">Todos los rubros</option>{rubros.map((r) => <option key={r}>{r}</option>)}</select>
           <select value={zonaSel} onChange={(e) => setZonaSel(e.target.value)} aria-label="Zona" className="h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="">Todas las zonas</option>{zonasLista.map((r) => <option key={r}>{r}</option>)}</select>
-          <select value={orden} onChange={(e) => cambiarOrden(e.target.value)} aria-label="Ordenar" className="h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="relevancia">Más relevantes</option><option value="cerca">Más cerca primero</option><option value="puntuacion">Mejor puntuados</option><option value="zona">Por zona</option><option value="az">Por nombre (A-Z)</option></select>
+          <select value={orden} onChange={(e) => cambiarOrden(e.target.value)} aria-label="Ordenar" className="h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="relevancia">Más relevantes</option><option value="cerca">Más cerca primero</option><option value="puntuacion">Mejor puntuados</option><option value="menor">Menor precio</option><option value="mayor">Mayor precio</option><option value="zona">Por zona</option><option value="az">Por nombre (A-Z)</option></select>
         </div>
         {ubic.aviso && <p role="status" className="text-sm font-bold text-celeste-600 dark:text-celeste -mt-4">{ubic.aviso}</p>}
         <h1 className="text-3xl font-extrabold tracking-tight -mb-3">{q ? <>Resultados para <span className="font-serif italic font-medium text-menta-700 dark:text-menta">{q}</span></> : "Toda la guía"}{donde && ` en ${donde}`}</h1>
 
-        <Grupo titulo="Especialistas" n={especialistas.length} vacio="No hay especialistas cargados con eso todavía. Mirá los lugares de abajo.">
+        {ver("profesionales") && <Grupo titulo="Profesionales" n={especialistas.length} vacio="No hay especialistas cargados con eso todavía. Mirá los lugares de abajo.">
           {especialistas.map((e) => (
             <div key={e.id} className="relative">
               <Tarjeta dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={`${e.category} · ${e.zone}`} extra={<>{e.nextSlot && <div className="text-xs text-menta-700 font-bold mt-1">Próximo turno: {e.nextSlot}</div>}<Estado x={e} /></>} />
               <div className="absolute top-3 right-3"><Avisarme objetoTipo="profesional" objetoId={`e${e.id}`} nombre={e.name} link={`/ficha/e${e.id}`} className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" /></div>
             </div>
           ))}
-        </Grupo>
-        <Grupo titulo="Lugares: clínicas, consultorios y centros" n={lugares.length} vacio="No encontramos lugares con eso.">
+        </Grupo>}
+        {ver("lugares") && <Grupo titulo="Clínicas, hospitales y centros" n={lugares.length} vacio="No encontramos lugares con eso.">
           {lugares.map((e) => <Tarjeta key={e.id} dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={[capaLabel(capaDe(e)), e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
-        </Grupo>
-        {farmacias.length > 0 && words.some((w) => "farmacia turno".includes(w)) && (
-          <Grupo titulo="Farmacias" n={farmacias.length}>
+        </Grupo>}
+        {ver("servicios") && servicios.length > 0 && <Grupo titulo="Comercios y servicios" n={servicios.length}>
+          {servicios.map((e) => <Tarjeta key={e.id} dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={[e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
+        </Grupo>}
+        {verFarmacias && (
+          <Grupo titulo={deTurno ? "Farmacias de turno" : "Farmacias"} n={farmacias.length} vacio="No encontramos farmacias con esos filtros.">
             {farmacias.map((p) => <Tarjeta key={p.id} dist={km(ubic.yo, p)} demo={p.demo} href={`/ficha/f${p.id}`} titulo={p.name} sub={`${p.hours} · ${p.area}`} extra={<Estado x={p} />} />)}
           </Grupo>
         )}
-        {productos.length > 0 && (
-          <Grupo titulo="Productos" n={productos.length}>
+        {(productos.length > 0 || tipo === "productos") && (
+          <Grupo titulo={conStock ? "Productos con stock" : "Productos"} n={productos.length} vacio="No encontramos productos con eso. Probá en el Mercado.">
             {productos.map((p) => (
               <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex justify-between items-center gap-3">
-                <div><b>{p.name}</b><div className="text-sm text-slate-500">{p.category} · ${Number(p.price).toLocaleString("es-AR")}</div></div>
+                <div><b>{p.name}</b><div className="text-sm text-slate-500">{p.category} · ${Number(p.price).toLocaleString("es-AR")}</div>
+                  <div className="text-xs font-bold mt-1">{comercioDe[p.comercioId]?.name && <Link href={`/ficha/e${p.comercioId}`} className="text-celeste-600 dark:text-celeste hover:underline">{comercioDe[p.comercioId].name}</Link>}{p._d != null && <span className="text-slate-500"> · a {kmTexto(p._d)}</span>} · <span className={Number(p.stock) > 0 ? "text-menta-700 dark:text-menta" : "text-slate-400"}>{Number(p.stock) > 0 ? "Hay stock" : "Sin stock"}</span></div></div>
                 <div className="flex gap-1.5 shrink-0"><Compartir titulo={p.name} url={`/mercado?q=${encodeURIComponent(p.name)}`} className="h-9 w-9 rounded-lg border border-slate-300 dark:border-slate-700 flex items-center justify-center" /><Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link="/buscar" precio={p.price} className="h-9 px-3 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" /></div>
               </div>
             ))}
