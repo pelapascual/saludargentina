@@ -36,7 +36,7 @@ export default function PanelComercio() {
         </div>
       </Card>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-        <Stat label="Productos publicados" value="42 de 50" note="Límite de tu plan Full · pasate a Tienda para ilimitados" />
+        <Stat label="Productos publicados" value="42 de 50" note="Límite de tu plan Full · pasate a Tienda para hasta 100" />
         <Stat label="Consultas esta semana" value="18" />
         <Stat label="Puntuación" value="★ 4.6" />
         <Stat label="Búsquedas que te mostraron" value="610" />

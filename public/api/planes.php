@@ -5,7 +5,7 @@ const PLANES = [
   'Intermedio' => ['fotos' => 5,  'productos' => 5],
   'Pro'        => ['fotos' => 10, 'productos' => 10],
   'Full'       => ['fotos' => 20, 'productos' => 50],
-  'Tienda'     => ['fotos' => 30, 'productos' => 100000],
+  'Tienda'     => ['fotos' => 30, 'productos' => 100],
 ];
 function limites(?string $plan): array { return PLANES[$plan ?? ''] ?? PLANES['Básico']; }
 
