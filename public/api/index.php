@@ -99,7 +99,7 @@ switch ("$m $r") {
     $where = implode(' AND ', $w);
     $c = db()->prepare("SELECT COUNT(*) FROM entidades WHERE $where"); $c->execute($a);
     $pag = max(1, (int)($b['pagina'] ?? 1)); $por = 50;
-    $s = db()->prepare("SELECT id, tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, plan, verificado, lat IS NOT NULL AS en_mapa FROM entidades WHERE $where ORDER BY nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
+    $s = db()->prepare("SELECT id, tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, plan, verificado, lat IS NOT NULL AS en_mapa, (SELECT COUNT(*) FROM productos p WHERE p.comercio_id = entidades.id) AS productos FROM entidades WHERE $where ORDER BY nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
     $s->execute($a);
     $base = ($tipos[(string)($b['lista'] ?? '')] ?? ['1'])[0];
     $z = db()->query("SELECT zona, COUNT(*) n FROM entidades WHERE $base AND zona <> '' GROUP BY zona ORDER BY zona");
@@ -112,6 +112,47 @@ switch ("$m $r") {
     if (isset($b['verificado'])) db()->prepare('UPDATE entidades SET verificado = ? WHERE id = ?')->execute([(int)(bool)$b['verificado'], $id]);
     if (isset($b['plan'])) { if (!isset(PLANES[$b['plan']])) fail('Plan inválido'); db()->prepare('UPDATE entidades SET plan = ? WHERE id = ?')->execute([$b['plan'], $id]); }
     out(['ok' => true]);
+
+  // ---------- Productos y servicios de todas las fichas (superadmin) ----------
+  case 'POST admin/productos':
+    solo_admin();
+    $b = body(); $w = ['1']; $a = [];
+    $q = trim((string)($b['q'] ?? ''));
+    if ($q !== '') { $w[] = '(p.nombre LIKE ? OR p.categoria LIKE ? OR e.nombre LIKE ?)'; array_push($a, "%$q%", "%$q%", "%$q%"); }
+    if (!empty($b['ficha'])) { $w[] = 'p.comercio_id = ?'; $a[] = (int)$b['ficha']; }
+    if (in_array($b['tipo'] ?? '', ['producto', 'servicio'], true)) { $w[] = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.tipo')), 'producto') = ?"; $a[] = $b['tipo']; }
+    $where = implode(' AND ', $w);
+    $c = db()->prepare("SELECT COUNT(*) FROM productos p LEFT JOIN entidades e ON e.id = p.comercio_id WHERE $where"); $c->execute($a);
+    $pag = max(1, (int)($b['pagina'] ?? 1)); $por = 50;
+    $s = db()->prepare("SELECT p.id, p.nombre, p.categoria, p.precio, p.stock, p.estado, p.datos, p.comercio_id, e.nombre AS ficha, e.tipo AS ficha_tipo, e.plan, e.zona
+      FROM productos p LEFT JOIN entidades e ON e.id = p.comercio_id WHERE $where ORDER BY e.nombre, p.nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
+    $s->execute($a);
+    $filas = array_map(function ($f) { $f['datos'] = json_decode((string)$f['datos'], true) ?: []; return $f; }, $s->fetchAll());
+    out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $filas]);
+
+  case 'POST admin/productos-importar':
+    // Carga masiva desde una planilla (filas ya leídas en el navegador). El superadmin no tiene tope de plan.
+    solo_admin();
+    $b = body(); $filas = is_array($b['filas'] ?? null) ? array_slice($b['filas'], 0, 2000) : [];
+    $ok = 0; $errores = [];
+    $ver = db()->prepare('SELECT 1 FROM entidades WHERE id = ?');
+    $ins = db()->prepare('INSERT INTO productos (nombre, categoria, precio, stock, datos, comercio_id) VALUES (?,?,?,?,?,?)');
+    foreach ($filas as $i => $p) {
+      if (!is_array($p)) continue;
+      $fid = (int)($p['ficha'] ?? 0); $nombre = mb_substr(trim((string)($p['nombre'] ?? '')), 0, 190);
+      if ($nombre === '') { $errores[] = 'Fila ' . ($i + 2) . ': falta el nombre'; continue; }
+      $ver->execute([$fid]); if (!$ver->fetchColumn()) { $errores[] = 'Fila ' . ($i + 2) . ": no existe la ficha $fid"; continue; }
+      $extra = ['tipo' => strtolower(trim((string)($p['tipo'] ?? ''))) === 'servicio' ? 'servicio' : 'producto'];
+      foreach (ATRIBUTOS_PRODUCTO as $k => $n) if (isset($p[$k]) && is_scalar($p[$k]) && trim((string)$p[$k]) !== '') $extra[$k] = mb_substr(trim((string)$p[$k]), 0, $n);
+      if (isset($extra['foto']) && !preg_match('#^https?://#', $extra['foto'])) unset($extra['foto']);
+      $pr = preg_replace('/[^0-9,.]/', '', (string)($p['precio'] ?? '0'));
+      // Formato argentino: "45.000" o "45.000,50" (punto de miles, coma decimal)
+      if (str_contains($pr, ',')) $pr = str_replace(['.', ','], ['', '.'], $pr); elseif (preg_match('/^\d{1,3}(\.\d{3})+$/', $pr)) $pr = str_replace('.', '', $pr);
+      $precio = (float)($pr ?: 0);
+      $ins->execute([$nombre, mb_substr(trim((string)($p['categoria'] ?? '')), 0, 120), max(0, $precio), max(0, (int)($p['stock'] ?? 0)), json_encode($extra, JSON_UNESCAPED_UNICODE), $fid]);
+      $ok++;
+    }
+    out(['ok' => true, 'cargados' => $ok, 'errores' => array_slice($errores, 0, 50)]);
 
   // ---------- Publicidad: banners ----------
   case 'GET anuncios':
@@ -405,7 +446,7 @@ switch ("$m $r") {
     } else {
       $q = db()->prepare('SELECT COUNT(*) FROM productos WHERE comercio_id = ?'); $q->execute([(int)$e['id']]);
       $max = limites($e['plan'])['productos'];
-      if ((int)$q->fetchColumn() >= $max) fail($max ? "Llegaste al máximo de productos y servicios de tu plan ($max)." : 'Tu plan no incluye productos ni servicios. Mejoralo para cargarlos.');
+      if ((sesion()['rol'] ?? '') !== 'superadmin' && (int)$q->fetchColumn() >= $max) fail($max ? "Llegaste al máximo de productos y servicios de tu plan ($max)." : 'Tu plan no incluye productos ni servicios. Mejoralo para cargarlos.');
       db()->prepare('INSERT INTO productos (nombre, categoria, precio, stock, datos, comercio_id) VALUES (?,?,?,?,?,?)')->execute([...$vals, (int)$e['id']]);
       $pid = (int)db()->lastInsertId();
     }
