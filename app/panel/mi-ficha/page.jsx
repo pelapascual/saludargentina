@@ -212,14 +212,27 @@ function Ubicacion({ lat, lng, onChange }) {
 // Profesional: cada lugar donde atiende, con horarios y obras sociales propias
 function Sedes({ sedes, onChange, lugares, obrasPerfil }) {
   const [q, setQ] = useState("");
+  const [prov, setProv] = useState("");
+  const [zona, setZona] = useState("");
   const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const sug = q.length > 2 ? lugares.filter((x) => norm(x.name).includes(norm(q))).slice(0, 6) : [];
+  const provs = [...new Set(lugares.map((x) => x.provincia || "Mendoza"))].sort();
+  const zonas = [...new Set(lugares.filter((x) => !prov || (x.provincia || "Mendoza") === prov).map((x) => x.zone).filter(Boolean))].sort();
+  const delFiltro = lugares.filter((x) => (!prov || (x.provincia || "Mendoza") === prov) && (!zona || x.zone === zona));
+  const sug = (q.length > 2 || prov || zona) ? delFiltro.filter((x) => !q || q.length <= 2 || norm(x.name).includes(norm(q))).slice(0, 12) : [];
   const upd = (i, k, v) => onChange(sedes.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
   const sumar = (s) => { onChange([...sedes, { horarios: {}, mismasObras: true, obras: [], ...s }]); setQ(""); };
   return (
     <section className={card}>
       <h2 className="font-extrabold">Dónde atendés</h2>
       <p className="text-sm text-slate-500 -mt-2">Sumá cada lugar: tu consultorio, clínicas u hospitales. En cada uno ponés los días y horarios, y qué obras sociales recibís ahí.</p>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1 text-xs font-bold text-slate-500">Provincia o país
+          <select value={prov} onChange={(e) => { setProv(e.target.value); setZona(""); }} className={inp}><option value="">Todas</option>{provs.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+        </label>
+        <label className="flex flex-col gap-1 text-xs font-bold text-slate-500">Zona
+          <select value={zona} onChange={(e) => setZona(e.target.value)} className={inp}><option value="">Todas</option>{zonas.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+        </label>
+      </div>
       {sedes.map((s, i) => (
         <div key={i} className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 flex flex-col gap-3">
           <div className="flex items-start justify-between gap-2">
