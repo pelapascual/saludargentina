@@ -40,7 +40,7 @@ function find(data, id) {
 // Mismo formato que las guías del servidor (api/seo.php)
 const slugGuia = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-const SUB_GUIA = { hospital: "Hospitales", clinica: "Clínicas", salita: "Salitas y centros de salud", centro: "Centros médicos", vacunatorio: "Vacunatorios", consultorio: "Consultorios", guardia: "Guardias" };
+const SUB_GUIA = { hospital: "Hospitales", clinica: "Clínicas", salita: "Salitas y centros de salud", centro: "Centros médicos", vacunatorio: "Vacunatorios", geriatrico: "Geriátricos", consultorio: "Consultorios", guardia: "Guardias" };
 const guiaDe = (it) => (it.type === "farmacia" ? "Farmacias" : SUB_GUIA[it.subtipo] || (it.type === "profesional" ? (it.category || "").split(/\s*[·\/]\s*/)[0].trim() : it.category) || "");
 
 export default function FichaView({ id: idBuild }) {
