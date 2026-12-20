@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
+import { api } from "../../../../lib/api";
 import { DIAS, getRemedios, saveRemedios, horariosDe, diasDe, diasRestantes, tomasDeHoy, marcarToma, icsDe, avisar, fechaKey, historial } from "../../../../lib/remedios";
 
 const inp = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
@@ -17,6 +18,12 @@ export default function Remedios() {
   const [verHist, setVerHist] = useState(null);
   const [rango, setRango] = useState(7);
   const [conStock, setConStock] = useState(false);
+  const [mail, setMail] = useState({ estado: "cargando" }); // sin-cuenta | off | on | error | baja
+  const horariosParaMail = (l) => l.flatMap((m) => horariosDe(m).map((h) => ({ h, dias: diasDe(m), hasta: m.hasta || "" })));
+  const enviarMail = async (activo, l = lista) => {
+    try { const r = await api("mi/recordatorios-mail", { method: "POST", body: { activo, horarios: horariosParaMail(l) } }); setMail({ estado: r.activo ? "on" : "off", email: r.email || mail.email }); }
+    catch (e) { setMail({ ...mail, estado: "error", error: e.message }); }
+  };
   const [, tick] = useState(0);
 
   useEffect(() => {
@@ -25,6 +32,10 @@ export default function Remedios() {
     setPermiso(typeof Notification === "undefined" ? "no" : Notification.permission);
     window.addEventListener("perfil:cambio", cargar);
     const t = setInterval(() => tick((x) => x + 1), 60000);
+    const baja = new URLSearchParams(location.search).get("baja");
+    if (baja) api("recordatorios-baja", { method: "POST", body: { t: baja } }).then(() => setMail({ estado: "baja" })).catch(() => setMail({ estado: "error", error: "No pudimos dar de baja los avisos. Probá desde acá abajo." }));
+    else if (!localStorage.getItem("salud_argentina_token_v1")) setMail({ estado: "sin-cuenta" });
+    else api("mi/recordatorios-mail").then((r) => setMail({ estado: r.activo ? "on" : "off", email: r.email })).catch((e) => setMail({ estado: /cuenta|Sin sesi/.test(e.message) ? "sin-cuenta" : "error", error: e.message }));
     return () => { window.removeEventListener("perfil:cambio", cargar); clearInterval(t); };
   }, []);
 
@@ -35,11 +46,12 @@ export default function Remedios() {
     delete limpio.cadaHoras; delete limpio.desde;
     const nueva = editando ? lista.map((m) => (m.id === editando ? { ...m, ...limpio } : m)) : [...lista, { ...limpio, id: `r${Date.now()}` }];
     saveRemedios(nueva); setLista(nueva); setF(VACIO); setEditando(null); setConStock(false);
+    if (mail.estado === "on") enviarMail(true, nueva);
     if (permiso === "default") pedirPermiso();
   };
   const pedirPermiso = async () => { if (typeof Notification === "undefined") return; setPermiso(await Notification.requestPermission()); };
   const editar = (m) => { setEditando(m.id); setF({ ...VACIO, ...m, horarios: horariosDe(m), dias: diasDe(m) }); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const borrar = (id) => { const n = lista.filter((m) => m.id !== id); saveRemedios(n); setLista(n); if (editando === id) { setEditando(null); setF(VACIO); } };
+  const borrar = (id) => { const n = lista.filter((m) => m.id !== id); saveRemedios(n); setLista(n); if (mail.estado === "on") enviarMail(n.length > 0, n); if (editando === id) { setEditando(null); setF(VACIO); } };
   const toggleDia = (d) => setF({ ...f, dias: f.dias.includes(d) ? f.dias.filter((x) => x !== d) : [...f.dias, d].sort() });
   const setHora = (i, v) => setF({ ...f, horarios: f.horarios.map((h, j) => (j === i ? v : h)) });
   const bajarIcs = () => {
@@ -53,7 +65,7 @@ export default function Remedios() {
 
   return (
     <PanelLayout role="Paciente" who="Tu perfil" nav={NAV_PACIENTE} title="Mis remedios">
-      <p className="text-sm text-slate-500 -mt-2">Cargá qué tomás, la dosis, a qué hora y qué días. Queda guardado solo en este dispositivo: no se manda a ningún servidor. Esto no reemplaza la indicación de tu médico.</p>
+      <p className="text-sm text-slate-500 -mt-2">Cargá qué tomás, la dosis, a qué hora y qué días. Queda guardado solo en este dispositivo. Si activás los avisos por mail, al servidor van solo tus horarios, sin el nombre del remedio. Esto no reemplaza la indicación de tu médico.</p>
 
       <div className="grid lg:grid-cols-2 gap-5">
         <Card title="Hoy">
@@ -75,6 +87,14 @@ export default function Remedios() {
           {permiso === "denied" && <p className="text-sm text-red-700">Las notificaciones están bloqueadas en este navegador. Habilitalas desde la configuración del sitio (el candado junto a la dirección).</p>}
           {permiso === "no" && <p className="text-sm text-slate-500">Este navegador no permite notificaciones. Usá la opción del calendario de abajo.</p>}
           {permiso === "granted" && <button className={btn(false)} onClick={() => avisar("Prueba de aviso", "Así te va a llegar el recordatorio.")}>Probar un aviso</button>}
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-3 text-sm">
+            <b>Avisos por mail</b>
+            {mail.estado === "sin-cuenta" && <p>Para recibirlos por mail, <a href="/registro/" className="font-bold text-celeste-600">creá una cuenta o ingresá</a>.</p>}
+            {mail.estado === "off" && <><p>Te mandamos un mail a la hora de cada toma{mail.email ? ` a ${mail.email}` : ""}. El mail no dice qué remedio es: al servidor solo llegan tus horarios, nunca los nombres.</p><button className={btn() + " mt-2"} disabled={!lista.length} onClick={() => enviarMail(true)}>Activar avisos por mail</button></>}
+            {mail.estado === "on" && <><p><Tag tone="menta">Activados</Tag> Te llegan a {mail.email}. Si cambiás un horario se actualiza solo.</p><button className={btn(false) + " mt-2"} onClick={() => enviarMail(false)}>Desactivar y borrar mis horarios del servidor</button></>}
+            {mail.estado === "baja" && <p><Tag tone="celeste">Listo</Tag> Ya no te vamos a mandar avisos por mail.</p>}
+            {mail.estado === "error" && <p className="text-red-700">{mail.error}</p>}
+          </div>
           <div className="border-t border-slate-100 dark:border-slate-800 pt-3">
             <p className="text-sm"><b>Para que suene aunque el celular esté bloqueado o la app cerrada:</b> agregá tus remedios al calendario del teléfono (Google Calendar o Calendario de iPhone). Se repiten solos con alarma.</p>
             <button className={btn(false) + " mt-2"} disabled={!lista.length} onClick={bajarIcs}>Agregar al calendario (.ics)</button>
