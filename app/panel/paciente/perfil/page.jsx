@@ -18,7 +18,6 @@ export default function Perfil() {
   const [hijo, setHijo] = useState({ nombre: "", nacimiento: "" });
   const [consent, setConsent] = useState("");
   const [comida, setComida] = useState({ momento: "Almuerzo", texto: "" });
-  const [med, setMed] = useState({ nombre: "", dosis: "", cadaHoras: 8, desde: "08:00", compra: hoy(), unidades: 30, porDia: 1 });
   useEffect(() => setP(getPerfil()), []);
   const upd = (k, v) => { const n = { ...p }; if (v === undefined) delete n[k]; else n[k] = v; savePerfil(n); setP(n); };
   const I = indiceSalud(p);
@@ -28,7 +27,7 @@ export default function Perfil() {
 
   return (
     <PanelLayout role="Paciente" who={p.nombre || "Tu perfil"}
-      nav={["Inicio|/panel/paciente", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis alertas|/panel/alertas", "Mis estudios", "Ficha de emergencia"]}
+      nav={["Inicio|/panel/paciente", "Mis remedios|/panel/paciente/remedios", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis alertas|/panel/alertas", "Mis estudios", "Ficha de emergencia"]}
       title="Mi perfil y hábitos">
       <p className="text-sm text-slate-500 -mt-2">Todo es opcional. Cada dato lo cargás vos, lo podés borrar y por ahora queda solo en este dispositivo. El índice es orientativo y no reemplaza una consulta.</p>
 
@@ -97,28 +96,8 @@ export default function Perfil() {
       </Card>
 
       <Card title="Mis remedios y recordatorios">
-        <form onSubmit={(e) => { e.preventDefault(); if (med.nombre) { upd("remedios", [...(p.remedios || []), med]); setMed({ ...med, nombre: "", dosis: "" }); if (typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission(); } }} className="flex flex-wrap gap-2 items-end text-sm">
-          <input value={med.nombre} onChange={(e) => setMed({ ...med, nombre: e.target.value })} placeholder="Remedio" className={inp + " flex-[1_1_160px]"} />
-          <input value={med.dosis} onChange={(e) => setMed({ ...med, dosis: e.target.value })} placeholder="Dosis (ej: 1 comprimido)" className={inp} />
-          <label className="grid">Cada (horas)<input type="number" value={med.cadaHoras} onChange={(e) => setMed({ ...med, cadaHoras: Number(e.target.value) })} className={inp + " w-20"} /></label>
-          <label className="grid">Desde<input type="time" value={med.desde} onChange={(e) => setMed({ ...med, desde: e.target.value })} className={inp} /></label>
-          <label className="grid">Comprado el<input type="date" value={med.compra} onChange={(e) => setMed({ ...med, compra: e.target.value })} className={inp} /></label>
-          <label className="grid">Unidades<input type="number" value={med.unidades} onChange={(e) => setMed({ ...med, unidades: Number(e.target.value) })} className={inp + " w-20"} /></label>
-          <button className={btn()}>Agregar</button>
-        </form>
-        {(p.remedios || []).map((m, i) => {
-          const tomas = Math.max(1, Math.round(24 / (m.cadaHoras || 24)));
-          const horas = Array.from({ length: tomas }, (_, k) => { const [h, mi] = (m.desde || "08:00").split(":").map(Number); return `${String((h + k * m.cadaHoras) % 24).padStart(2, "0")}:${String(mi).padStart(2, "0")}`; });
-          const dura = Math.floor((m.unidades || 0) / tomas);
-          const resta = dura - Math.floor((Date.now() - new Date(m.compra)) / 864e5);
-          return (
-            <div key={i} className="text-sm border-b border-slate-100 dark:border-slate-800 py-2 flex flex-wrap justify-between gap-2">
-              <div><b>{m.nombre}</b> {m.dosis && `· ${m.dosis}`}<div className="text-xs text-slate-500">Te avisamos a las {horas.join(", ")}</div></div>
-              <div className="flex items-center gap-2"><Tag tone={resta <= 5 ? "red" : "menta"}>{resta <= 0 ? "Se terminó: reponer" : `Te quedan ~${resta} días`}</Tag><button className="text-xs font-bold text-red-700" onClick={() => upd("remedios", p.remedios.filter((_, j) => j !== i))}>Borrar</button></div>
-            </div>
-          );
-        })}
-        <p className="text-xs text-slate-500">Los avisos llegan como notificación de la app. Cuando te queden 5 días, te avisamos para reponer y te mostramos farmacias cerca.</p>
+        <p className="text-sm">Ahora tus remedios tienen su propia sección, con horarios, días, avisos y la opción de agregarlos al calendario del celular.</p>
+        <a href="/panel/paciente/remedios" className={btn() + " inline-flex items-center w-fit"}>Ir a Mis remedios →</a>
       </Card>
 
       <Card title="Conectar reloj o app de salud">

@@ -1,5 +1,6 @@
 import "./globals.css";
 import PwaRegister from "../components/PwaRegister";
+import RemediosAviso from "../components/RemediosAviso";
 import InstallBanner from "../components/InstallBanner";
 import BottomBar from "../components/BottomBar";
 import PopUp from "../components/PopUp";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }) {
         {children}
         <BottomBar />
         <PwaRegister />
+        <RemediosAviso />
         <InstallBanner />
         <PopUp />
       </body>

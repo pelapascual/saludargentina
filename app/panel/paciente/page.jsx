@@ -1,4 +1,6 @@
 "use client";
+import { useEffect, useState } from "react";
+import { getRemedios, tomasDeHoy, diasRestantes } from "../../../lib/remedios";
 import Deslizar from "../../../components/Deslizar";
 
 import PanelLayout, { Card, Row, Tag, Btn } from "../../../components/PanelLayout";
@@ -15,15 +17,14 @@ const CONTROLES = [
   ["Oculista", "05/2024", "Atrasado", true],
   ["Cardiólogo", "08/2026", "Agosto 2027", false]
 ];
-const MEDS = [
-  ["Enalapril 10 mg", "1 cada 24 h · 9:00", 4],
-  ["Vitamina D", "1 por semana · lunes", 40]
-];
 
 export default function PanelPaciente() {
+  const [meds, setMeds] = useState([]);
+  useEffect(() => { const c = () => setMeds(getRemedios()); c(); window.addEventListener("perfil:cambio", c); return () => window.removeEventListener("perfil:cambio", c); }, []);
+  const proximas = tomasDeHoy(meds).filter((t) => !t.tomada);
   return (
     <PanelLayout role="Paciente" who="Juan P."
-      nav={["Inicio|/panel/paciente", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis turnos", "Mis estudios", "Mi historia clínica", "Ficha de emergencia", "Mi familia", "Favoritos", "Mis alertas|/panel/alertas", "Market", "Mis publicaciones", "Configuración"]}
+      nav={["Inicio|/panel/paciente", "Mis remedios|/panel/paciente/remedios", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis turnos", "Mis estudios", "Mi historia clínica", "Ficha de emergencia", "Mi familia", "Favoritos", "Mis alertas|/panel/alertas", "Market", "Mis publicaciones", "Configuración"]}
       title="Hola, Juan" action={<Btn>Cargar un estudio</Btn>}>
       <div className="grid md:grid-cols-3 gap-5">
         <Card title="Próximo turno">
@@ -72,13 +73,16 @@ export default function PanelPaciente() {
           ))}
           <p className="text-xs text-slate-500">Te avisamos con una notificación cuando te toque volver.</p>
         </Card>
-        <Card title="Mis medicamentos">
-          {MEDS.map(([m, f, d]) => (
-            <div key={m} className="flex items-center gap-3 text-sm py-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
-              <b className="flex-1">{m}</b><span className="text-slate-500">{f}</span><Tag tone={d <= 5 ? "amber" : "menta"}>{d <= 5 ? `Te quedan ${d} días` : `${d} días`}</Tag>
+        <Card title="Mis remedios">
+          {!meds.length && <p className="text-sm text-slate-500">Cargá los remedios que tomás y te avisamos a cada hora.</p>}
+          {proximas.slice(0, 4).map(({ m, h }) => (
+            <div key={m.id + h} className="flex items-center gap-3 text-sm py-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
+              <b className="w-14">{h}</b><span className="flex-1">{m.nombre}{m.dosis && <span className="text-slate-500"> · {m.dosis}</span>}</span>
+              {(() => { const r = diasRestantes(m); return r !== null && r <= 5 ? <Tag tone="amber">{r <= 0 ? "Reponer" : `Quedan ${r} días`}</Tag> : null; })()}
             </div>
           ))}
-          <p className="text-xs text-slate-500">Cargás cuándo compraste y cuántas pastillas trae la caja; la app calcula cuándo se te terminan y te avisa antes, con las farmacias cercanas.</p>
+          {meds.length > 0 && !proximas.length && <p className="text-sm"><Tag tone="menta">✓</Tag> No te quedan tomas pendientes hoy.</p>}
+          <a href="/panel/paciente/remedios" className="h-10 px-4 rounded-xl text-sm font-bold bg-noche text-white dark:bg-menta dark:text-noche inline-flex items-center w-fit">{meds.length ? "Ver y editar mis remedios" : "Cargar mis remedios"}</a>
         </Card>
       </div>
       <div className="grid md:grid-cols-2 gap-5">
