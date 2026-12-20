@@ -27,7 +27,7 @@ export default function PanelLayout({ role, who, nav, title, action, children })
             {r.label}
           </Link>
         ))}
-        <span className="text-xs text-slate-500 self-center">Vista de ejemplo: los datos todavía no se guardan.</span>
+        {role !== "Superadmin" && <span className="text-xs text-slate-500 self-center">Vista de ejemplo: los datos todavía no se guardan.</span>}
       </div>
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-wrap gap-6">
         {nav?.groups && <SideMenu groups={nav.groups} who={who} role={role} />}
@@ -133,8 +133,8 @@ function SideMenu({ groups, who, role }) {
         <div className="flex flex-col gap-1.5">
           <span className="text-[11px] font-extrabold tracking-wider text-menta uppercase">+ Publicar</span>
           <div className="grid grid-cols-2 gap-1.5">
-            {[["Negocio", "/panel/superadmin/comercios/?nuevo=otro"], ["Farmacia", "/panel/superadmin/comercios/?nuevo=farmacia"], ["Profesional", "/panel/superadmin/profesionales/?nuevo=profesional"], ["Institución", "/panel/superadmin/instituciones/?nuevo=hospital"], ["Producto", "/panel/superadmin/productos/#cargar"], ["Servicio", "/panel/superadmin/productos/#cargar"]].map(([l, h]) => (
-              <a key={l} href={h} className="h-9 px-2 rounded-lg bg-menta text-noche text-[13px] font-extrabold flex items-center justify-center gap-1">+ {l}</a>
+            {[["Profesional", "/panel/superadmin/profesionales/?nuevo=profesional"], ["Institución", "/panel/superadmin/instituciones/?nuevo=hospital"], ["Farmacia", "/panel/superadmin/comercios/?nuevo=farmacia"], ["Negocio", "/panel/superadmin/comercios/?nuevo=otro"], ["Producto o servicio", "/panel/superadmin/productos/#cargar"]].map(([l, h], i) => (
+              <a key={l} href={h} className={`h-9 px-2 rounded-lg bg-menta text-noche text-[13px] font-extrabold flex items-center justify-center gap-1 ${i === 4 ? "col-span-2" : ""}`}>+ {l}</a>
             ))}
           </div>
         </div>
@@ -147,6 +147,13 @@ function SideMenu({ groups, who, role }) {
             if (!g.items) return ok(g.label) && <div key={g.label}>{item(g.label, g.href)}</div>;
             const vis = g.items.filter(([l]) => ok(l));
             if (!vis.length) return null;
+            // Lo que todavía no funciona queda guardado en un desplegable, para que el menú muestre solo lo que se usa.
+            if (g.soon) return (
+              <details key={g.label} open={!!q || vis.some(([, h]) => isActive(h))} className="border-t border-white/10 pt-3">
+                <summary className="cursor-pointer text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">{g.label} ({vis.length})</summary>
+                <div className="flex flex-wrap gap-1.5 mt-2 opacity-70">{vis.map(([l, h]) => item(l, h))}</div>
+              </details>
+            );
             return (
               <div key={g.label} className="flex flex-col gap-1.5">
                 <span className="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">{g.label}</span>
