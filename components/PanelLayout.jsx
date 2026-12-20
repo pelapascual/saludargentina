@@ -37,11 +37,13 @@ export default function PanelLayout({ role, who, nav, title, action, children })
             {nav.map((n, i) =>
               n.startsWith("# ") ? (
                 <span key={n} className="px-3 pt-4 pb-1 text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">{n.slice(2)}</span>
+              ) : n.startsWith("~ ") ? (
+                <span key={n} className="px-3 py-1 text-xs text-slate-300">{n.slice(2)}</span>
               ) : (
                 (() => {
                   const [label, href] = n.split("|");
-                  const cls = `px-3 py-2.5 rounded-xl text-sm ${label === title || (i === 0 && !nav.some((x) => x.split("|")[0] === title)) ? "bg-menta-700 font-bold" : "text-slate-300"} ${href ? "hover:bg-noche-2" : ""}`;
-                  return href ? <a key={n} href={href} className={cls}>{label}</a> : <span key={n} className={cls}>{label}</span>;
+                  const cls = `px-3 py-2.5 rounded-xl text-sm ${!href && i !== 0 ? "opacity-50 cursor-default" : ""} ${label === title || (i === 0 && !nav.some((x) => x.split("|")[0] === title)) ? "bg-menta-700 font-bold" : "text-slate-300"} ${href ? "hover:bg-noche-2" : ""}`;
+                  return href ? <a key={n} href={href} className={cls}>{label}</a> : <span key={n} className={cls} title="Pronto">{label}{i !== 0 && <span className="ml-1 text-[10px] uppercase">· pronto</span>}</span>;
                 })()
               )
             )}
@@ -59,9 +61,9 @@ export default function PanelLayout({ role, who, nav, title, action, children })
   );
 }
 
-export function Card({ title, children, className = "" }) {
+export function Card({ title, children, className = "", id }) {
   return (
-    <section className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3 ${className}`}>
+    <section id={id} className={`scroll-mt-20 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3 ${className}`}>
       {title && <h2 className="font-extrabold text-base">{title}</h2>}
       {children}
     </section>
@@ -81,12 +83,13 @@ export function Tag({ children, tone = "menta" }) {
   return <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${t}`}>{children}</span>;
 }
 
-export function Btn({ children, ghost }) {
-  return (
-    <button className={`h-10 px-4 rounded-xl text-sm font-bold ${ghost ? "border border-slate-300 dark:border-slate-700" : "bg-noche text-white dark:bg-menta dark:text-noche"}`}>
-      {children}
-    </button>
-  );
+// Con href es un enlace; sin href ni onClick queda deshabilitado ("Pronto")
+// para que no parezca un botón que no hace nada.
+export function Btn({ children, ghost, href, onClick }) {
+  const cls = `h-10 px-4 rounded-xl text-sm font-bold inline-flex items-center ${ghost ? "border border-slate-300 dark:border-slate-700" : "bg-noche text-white dark:bg-menta dark:text-noche"}`;
+  if (href) return <a href={href} className={cls}>{children}</a>;
+  if (!onClick) return <button disabled title="Pronto" className={`${cls} opacity-50 cursor-not-allowed`}>{children} <span className="ml-1 text-[10px] uppercase">pronto</span></button>;
+  return <button onClick={onClick} className={cls}>{children}</button>;
 }
 
 export function Stat({ label, value, note }) {

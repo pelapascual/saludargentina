@@ -83,7 +83,7 @@ export default function MiFicha() {
         </div>
       </div>
 
-      <section className={card}>
+      <section id="datos" className={`${card} scroll-mt-20`}>
         <h2 className="font-extrabold">Datos</h2>
         <div className="grid sm:grid-cols-2 gap-2">
           <L t="Nombre"><input className={inp} value={f.name || ""} onChange={(e) => set("name", e.target.value)} /></L>
@@ -228,7 +228,7 @@ function Sedes({ sedes, onChange, lugares, obrasPerfil }) {
   const upd = (i, k, v) => onChange(sedes.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
   const sumar = (s) => { onChange([...sedes, { horarios: {}, mismasObras: true, obras: [], ...s }]); setQ(""); };
   return (
-    <section className={card}>
+    <section id="donde" className={`${card} scroll-mt-20`}>
       <h2 className="font-extrabold">Dónde atendés</h2>
       <p className="text-sm text-slate-500 -mt-2">Sumá cada lugar: tu consultorio, clínicas u hospitales. En cada uno ponés los días y horarios, y qué obras sociales recibís ahí.</p>
       {sedes.map((s, i) => (

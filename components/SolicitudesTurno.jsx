@@ -15,7 +15,7 @@ export default function SolicitudesTurno() {
   const set = (id, estado) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, estado } : x)));
   const pendientes = items.filter((x) => x.estado === "pendiente").length;
   return (
-    <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
+    <section id="solicitudes" className="scroll-mt-20 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3">
       <h2 className="font-extrabold text-base">Solicitudes de turno {pendientes > 0 && <span className="ml-2 text-xs font-bold px-2 py-1 rounded-full bg-amber-50 text-amber-800">{pendientes} nuevas</span>}</h2>
       {items.map((x) => (
         <div key={x.id} className="flex items-center gap-3 text-sm py-2 border-b border-slate-100 dark:border-slate-800 last:border-0 flex-wrap">
