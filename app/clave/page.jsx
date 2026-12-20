@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import SiteHeader from "../../components/SiteHeader";
+import Clave from "../../components/Clave";
 
 // Crea el código (hash SHA-256) de una contraseña nueva de superadmin.
 // Todo se calcula en este teléfono o compu: la contraseña no se manda a ningún lado.
@@ -28,8 +29,8 @@ export default function Clave() {
         <h1 className="text-2xl font-extrabold">Nueva contraseña de superadmin</h1>
         <p className="text-sm text-slate-600 dark:text-slate-300">Elegí una contraseña y anotala en un lugar seguro. Esta página genera un código a partir de ella. La contraseña no sale de este dispositivo.</p>
         <form onSubmit={generar} className="flex flex-col gap-3">
-          <input type="password" value={pw} onChange={(e) => { setPw(e.target.value); setHash(""); }} placeholder="Contraseña nueva (mínimo 10 caracteres)" className={campo} autoComplete="new-password" />
-          <input type="password" value={pw2} onChange={(e) => { setPw2(e.target.value); setHash(""); }} placeholder="Repetila" className={campo} autoComplete="new-password" />
+          <Clave value={pw} onChange={(e) => { setPw(e.target.value); setHash(""); }} placeholder="Contraseña nueva (mínimo 10 caracteres)" className={campo} autoComplete="new-password" />
+          <Clave value={pw2} onChange={(e) => { setPw2(e.target.value); setHash(""); }} placeholder="Repetila" className={campo} autoComplete="new-password" />
           {corta && <p className="text-sm font-bold text-amber-700">Tiene que tener al menos 10 caracteres.</p>}
           {distinta && <p className="text-sm font-bold text-amber-700">Las dos no coinciden.</p>}
           <button className="h-12 rounded-2xl bg-noche text-white dark:bg-menta dark:text-noche font-extrabold">Generar código</button>

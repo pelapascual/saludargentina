@@ -6,6 +6,7 @@ import OlvideClave from "../../components/OlvideClave";
 import { setSessionUser } from "../../lib/store";
 import { api, setToken } from "../../lib/api";
 import { setDato } from "../../lib/perfil";
+import Clave from "../../components/Clave";
 
 const ROLES = [["paciente", "Paciente"], ["profesional", "Profesional"], ["institucion", "Institución"], ["comercio", "Comercio"]];
 const inp = "h-12 px-4 rounded-xl border border-slate-300 dark:border-noche-3 bg-white dark:bg-noche-2 w-full";
@@ -57,7 +58,7 @@ export default function Registro() {
             </>
           )}
           <label className="grid gap-1 text-sm font-bold">Mail<input required type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={inp} /></label>
-          <label className="grid gap-1 text-sm font-bold">Contraseña<input required type="password" minLength={8} autoComplete={modo === "crear" ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} className={inp} />
+          <label className="grid gap-1 text-sm font-bold">Contraseña<Clave required minLength={8} autoComplete={modo === "crear" ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} className={inp} />
             {modo === "crear" && <span className="text-xs font-normal text-slate-500">Mínimo 8 caracteres.</span>}
           </label>
           {err && <p className="text-sm font-bold text-red-700">{err}</p>}

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api, setAdminToken } from "../lib/api";
+import Clave from "./Clave";
 
 const campo = "h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900";
 const boton = "h-11 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold disabled:opacity-60";
@@ -29,7 +30,7 @@ export default function AdminIngreso({ onOk, texto = "Ingresá con la contraseñ
       {paso === "entrar" && (
         <form onSubmit={ingresar} className="flex flex-col gap-3">
           <p className="font-bold">{texto}</p>
-          <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Contraseña" autoComplete="current-password" required className={campo} />
+          <Clave value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Contraseña" autoComplete="current-password" required className={campo} />
           <button disabled={ocupado} className={boton}>{ocupado ? "Entrando..." : "Entrar"}</button>
           <button type="button" onClick={() => { setPaso("mail"); setMsg(""); }} className="text-sm font-bold underline self-start">Olvidé la contraseña</button>
         </form>
@@ -46,7 +47,7 @@ export default function AdminIngreso({ onOk, texto = "Ingresá con la contraseñ
         <form onSubmit={cambiar} className="flex flex-col gap-3">
           <p className="font-bold">Escribí el código del mail y tu contraseña nueva.</p>
           <input inputMode="numeric" value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Código de 6 números" required className={campo} />
-          <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Contraseña nueva (mínimo 10 caracteres)" autoComplete="new-password" minLength={10} required className={campo} />
+          <Clave value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Contraseña nueva (mínimo 10 caracteres)" autoComplete="new-password" minLength={10} required className={campo} />
           <button disabled={ocupado} className={boton}>{ocupado ? "Guardando..." : "Guardar y entrar"}</button>
           <button type="button" onClick={() => { setPaso("mail"); setMsg(""); }} className="text-sm font-bold underline self-start">Pedir otro código</button>
         </form>
