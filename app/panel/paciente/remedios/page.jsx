@@ -16,6 +16,7 @@ export default function Remedios() {
   const [permiso, setPermiso] = useState("default");
   const [verHist, setVerHist] = useState(null);
   const [rango, setRango] = useState(7);
+  const [conStock, setConStock] = useState(false);
   const [, tick] = useState(0);
 
   useEffect(() => {
@@ -33,7 +34,7 @@ export default function Remedios() {
     const limpio = { ...f, nombre: f.nombre.trim(), horarios: [...new Set(f.horarios.filter(Boolean))].sort(), unidades: f.unidades ? Number(f.unidades) : "" };
     delete limpio.cadaHoras; delete limpio.desde;
     const nueva = editando ? lista.map((m) => (m.id === editando ? { ...m, ...limpio } : m)) : [...lista, { ...limpio, id: `r${Date.now()}` }];
-    saveRemedios(nueva); setLista(nueva); setF(VACIO); setEditando(null);
+    saveRemedios(nueva); setLista(nueva); setF(VACIO); setEditando(null); setConStock(false);
     if (permiso === "default") pedirPermiso();
   };
   const pedirPermiso = async () => { if (typeof Notification === "undefined") return; setPermiso(await Notification.requestPermission()); };
@@ -108,11 +109,18 @@ export default function Remedios() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2 items-end">
-            <label className="grid">Hasta (opcional)<input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className={inp} /></label>
-            <label className="grid">Comprado el<input type="date" value={f.compra} onChange={(e) => setF({ ...f, compra: e.target.value })} className={inp} /></label>
-            <label className="grid">Unidades en la caja<input type="number" min="0" value={f.unidades} onChange={(e) => setF({ ...f, unidades: e.target.value })} placeholder="opcional" className={inp + " w-28"} /></label>
-            <label className="grid">Unidades por toma<input type="number" min="0.25" step="0.25" value={f.porToma} onChange={(e) => setF({ ...f, porToma: Number(e.target.value) })} className={inp + " w-24"} /></label>
+            <span className="flex flex-wrap gap-1">
+              <button type="button" aria-pressed={!f.hasta} onClick={() => setF({ ...f, hasta: "" })} className={`h-10 px-3 rounded-xl text-sm font-bold ${!f.hasta ? "bg-menta-700 text-white" : "border border-slate-300 dark:border-slate-700"}`}>Lo tomo siempre</button>
+              <button type="button" aria-pressed={!!f.hasta} onClick={() => setF({ ...f, hasta: f.hasta || fechaKey(new Date(Date.now() + 7 * 864e5)) })} className={`h-10 px-3 rounded-xl text-sm font-bold ${f.hasta ? "bg-menta-700 text-white" : "border border-slate-300 dark:border-slate-700"}`}>Hasta una fecha</button>
+            </span>
+            {f.hasta && <label className="grid">Hasta<input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className={inp} /></label>}
+            <label className="flex items-center gap-2 h-10"><input type="checkbox" checked={conStock || !!f.unidades} onChange={(e) => { setConStock(e.target.checked); if (!e.target.checked) setF({ ...f, unidades: "" }); }} />Avisarme cuando se termine la caja</label>
           </div>
+          {(conStock || !!f.unidades) && <div className="flex flex-wrap gap-2 items-end">
+            <label className="grid">Comprado el<input type="date" value={f.compra} onChange={(e) => setF({ ...f, compra: e.target.value })} className={inp} /></label>
+            <label className="grid">Unidades en la caja<input type="number" min="0" value={f.unidades} onChange={(e) => setF({ ...f, unidades: e.target.value })} className={inp + " w-28"} /></label>
+            <label className="grid">Unidades por toma<input type="number" min="0.25" step="0.25" value={f.porToma} onChange={(e) => setF({ ...f, porToma: Number(e.target.value) })} className={inp + " w-24"} /></label>
+          </div>}
           <input value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} placeholder="Notas (ej: con comida, en ayunas)" className={inp} />
           <div className="flex gap-2">
             <button className={btn()} disabled={!f.dias.length}>{editando ? "Guardar cambios" : "Agregar"}</button>
@@ -132,7 +140,7 @@ export default function Remedios() {
             <div className="text-sm py-2 flex flex-wrap justify-between gap-2">
               <div>
                 <b>{m.nombre}</b>{m.dosis && ` · ${m.dosis}`}
-                <div className="text-xs text-slate-500">{horariosDe(m).join(", ")} · {dias.length === 7 ? "todos los días" : dias.map((d) => DIAS[d]).join(", ")}{m.hasta && ` · hasta ${m.hasta.split("-").reverse().join("/")}`}{m.notas && ` · ${m.notas}`}</div>
+                <div className="text-xs text-slate-500">{horariosDe(m).join(", ")} · {dias.length === 7 ? "todos los días" : dias.map((d) => DIAS[d]).join(", ")}{m.hasta ? ` · hasta ${m.hasta.split("-").reverse().join("/")}` : " · siempre"}{m.notas && ` · ${m.notas}`}</div>
               </div>
               <div className="flex items-center gap-3">
                 {r !== null && <Tag tone={r <= 5 ? "red" : "menta"}>{r <= 0 ? "Se terminó: reponer" : `Te quedan ~${r} días`}</Tag>}
