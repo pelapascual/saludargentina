@@ -41,3 +41,15 @@ function sesion(): ?array {
   return $s->fetch() ?: null;
 }
 function solo_admin(): void { $s = sesion(); if (!$s || $s['rol'] !== 'superadmin') fail('Solo superadmin', 403); }
+
+// Envío de mails del sitio. Con remitente de sobre (-f) del dominio: muchos hostings descartan los mails sin él.
+const MAIL_DE = 'no-responder@saludargentina.com.ar';
+function enviar_mail(string $para, string $asunto, string $texto): bool {
+  if (!function_exists('mail')) { error_log('enviar_mail: la función mail() está deshabilitada'); return false; }
+  $asunto = preg_match('/[^\x20-\x7e]/', $asunto) ? '=?UTF-8?B?' . base64_encode($asunto) . '?=' : $asunto;
+  $h = "From: Salud Argentina <" . MAIL_DE . ">\r\nReply-To: " . MAIL_DE . "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
+  $ok = @mail($para, $asunto, $texto, $h, '-f' . MAIL_DE);
+  if (!$ok) $ok = @mail($para, $asunto, $texto, $h); // algunos hostings no aceptan -f
+  if (!$ok) error_log("enviar_mail: falló el envío a $para");
+  return $ok;
+}

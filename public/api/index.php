@@ -85,7 +85,7 @@ switch ("$m $r") {
       db()->prepare('INSERT INTO claves_codigos (email, code_hash, expira) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))')->execute(["admin:$email", hash('sha256', "admin:$email|$codigo")]);
       $asunto = '=?UTF-8?B?' . base64_encode('Código para cambiar la contraseña del superadmin') . '?=';
       $texto = "Tu código para cambiar la contraseña del superadmin de Salud Argentina es: $codigo\n\nVence en 15 minutos y se puede usar una sola vez.\nSi no lo pediste, ignorá este mail.";
-      @mail($email, $asunto, $texto, "From: Salud Argentina <no-responder@saludargentina.com.ar>\r\nContent-Type: text/plain; charset=UTF-8");
+      enviar_mail($email, $asunto, $texto);
     }
     usleep(400000);
     out(['ok' => true, 'mensaje' => 'Si ese mail es el del superadmin, te mandamos un código.']);
@@ -663,6 +663,16 @@ switch ("$m $r") {
     if (!$tabla) fail('Tipo desconocido');
     out(['ok' => true, 'cargados' => importar($tabla, $b['filas'] ?? [], $b['tipo'])]);
 
+  case 'POST admin/probar-mail':
+    // Diagnóstico: manda un mail de prueba y muestra cuándo corrió por última vez el cron de remedios
+    solo_admin();
+    $para = trim((string)(body()['email'] ?? ''));
+    if (!filter_var($para, FILTER_VALIDATE_EMAIL)) fail('Escribí un mail válido');
+    $deshab = array_map('trim', explode(',', (string)ini_get('disable_functions')));
+    $ok = enviar_mail($para, 'Prueba de envío · Salud Argentina', "Si te llegó este mail, el servidor puede enviar avisos.\n\nEnviado el " . date('d/m/Y H:i') . ".\n");
+    $cron = @json_decode((string)@file_get_contents(__DIR__ . '/cron-estado.json'), true) ?: null;
+    out(['ok' => true, 'enviado' => $ok, 'mail_habilitado' => function_exists('mail') && !in_array('mail', $deshab, true), 'sendmail' => (string)ini_get('sendmail_path'), 'cron' => $cron]);
+
   // Avisos de remedios por mail. Guarda SOLO el mail (de la cuenta) y los horarios: nunca el nombre del remedio.
   case 'GET mi/recordatorios-mail':
     $s = sesion(); if (!$s || !$s['usuario_id']) fail('Ingresá con tu cuenta', 401);
@@ -711,7 +721,7 @@ switch ("$m $r") {
         db()->prepare('INSERT INTO claves_codigos (email, code_hash, expira) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))')->execute([$email, hash('sha256', $email . '|' . $codigo)]);
         $asunto = '=?UTF-8?B?' . base64_encode('Tu código para cambiar la contraseña') . '?=';
         $texto = "Tu código para cambiar la contraseña de Salud Argentina es: $codigo\n\nVence en 10 minutos y se puede usar una sola vez.\nSi no lo pediste, ignorá este mail.";
-        @mail($email, $asunto, $texto, "From: Salud Argentina <no-responder@saludargentina.com.ar>\r\nContent-Type: text/plain; charset=UTF-8");
+        enviar_mail($email, $asunto, $texto);
       }
     }
     usleep(400000);

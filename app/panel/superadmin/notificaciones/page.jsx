@@ -25,6 +25,8 @@ export default function Notificaciones() {
   const [roles, setRoles] = useState(["Pacientes"]);
   const [nZonas, setNZonas] = useState(["Todas"]);
   const [rem, setRem] = useState(null);
+  const [pm, setPm] = useState({ email: "", res: null, cargando: false });
+  const probarMail = async () => { setPm({ ...pm, cargando: true, res: null }); try { setPm({ ...pm, cargando: false, res: await api("admin/probar-mail", { method: "POST", body: { email: pm.email }, admin: true }) }); } catch (x) { setPm({ ...pm, cargando: false, res: { error: x.message } }); } };
   useEffect(() => { api("admin/push", { admin: true }).then(setRem).catch((x) => setRem({ error: x.message })); }, []);
   return (
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Notificaciones push">
@@ -49,6 +51,16 @@ export default function Notificaciones() {
             <p>Último envío automático: {rem.ultimo ? new Date(rem.ultimo).toLocaleString("es-AR") : <Tag tone="celeste">todavía no corrió</Tag>}</p>
             <p className="text-xs text-slate-500">Para que salgan, en cPanel → Cron Jobs agregá esta línea con frecuencia «Una vez por minuto» (* * * * *):</p>
             <code className="block text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 break-all select-all">{rem.cron}</code>
+          </div>}
+        </Card>
+        <Card title="Probar envío de mails">
+          <p className="text-sm text-slate-500">Manda un mail de prueba (códigos de contraseña y avisos de remedios usan el mismo envío) y muestra cuándo corrió el cron de remedios.</p>
+          <div className="flex gap-2"><input type="email" value={pm.email} onChange={(e) => setPm({ ...pm, email: e.target.value })} placeholder="tu mail" className={input} /><button onClick={probarMail} disabled={pm.cargando || !pm.email} className="h-10 px-4 rounded-xl text-sm font-bold bg-noche text-white dark:bg-menta dark:text-noche shrink-0">{pm.cargando ? "Enviando…" : "Probar"}</button></div>
+          {pm.res?.error && <p className="text-sm text-red-700">{pm.res.error}</p>}
+          {pm.res && !pm.res.error && <div className="text-sm grid gap-1">
+            <p>{pm.res.enviado ? <Tag tone="menta">El servidor lo envió</Tag> : <Tag tone="red">El servidor no pudo enviarlo</Tag>} {pm.res.enviado && "Si no llega en 5 minutos (mirá spam), el problema es del correo del dominio."}</p>
+            {!pm.res.mail_habilitado && <p className="text-red-700">La función de mail está deshabilitada en el hosting.</p>}
+            <p>Cron de remedios: {pm.res.cron ? `última vez ${pm.res.cron.ultimo} · enviados ${pm.res.cron.enviados} · fallidos ${pm.res.cron.fallos} · horarios activos ${pm.res.cron.pendientes_hoy}` : <span className="text-red-700">todavía no corrió nunca (revisá el comando en cPanel → Cron Jobs)</span>}</p>
           </div>}
         </Card>
         <Card title="Notificaciones enviadas y programadas">
