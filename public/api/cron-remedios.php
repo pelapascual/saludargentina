@@ -1,0 +1,32 @@
+<?php
+// Manda los avisos de remedios por mail. Lo corre el cron del hosting cada 5 minutos:
+//   php -q /home/USUARIO/public_html/api/cron-remedios.php
+// No se puede abrir desde la web (.htaccess lo bloquea y además exige línea de comandos).
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+require __DIR__ . '/db.php';
+date_default_timezone_set('America/Argentina/Buenos_Aires');
+
+db()->exec("CREATE TABLE IF NOT EXISTS recordatorios_mail (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NOT NULL, hora CHAR(5) NOT NULL, dias VARCHAR(20) NOT NULL, hasta DATE NULL, ultimo DATE NULL, baja CHAR(32) NOT NULL, INDEX (usuario_id), INDEX (hora), INDEX (baja)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+$hoy = date('Y-m-d'); $dia = (int)date('w');
+$ahora = date('H:i'); $desde = date('H:i', time() - 20 * 60); // 20 min de margen por si el cron se atrasa
+$sql = 'SELECT r.id, r.hora, r.dias, r.baja, u.email, u.nombre FROM recordatorios_mail r JOIN usuarios u ON u.id = r.usuario_id
+        WHERE r.hora <= ? AND (r.ultimo IS NULL OR r.ultimo < ?) AND (r.hasta IS NULL OR r.hasta >= ?)';
+$args = [$ahora, $hoy, $hoy];
+if ($desde < $ahora) { $sql .= ' AND r.hora > ?'; $args[] = $desde; } // pasada la medianoche no filtramos el inicio
+$q = db()->prepare($sql); $q->execute($args);
+$marcar = db()->prepare('UPDATE recordatorios_mail SET ultimo = ? WHERE id = ?');
+$n = 0;
+foreach ($q->fetchAll() as $r) {
+  if (!in_array($dia, array_map('intval', explode(',', $r['dias'])), true)) continue;
+  $marcar->execute([$hoy, (int)$r['id']]); // primero marcamos: nunca dos mails por la misma toma
+  $nombre = trim((string)$r['nombre']) ?: 'Hola';
+  $texto = "$nombre, son las {$r['hora']}: tenés un remedio para tomar.\n\n"
+    . "Marcalo como tomado en https://saludargentina.com.ar/panel/paciente/remedios/\n\n"
+    . "Por tu privacidad, este mail no dice qué remedio es.\n"
+    . "Para dejar de recibir estos avisos: https://saludargentina.com.ar/panel/paciente/remedios/?baja={$r['baja']}\n";
+  $asunto = '=?UTF-8?B?' . base64_encode("Recordatorio de las {$r['hora']}") . '?=';
+  if (@mail($r['email'], $asunto, $texto, "From: Salud Argentina <no-responder@saludargentina.com.ar>\r\nContent-Type: text/plain; charset=UTF-8")) $n++;
+}
+echo "Avisos enviados: $n\n";
