@@ -8,7 +8,7 @@ import { Lightbulb, X } from "lucide-react";
 // "No mostrar más" (o el botón de Ajustes) los apaga todos.
 const KEY = "salud_argentina_consejos_v1";
 export const CONSEJOS = [
-  ["letra", "Podés agrandar la letra con el botón «Letra A+». En el celular está en Ajustes, en el menú de abajo."],
+  ["letra", "Podés agrandar la letra con el botón de la «T», abajo a la izquierda: tiene tres tamaños. En el celular está en Ajustes, en el menú de abajo."],
   ["remedios", "Cargá tus remedios y te avisamos a la hora de tomarlos.", "/panel/paciente/remedios", "Cargar mis remedios"],
   ["turno", "En el mapa podés ver qué farmacias están de turno hoy cerca tuyo.", "/mapa/?capa=farmacia_turno", "Ver farmacias de turno"],
   ["app", "Podés instalar Salud Argentina en tu teléfono como una app. Tocá «App» abajo a la izquierda (en el celular, dentro de Ajustes)."],
