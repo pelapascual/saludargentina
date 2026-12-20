@@ -95,32 +95,13 @@ switch ("$m $r") {
   case 'POST admin/olvide':
     $email = strtolower(trim((string)(body()['email'] ?? '')));
     tabla_claves_codigos();
-    if (hash_equals(ADMIN_EMAIL_SHA256, hash('sha256', $email))) {
-      $codigo = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-      db()->prepare('UPDATE claves_codigos SET usado = 1 WHERE email = ? AND usado = 0')->execute(["admin:$email"]);
-      db()->prepare('INSERT INTO claves_codigos (email, code_hash, expira) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))')->execute(["admin:$email", hash('sha256', "admin:$email|$codigo")]);
-      $asunto = '=?UTF-8?B?' . base64_encode('Código para cambiar la contraseña del superadmin') . '?=';
-      $texto = "Tu código para cambiar la contraseña del superadmin de Salud Argentina es: $codigo\n\nVence en 15 minutos y se puede usar una sola vez.\nSi no lo pediste, ignorá este mail.";
-      $enviado = enviar_mail($email, $asunto, $texto);
-      db()->exec('CREATE TABLE IF NOT EXISTS ajustes_privados (k VARCHAR(40) PRIMARY KEY, v TEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
-      db()->prepare('REPLACE INTO ajustes_privados (k, v) VALUES (?, ?)')->execute(['ultimo_mail_admin', date('Y-m-d H:i') . ($enviado ? ' enviado' : ' falló')]);
-    }
+    if (es_mail_admin($email)) mandar_codigo_admin($email);
     usleep(400000);
     out(['ok' => true, 'mensaje' => 'Si ese mail es el del superadmin, te mandamos un código.']);
 
   case 'POST admin/clave-nueva':
-    $b = body(); $email = strtolower(trim((string)($b['email'] ?? ''))); $codigo = preg_replace('/\D/', '', (string)($b['codigo'] ?? '')); $pass = (string)($b['password'] ?? '');
-    if (strlen($pass) < 10) fail('La contraseña tiene que tener al menos 10 caracteres');
-    tabla_claves_codigos();
-    $q = db()->prepare('SELECT * FROM claves_codigos WHERE email = ? AND usado = 0 AND expira > NOW() ORDER BY id DESC LIMIT 1'); $q->execute(["admin:$email"]); $c = $q->fetch();
-    if (!$c || (int)$c['intentos'] >= 5) fail('El código es incorrecto o venció. Pedí uno nuevo.', 400);
-    db()->prepare('UPDATE claves_codigos SET intentos = intentos + 1 WHERE id = ?')->execute([(int)$c['id']]);
-    if (!hash_equals($c['code_hash'], hash('sha256', "admin:$email|$codigo"))) fail('El código es incorrecto o venció. Pedí uno nuevo.', 400);
-    db()->prepare('UPDATE claves_codigos SET usado = 1 WHERE email = ?')->execute(["admin:$email"]);
-    db()->exec('CREATE TABLE IF NOT EXISTS ajustes_privados (k VARCHAR(40) PRIMARY KEY, v TEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
-    db()->prepare('REPLACE INTO ajustes_privados (k, v) VALUES (?, ?)')->execute(['admin_sha256', hash('sha256', $pass)]);
-    db()->exec("DELETE FROM sesiones WHERE rol = 'superadmin'"); // cierra las sesiones viejas
-    out(['ok' => true, 'token' => nueva_sesion(null, 'superadmin')]);
+    $b = body();
+    admin_clave_nueva(strtolower(trim((string)($b['email'] ?? ''))), preg_replace('/\D/', '', (string)($b['codigo'] ?? '')), (string)($b['password'] ?? ''));
 
   case 'POST admin/instalar':
     // Crea las tablas si no existen y, si el directorio está vacío, carga los datos de ejemplo que manda el sitio.
@@ -740,6 +721,8 @@ switch ("$m $r") {
         $asunto = '=?UTF-8?B?' . base64_encode('Tu código para cambiar la contraseña') . '?=';
         $texto = "Tu código para cambiar la contraseña de Salud Argentina es: $codigo\n\nVence en 10 minutos y se puede usar una sola vez.\nSi no lo pediste, ignorá este mail.";
         enviar_mail($email, $asunto, $texto);
+      } elseif (es_mail_admin($email)) {
+        mandar_codigo_admin($email); // el dueño del superadmin también puede recuperar desde acá
       }
     }
     usleep(400000);
@@ -748,6 +731,11 @@ switch ("$m $r") {
   // Pone una contraseña nueva con el código recibido por mail.
   case 'POST clave-nueva':
     $b = body(); $email = strtolower(trim((string)($b['email'] ?? ''))); $codigo = preg_replace('/\D/', '', (string)($b['codigo'] ?? '')); $pass = (string)($b['password'] ?? '');
+    if (es_mail_admin($email)) {
+      tabla_claves_codigos();
+      $qa = db()->prepare('SELECT id FROM claves_codigos WHERE email = ? AND usado = 0 AND expira > NOW() LIMIT 1'); $qa->execute(["admin:$email"]);
+      if ($qa->fetch()) admin_clave_nueva($email, $codigo, $pass);
+    }
     if (strlen($pass) < 8) fail('La contraseña tiene que tener al menos 8 caracteres');
     $q = db()->prepare('SELECT * FROM claves_codigos WHERE email = ? AND usado = 0 AND expira > NOW() ORDER BY id DESC LIMIT 1'); $q->execute([$email]); $c = $q->fetch();
     if (!$c || (int)$c['intentos'] >= 5) fail('El código es incorrecto o venció. Pedí uno nuevo.', 400);
@@ -765,6 +753,31 @@ switch ("$m $r") {
 
 function tabla_recordatorios(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS recordatorios_mail (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NOT NULL, hora CHAR(5) NOT NULL, dias VARCHAR(20) NOT NULL, hasta DATE NULL, ultimo DATE NULL, baja CHAR(32) NOT NULL, INDEX (usuario_id), INDEX (hora), INDEX (baja)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+function mandar_codigo_admin(string $email): void {
+  $codigo = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+  db()->prepare('UPDATE claves_codigos SET usado = 1 WHERE email = ? AND usado = 0')->execute(["admin:$email"]);
+  db()->prepare('INSERT INTO claves_codigos (email, code_hash, expira) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))')->execute(["admin:$email", hash('sha256', "admin:$email|$codigo")]);
+  $asunto = '=?UTF-8?B?' . base64_encode('Código para cambiar la contraseña del superadmin') . '?=';
+  $texto = "Tu código para cambiar la contraseña del superadmin de Salud Argentina es: $codigo\n\nVence en 15 minutos y se puede usar una sola vez.\nSi no lo pediste, ignorá este mail.";
+  $enviado = enviar_mail($email, $asunto, $texto);
+  db()->exec('CREATE TABLE IF NOT EXISTS ajustes_privados (k VARCHAR(40) PRIMARY KEY, v TEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+  db()->prepare('REPLACE INTO ajustes_privados (k, v) VALUES (?, ?)')->execute(['ultimo_mail_admin', date('Y-m-d H:i') . ($enviado ? ' enviado' : ' falló')]);
+}
+function es_mail_admin(string $email): bool { return hash_equals(ADMIN_EMAIL_SHA256, hash('sha256', strtolower(trim($email)))); }
+// Pone la contraseña nueva del superadmin con el código del mail y devuelve una sesión.
+function admin_clave_nueva(string $email, string $codigo, string $pass): void {
+  if (strlen($pass) < 10) fail('La contraseña tiene que tener al menos 10 caracteres');
+  tabla_claves_codigos();
+  $q = db()->prepare('SELECT * FROM claves_codigos WHERE email = ? AND usado = 0 AND expira > NOW() ORDER BY id DESC LIMIT 1'); $q->execute(["admin:$email"]); $c = $q->fetch();
+  if (!$c || (int)$c['intentos'] >= 5) fail('El código es incorrecto o venció. Pedí uno nuevo.', 400);
+  db()->prepare('UPDATE claves_codigos SET intentos = intentos + 1 WHERE id = ?')->execute([(int)$c['id']]);
+  if (!hash_equals($c['code_hash'], hash('sha256', "admin:$email|$codigo"))) fail('El código es incorrecto o venció. Pedí uno nuevo.', 400);
+  db()->prepare('UPDATE claves_codigos SET usado = 1 WHERE email = ?')->execute(["admin:$email"]);
+  db()->exec('CREATE TABLE IF NOT EXISTS ajustes_privados (k VARCHAR(40) PRIMARY KEY, v TEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+  db()->prepare('REPLACE INTO ajustes_privados (k, v) VALUES (?, ?)')->execute(['admin_sha256', hash('sha256', $pass)]);
+  db()->exec("DELETE FROM sesiones WHERE rol = 'superadmin'"); // cierra las sesiones viejas
+  out(['ok' => true, 'token' => nueva_sesion(null, 'superadmin')]);
 }
 function tabla_claves_codigos(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS claves_codigos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, code_hash CHAR(64) NOT NULL, expira DATETIME NOT NULL, intentos INT NOT NULL DEFAULT 0, usado TINYINT NOT NULL DEFAULT 0, INDEX (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
