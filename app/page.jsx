@@ -88,7 +88,7 @@ export default function HomePage() {
           </h1>
           <div className="flex flex-col gap-2 max-w-5xl">
             <p className="text-white font-extrabold text-lg sm:text-2xl">{t("¿Qué buscás?")}</p>
-            <Deslizar className="flex gap-2 -mx-1 px-1 pb-1">
+            <Deslizar className="grid grid-rows-2 grid-flow-col auto-cols-max gap-2 -mx-1 px-1 pb-1">
               {QUE_BUSCAS.map(([label, emoji, href]) => (
                 <Link key={label} href={href} className="shrink-0 w-[104px] sm:w-[124px] h-[88px] rounded-2xl bg-noche-2 border border-noche-3 hover:border-menta flex flex-col items-center justify-center gap-1.5 text-center text-white text-[13px] sm:text-sm font-bold leading-tight px-2">
                   <span className="text-2xl" aria-hidden="true">{emoji}</span>{t(label)}
@@ -97,14 +97,6 @@ export default function HomePage() {
             </Deslizar>
           </div>
           <div className="bg-noche-2 border border-noche-3 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col gap-3 sm:gap-4 max-w-5xl">
-            <Deslizar className="flex gap-1 -mx-1 px-1 sm:flex-wrap" role="tablist">
-              {TABS.map((tb, i) => (
-                <button key={tb} role="tab" aria-selected={tab === i} onClick={() => (tb === "Market" ? router.push("/mercado/") : setTab(i))}
-                  className={`shrink-0 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-sm sm:text-[15px] font-bold transition ${tab === i ? "bg-menta text-[#0B1A30]" : "text-slate-300 hover:text-white"}`}>
-                  {t(tb)}
-                </button>
-              ))}
-            </Deslizar>
             <form className="flex gap-2 sm:gap-2.5 flex-wrap" onSubmit={(e) => { e.preventDefault(); buscar(q.trim() || TABS[tab], donde); }}>
               <label className="flex-[1_1_100%] sm:flex-[1_1_320px] h-12 sm:h-14 bg-white rounded-2xl flex items-center px-4">
                 <span className="sr-only">{t("Especialidad u obra social")}</span>
