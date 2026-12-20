@@ -26,7 +26,9 @@ foreach ($q->fetchAll() as $r) {
     . "Marcalo como tomado en https://saludargentina.com.ar/panel/paciente/remedios/\n\n"
     . "Por tu privacidad, este mail no dice qué remedio es.\n"
     . "Para dejar de recibir estos avisos: https://saludargentina.com.ar/panel/paciente/remedios/?baja={$r['baja']}\n";
-  $asunto = '=?UTF-8?B?' . base64_encode("Recordatorio de las {$r['hora']}") . '?=';
+  // Asunto distinto en cada mail (hora y fecha) para que no se agrupen en una sola conversación
+  $dias = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  $asunto = '=?UTF-8?B?' . base64_encode("💊 Hora de tu remedio · {$r['hora']} · {$dias[$dia]} " . date('d/m')) . '?=';
   if (@mail($r['email'], $asunto, $texto, "From: Salud Argentina <no-responder@saludargentina.com.ar>\r\nContent-Type: text/plain; charset=UTF-8")) $n++;
 }
 echo "Avisos enviados: $n\n";
