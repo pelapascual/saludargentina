@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Home, Search, Map, User, Type, Moon, Sun, SlidersHorizontal, ShoppingBag, Download } from "lucide-react";
+import { Home, Search, Map, User, Type, Moon, Sun, SlidersHorizontal, ShoppingBag, Download, Lightbulb } from "lucide-react";
+import { leerConsejos, guardarConsejos } from "./Consejo";
 import { KEYS } from "../lib/store";
 import { useT } from "../lib/i18n";
 import LangSelect from "./LangSelect";
@@ -41,6 +42,13 @@ export default function BottomBar() {
     if (p) { p.prompt(); try { await p.userChoice; } catch {} window.__saInstallPrompt = null; }
     else window.dispatchEvent(new Event("sa:mostrar-instalar")); // iPhone o navegador sin botón: muestra cómo instalarla
   };
+  const [consejos, setConsejos] = useState(true);
+  useEffect(() => { setConsejos(!leerConsejos().off); }, []);
+  const toggleConsejos = () => {
+    const n = !consejos; setConsejos(n);
+    guardarConsejos(n ? { off: false, vistos: [], cerrado: false } : { off: true });
+    setToast(n ? t("Consejos activados") : t("Consejos apagados")); setTimeout(() => setToast(""), 2000);
+  };
   const toggleDark = () => { const n = !dark; setDark(n); document.documentElement.classList.toggle("dark", n); savePrefs({ darkMode: n }); };
   if (path.startsWith("/admin")) return null;
 
@@ -57,6 +65,7 @@ export default function BottomBar() {
         <button onClick={cycle} className="h-11 px-3 rounded-full bg-white/95 dark:bg-noche-2/95 border border-slate-200 dark:border-noche-3 shadow-lg flex items-center gap-1.5 text-noche dark:text-celeste text-sm font-extrabold" aria-label={`${t("Tamaño de letra")}: ${t(SCALE_LABEL[scale])}`} title={t("Tamaño de letra")}><Type className="w-4 h-4" />{t("Letra")} {scale === "normal" ? "A+" : scale === "large" ? "A++" : "A"}</button>
         <LangSelect className={ctl} />
         <button onClick={toggleDark} className={ctl} aria-label={dark ? t("Modo claro") : t("Modo oscuro")} title={t("Claro / oscuro")}>{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
+        <button onClick={toggleConsejos} aria-pressed={consejos} className={`${ctl} ${consejos ? "" : "opacity-50"}`} aria-label={consejos ? t("Apagar consejos") : t("Prender consejos")} title={t("Consejos «¿Sabías esto?»")}><Lightbulb className="w-4 h-4" /></button>
         {!instalada && <button onClick={instalar} className="h-10 px-3 rounded-full bg-menta text-noche border border-menta shadow-lg flex items-center gap-1.5 text-xs font-extrabold" aria-label={t("Descargar la app")} title={t("Descargar la app")}><Download className="w-4 h-4" />App</button>}
         {toast && <span role="status" className="self-center ml-1 px-3 py-1.5 rounded-full bg-noche text-white text-xs font-bold">{toast}</span>}
       </div>
