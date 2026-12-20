@@ -20,15 +20,23 @@ export default function PanelLayout({ role, who, nav, title, action, children })
     <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100">
       <SiteHeader subtitle={`Modo ${role}`} />
       <AdminAvisoIngreso />
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-4 flex gap-2 flex-wrap" aria-label="Cambiar de modo">
+      {role === "Superadmin" ? (
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-4 flex justify-end">
+          <select aria-label="Ver otro panel" value="" onChange={(e) => e.target.value && (window.location.href = e.target.value)}
+            className="h-9 px-3 rounded-full text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+            <option value="">Ver panel de ejemplo de…</option>
+            {ROLES.filter((r) => r.label !== "Superadmin").map((r) => <option key={r.href} value={r.href}>{r.label}</option>)}
+          </select>
+        </div>
+      ) : <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-4 flex gap-2 flex-wrap" aria-label="Cambiar de modo">
         {ROLES.map((r) => (
           <Link key={r.href} href={r.href}
             className={`h-9 px-4 rounded-full text-sm font-semibold flex items-center ${r.label.toLowerCase() === role.toLowerCase() ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>
             {r.label}
           </Link>
         ))}
-        {role !== "Superadmin" && <span className="text-xs text-slate-500 self-center">Vista de ejemplo: los datos todavía no se guardan.</span>}
-      </div>
+        <span className="text-xs text-slate-500 self-center">Vista de ejemplo: los datos todavía no se guardan.</span>
+      </div>}
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-wrap gap-6">
         {nav?.groups && <SideMenu groups={nav.groups} who={who} role={role} />}
         {!nav?.groups && <aside className="flex-[1_1_200px] max-w-[240px] bg-noche text-white rounded-3xl p-4 self-start">

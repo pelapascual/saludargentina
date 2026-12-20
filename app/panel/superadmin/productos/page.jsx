@@ -66,9 +66,7 @@ export default function Page() {
   return (
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Productos y servicios">
       <p className="text-sm text-slate-500 -mt-2">Todo lo que publicó cada negocio, profesional o institución. Desde acá podés cargarles productos y servicios, uno por uno o con una planilla.</p>
-      <CargarA />
-      <ImportarLink onListo={() => cargar(1)} />
-      <Importar onListo={() => cargar(1)} />
+      <Herramientas onListo={() => cargar(1)} />
       <div className="flex flex-wrap gap-2">
         <label className="relative flex-[1_1_240px]"><Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto, rubro o negocio" className={`${campo} w-full pl-9`} /></label>
@@ -108,6 +106,29 @@ export default function Page() {
         </div>
       )}
     </PanelLayout>
+  );
+}
+
+// Las tres formas de cargar, en pestañas: se ve una sola por vez y la lista queda a mano.
+function Herramientas({ onListo }) {
+  const [t, setT] = useState(null);
+  useEffect(() => {
+    const ver = () => window.location.hash === "#cargar" && setT("uno");
+    ver(); window.addEventListener("hashchange", ver); return () => window.removeEventListener("hashchange", ver);
+  }, []);
+  const tabs = [["uno", "+ Agregar uno"], ["planilla", "Desde planilla"], ["link", "Desde un link"]];
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Cargar productos o servicios">
+        {tabs.map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={t === k} onClick={() => setT(t === k ? null : k)}
+            className={`h-10 px-4 rounded-xl text-sm font-bold ${t === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`}>{l}</button>
+        ))}
+      </div>
+      {t === "uno" && <CargarA />}
+      {t === "planilla" && <Importar onListo={onListo} />}
+      {t === "link" && <ImportarLink onListo={onListo} />}
+    </div>
   );
 }
 
