@@ -63,7 +63,7 @@ export default function FloatingPreferences({ lang, setLang }) {
         className="w-11 h-11 rounded-xl flex flex-col items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-700 transition font-extrabold text-xs"
       >
         <span>{fontScale === "normal" ? "A+" : fontScale === "large" ? "A++" : "A"}</span>
-        <span className="text-[10px] font-medium opacity-70">
+        <span className="text-xs font-medium opacity-70">
           {fontScale === "normal" ? "100%" : fontScale === "large" ? "112%" : "125%"}
         </span>
       </button>
@@ -76,7 +76,7 @@ export default function FloatingPreferences({ lang, setLang }) {
         className="w-11 h-11 rounded-xl flex flex-col items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-700 transition"
       >
         <Globe className="w-4 h-4 mb-0.5" />
-        <span className="text-[10px] font-extrabold uppercase">{lang === "es" ? "ES / EN" : "EN / ES"}</span>
+        <span className="text-xs font-extrabold uppercase">{lang === "es" ? "ES / EN" : "EN / ES"}</span>
       </button>
 
       <div className="w-7 h-px bg-slate-200 dark:bg-slate-700" />
@@ -87,7 +87,7 @@ export default function FloatingPreferences({ lang, setLang }) {
         className="w-11 h-11 rounded-xl flex flex-col items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-teal-50 dark:hover:bg-slate-800 hover:text-teal-700 transition"
       >
         {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
-        <span className="text-[10px] font-bold mt-0.5">{darkMode ? "Claro" : "Oscuro"}</span>
+        <span className="text-xs font-bold mt-0.5">{darkMode ? "Claro" : "Oscuro"}</span>
       </button>
     </div>
   );

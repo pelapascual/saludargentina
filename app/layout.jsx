@@ -4,6 +4,7 @@ import RemediosAviso from "../components/RemediosAviso";
 import InstallBanner from "../components/InstallBanner";
 import BottomBar from "../components/BottomBar";
 import PopUp from "../components/PopUp";
+import Consejo from "../components/Consejo";
 import AdminBarra from "../components/AdminBarra";
 
 export const metadata = {
@@ -40,6 +41,7 @@ export default function RootLayout({ children }) {
         <RemediosAviso />
         <InstallBanner />
         <PopUp />
+        <Consejo />
       </body>
     </html>
   );

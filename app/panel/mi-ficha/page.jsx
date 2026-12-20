@@ -286,7 +286,7 @@ function Fotos({ id, admin, fotos, max, onChange }) {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{fotos.map((u, i) => (
         <div key={u} className="relative group">
           <img src={u} alt={`Foto ${i + 1}`} className="w-full aspect-[4/3] object-cover rounded-xl" />
-          {i === 0 && <span className="absolute top-1 left-1 text-[10px] font-extrabold bg-menta text-noche px-1.5 py-0.5 rounded">Portada</span>}
+          {i === 0 && <span className="absolute top-1 left-1 text-xs font-extrabold bg-menta text-noche px-1.5 py-0.5 rounded">Portada</span>}
           <div className="absolute bottom-1 right-1 flex gap-1">
             {i > 0 && <button onClick={() => mover(i, -1)} aria-label="Mover antes" className="p-1.5 rounded-lg bg-white/90 text-noche"><ArrowLeft className="w-4 h-4" /></button>}
             {i < fotos.length - 1 && <button onClick={() => mover(i, 1)} aria-label="Mover después" className="p-1.5 rounded-lg bg-white/90 text-noche"><ArrowRight className="w-4 h-4" /></button>}

@@ -122,8 +122,8 @@ export default function Mercado() {
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-xs font-bold text-slate-500">{p.category}{dist(p) != null && <span className="text-celeste-600 dark:text-celeste"> · a {kmTexto(dist(p))}</span>}</span>
                   <div className="flex gap-1">
-                    {p.demo && <span className="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}
-                    {p.tag && !sin && <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-menta-50 text-menta-700">{p.tag}</span>}
+                    {p.demo && <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}
+                    {p.tag && !sin && <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-menta-50 text-menta-700">{p.tag}</span>}
                   </div>
                 </div>
                 <Link href={`/mercado/producto?id=${p.id}`} className="font-bold leading-snug hover:underline">{p.name}</Link>
