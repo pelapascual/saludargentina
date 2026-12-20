@@ -625,6 +625,37 @@ switch ("$m $r") {
     db()->prepare('DELETE FROM productos WHERE id = ? AND comercio_id = ?')->execute([(int)($b['producto'] ?? 0), (int)$e['id']]);
     out(['ok' => true]);
 
+  // ---------- Categorías: las del código + las que se suman desde el superadmin ----------
+  case 'GET categorias':
+    tabla_categorias();
+    out(['ok' => true, 'categorias' => db()->query('SELECT id, tipo, cat, sub FROM categorias ORDER BY tipo, cat, sub')->fetchAll()]);
+
+  case 'POST admin/categorias':
+    // Suma varias de una vez: [{tipo, cat, sub}]. Las repetidas se ignoran.
+    solo_admin(); tabla_categorias();
+    $tipos = ['producto', 'servicio', 'comerciante', 'centro', 'profesional'];
+    $ins = db()->prepare('INSERT IGNORE INTO categorias (tipo, cat, sub) VALUES (?,?,?)'); $n = 0;
+    foreach ((array)(body()['filas'] ?? []) as $f) {
+      $t = (string)($f['tipo'] ?? ''); $c = trim(mb_substr((string)($f['cat'] ?? ''), 0, 120)); $sb = trim(mb_substr((string)($f['sub'] ?? ''), 0, 120));
+      if (!in_array($t, $tipos, true) || $c === '' || str_contains($c, ' / ') || str_contains($sb, ' / ')) continue;
+      $ins->execute([$t, $c, '']); $n += $ins->rowCount();
+      if ($sb !== '') { $ins->execute([$t, $c, $sb]); $n += $ins->rowCount(); }
+    }
+    out(['ok' => true, 'agregadas' => $n]);
+
+  case 'POST admin/categoria-borrar':
+    solo_admin(); tabla_categorias();
+    $b = body();
+    if (($b['sub'] ?? '') === '') db()->prepare('DELETE FROM categorias WHERE tipo = ? AND cat = ?')->execute([(string)$b['tipo'], (string)$b['cat']]);
+    else db()->prepare('DELETE FROM categorias WHERE tipo = ? AND cat = ? AND sub = ?')->execute([(string)$b['tipo'], (string)$b['cat'], (string)$b['sub']]);
+    out(['ok' => true]);
+
+  case 'GET admin/categorias-en-uso':
+    // Las categorías que ya tienen los productos y servicios cargados, para importarlas de un toque
+    solo_admin();
+    $rows = db()->query("SELECT DISTINCT categoria, JSON_UNQUOTE(JSON_EXTRACT(datos, '$.tipo')) AS tipo FROM productos WHERE categoria IS NOT NULL AND categoria <> ''")->fetchAll();
+    out(['ok' => true, 'filas' => array_map(fn($r) => ['tipo' => $r['tipo'] === 'servicio' ? 'servicio' : 'producto', 'valor' => $r['categoria']], $rows)]);
+
   // ---------- Inicio del superadmin: números reales en una sola llamada ----------
   case 'GET admin/resumen':
     solo_admin();
@@ -778,6 +809,9 @@ function admin_clave_nueva(string $email, string $codigo, string $pass): void {
   db()->prepare('REPLACE INTO ajustes_privados (k, v) VALUES (?, ?)')->execute(['admin_sha256', hash('sha256', $pass)]);
   db()->exec("DELETE FROM sesiones WHERE rol = 'superadmin'"); // cierra las sesiones viejas
   out(['ok' => true, 'token' => nueva_sesion(null, 'superadmin')]);
+}
+function tabla_categorias(): void {
+  db()->exec("CREATE TABLE IF NOT EXISTS categorias (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, tipo VARCHAR(20) NOT NULL, cat VARCHAR(120) NOT NULL, sub VARCHAR(120) NOT NULL DEFAULT '', UNIQUE KEY tipo_cat_sub (tipo, cat, sub)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 function tabla_claves_codigos(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS claves_codigos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, code_hash CHAR(64) NOT NULL, expira DATETIME NOT NULL, intentos INT NOT NULL DEFAULT 0, usado TINYINT NOT NULL DEFAULT 0, INDEX (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");

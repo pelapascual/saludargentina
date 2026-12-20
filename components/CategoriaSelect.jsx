@@ -1,12 +1,20 @@
 "use client";
 
-import { listaCategorias, listaSubcategorias, separarCategoria, unirCategoria } from "../lib/categorias";
+import { useEffect, useState } from "react";
+import { listaCategorias, listaSubcategorias, separarCategoria, unirCategoria, cargarCategorias } from "../lib/categorias";
 
 // Dos listas desplegables: categoría y subcategoría, según el tipo (producto, servicio o profesional).
 export default function CategoriaSelect({ tipo, valor, onChange, className = "", label = true }) {
+  const [, setV] = useState(0);
+  useEffect(() => {
+    const re = () => setV((v) => v + 1);
+    cargarCategorias().then(re); window.addEventListener("salud:categorias", re);
+    return () => window.removeEventListener("salud:categorias", re);
+  }, []);
   const { cat, sub } = separarCategoria(valor);
-  const cats = listaCategorias(tipo);
-  const subs = listaSubcategorias(tipo, cat);
+  // Si el valor guardado no está en la lista (por ejemplo, vino de una importación), igual se muestra
+  const cats = [...listaCategorias(tipo), ...(cat && !listaCategorias(tipo).includes(cat) ? [cat] : [])];
+  const subs = [...listaSubcategorias(tipo, cat), ...(sub && !listaSubcategorias(tipo, cat).includes(sub) ? [sub] : [])];
   const sel = `${className} w-full`;
   return (
     <div className="grid grid-cols-2 gap-2 col-span-2">
