@@ -36,12 +36,12 @@ export default function PedirNombre({ onNombre }) {
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); guardar(paso.tipo === "numero" ? Number(val) : val.trim()); }} className="flex gap-2">
           <input autoFocus type={paso.tipo === "fecha" ? "date" : paso.tipo === "numero" ? "number" : "text"} value={val} onChange={(e) => setVal(e.target.value)} placeholder={paso.ph}
-            className="flex-1 h-10 px-3 rounded-xl border border-slate-300 dark:border-noche-3 bg-transparent" />
+            className="flex-1 min-w-0 h-10 px-3 rounded-xl border border-slate-300 dark:border-noche-3 bg-transparent" />
           <button className="h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm">Listo</button>
         </form>
       )}
-      <div className="flex justify-between text-xs text-slate-500">
-        <button onClick={() => cerrar(true)}>Prefiero no decir</button>
+      <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs text-slate-500">
+        <button onClick={() => cerrar(true)} className="font-bold underline">Prefiero no decir</button>
         <span>Opcional · solo en este dispositivo · lo borrás cuando quieras</span>
       </div>
     </div>
