@@ -68,8 +68,40 @@ switch ("$m $r") {
   case 'POST admin/ingresar':
     global $CFG;
     $b = body();
-    if (empty($CFG['admin_sha256']) || !hash_equals(strtolower($CFG['admin_sha256']), hash('sha256', (string)($b['password'] ?? '')))) { usleep(800000); fail('Contraseña incorrecta', 401); }
+    $h = hash('sha256', (string)($b['password'] ?? ''));
+    $okSecreto = !empty($CFG['admin_sha256']) && hash_equals(strtolower($CFG['admin_sha256']), $h);
+    $nueva = clave_admin_guardada(); // la que se puso con "Olvidé la contraseña"
+    if (!$okSecreto && !($nueva && hash_equals($nueva, $h))) { usleep(800000); fail('Contraseña incorrecta', 401); }
     instalar_tablas(); // la primera vez crea las tablas (incluida la de sesiones)
+    out(['ok' => true, 'token' => nueva_sesion(null, 'superadmin')]);
+
+  // ---------- Olvidé la contraseña del superadmin: código por mail a la casilla del dueño ----------
+  case 'POST admin/olvide':
+    $email = strtolower(trim((string)(body()['email'] ?? '')));
+    tabla_claves_codigos();
+    if (hash_equals(ADMIN_EMAIL_SHA256, hash('sha256', $email))) {
+      $codigo = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+      db()->prepare('UPDATE claves_codigos SET usado = 1 WHERE email = ? AND usado = 0')->execute(["admin:$email"]);
+      db()->prepare('INSERT INTO claves_codigos (email, code_hash, expira) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))')->execute(["admin:$email", hash('sha256', "admin:$email|$codigo")]);
+      $asunto = '=?UTF-8?B?' . base64_encode('Código para cambiar la contraseña del superadmin') . '?=';
+      $texto = "Tu código para cambiar la contraseña del superadmin de Salud Argentina es: $codigo\n\nVence en 15 minutos y se puede usar una sola vez.\nSi no lo pediste, ignorá este mail.";
+      @mail($email, $asunto, $texto, "From: Salud Argentina <no-responder@saludargentina.com.ar>\r\nContent-Type: text/plain; charset=UTF-8");
+    }
+    usleep(400000);
+    out(['ok' => true, 'mensaje' => 'Si ese mail es el del superadmin, te mandamos un código.']);
+
+  case 'POST admin/clave-nueva':
+    $b = body(); $email = strtolower(trim((string)($b['email'] ?? ''))); $codigo = preg_replace('/\D/', '', (string)($b['codigo'] ?? '')); $pass = (string)($b['password'] ?? '');
+    if (strlen($pass) < 10) fail('La contraseña tiene que tener al menos 10 caracteres');
+    tabla_claves_codigos();
+    $q = db()->prepare('SELECT * FROM claves_codigos WHERE email = ? AND usado = 0 AND expira > NOW() ORDER BY id DESC LIMIT 1'); $q->execute(["admin:$email"]); $c = $q->fetch();
+    if (!$c || (int)$c['intentos'] >= 5) fail('El código es incorrecto o venció. Pedí uno nuevo.', 400);
+    db()->prepare('UPDATE claves_codigos SET intentos = intentos + 1 WHERE id = ?')->execute([(int)$c['id']]);
+    if (!hash_equals($c['code_hash'], hash('sha256', "admin:$email|$codigo"))) fail('El código es incorrecto o venció. Pedí uno nuevo.', 400);
+    db()->prepare('UPDATE claves_codigos SET usado = 1 WHERE email = ?')->execute(["admin:$email"]);
+    db()->exec('CREATE TABLE IF NOT EXISTS ajustes_privados (k VARCHAR(40) PRIMARY KEY, v TEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    db()->prepare('REPLACE INTO ajustes_privados (k, v) VALUES (?, ?)')->execute(['admin_sha256', hash('sha256', $pass)]);
+    db()->exec("DELETE FROM sesiones WHERE rol = 'superadmin'"); // cierra las sesiones viejas
     out(['ok' => true, 'token' => nueva_sesion(null, 'superadmin')]);
 
   case 'POST admin/instalar':
@@ -670,7 +702,7 @@ switch ("$m $r") {
   // Nunca confirma si el mail existe.
   case 'POST olvide':
     $b = body(); $email = strtolower(trim((string)($b['email'] ?? '')));
-    db()->exec("CREATE TABLE IF NOT EXISTS claves_codigos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, code_hash CHAR(64) NOT NULL, expira DATETIME NOT NULL, intentos INT NOT NULL DEFAULT 0, usado TINYINT NOT NULL DEFAULT 0, INDEX (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    tabla_claves_codigos();
     if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
       $q = db()->prepare('SELECT id FROM usuarios WHERE email = ?'); $q->execute([$email]);
       if ($q->fetch()) {
@@ -705,6 +737,15 @@ switch ("$m $r") {
 
 function tabla_recordatorios(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS recordatorios_mail (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NOT NULL, hora CHAR(5) NOT NULL, dias VARCHAR(20) NOT NULL, hasta DATE NULL, ultimo DATE NULL, baja CHAR(32) NOT NULL, INDEX (usuario_id), INDEX (hora), INDEX (baja)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+// Mail del dueño del superadmin, guardado solo como huella (el repo es público).
+const ADMIN_EMAIL_SHA256 = '53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962';
+function tabla_claves_codigos(): void {
+  db()->exec("CREATE TABLE IF NOT EXISTS claves_codigos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, code_hash CHAR(64) NOT NULL, expira DATETIME NOT NULL, intentos INT NOT NULL DEFAULT 0, usado TINYINT NOT NULL DEFAULT 0, INDEX (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+function clave_admin_guardada(): ?string {
+  try { $v = db()->query("SELECT v FROM ajustes_privados WHERE k = 'admin_sha256'")->fetchColumn(); return $v ? (string)$v : null; }
+  catch (Throwable $e) { return null; } // la tabla todavía no existe
 }
 function ajustes(): array { $f = __DIR__ . '/ajustes.json'; return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : []; }
 function guardar_ajuste(string $k, $v): void { $a = ajustes(); $a[$k] = $v; file_put_contents(__DIR__ . '/ajustes.json', json_encode($a)); }
