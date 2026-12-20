@@ -154,3 +154,17 @@ CREATE TABLE IF NOT EXISTS categorias (
   sub VARCHAR(120) NOT NULL DEFAULT '',
   UNIQUE KEY tipo_cat_sub (tipo, cat, sub)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Reseñas: una por persona y ficha. El puntaje cuenta al toque; el texto se ve cuando se aprueba.
+CREATE TABLE IF NOT EXISTS resenas (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  ficha VARCHAR(20) NOT NULL,
+  usuario_id INT UNSIGNED NOT NULL,
+  puntaje TINYINT NOT NULL,
+  texto TEXT NULL,
+  estado ENUM('pendiente','aprobada','oculta') NOT NULL DEFAULT 'pendiente',
+  respuesta TEXT NULL,
+  creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY ficha_usuario (ficha, usuario_id),
+  INDEX (estado)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

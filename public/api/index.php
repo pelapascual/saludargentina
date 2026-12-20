@@ -625,6 +625,41 @@ switch ("$m $r") {
     db()->prepare('DELETE FROM productos WHERE id = ? AND comercio_id = ?')->execute([(int)($b['producto'] ?? 0), (int)$e['id']]);
     out(['ok' => true]);
 
+  // ---------- Reseñas ----------
+  case 'GET resenas':
+    tabla_resenas();
+    $f = preg_replace('/[^ef0-9]/', '', (string)($_GET['ficha'] ?? ''));
+    $q = db()->prepare("SELECT ROUND(AVG(puntaje), 1) promedio, COUNT(*) cantidad FROM resenas WHERE ficha = ? AND estado <> 'oculta'"); $q->execute([$f]); $t = $q->fetch();
+    $l = db()->prepare("SELECT r.id, r.puntaje, r.texto, r.respuesta, r.creado, SUBSTRING_INDEX(u.nombre, ' ', 1) AS nombre FROM resenas r LEFT JOIN usuarios u ON u.id = r.usuario_id WHERE r.ficha = ? AND r.estado = 'aprobada' AND r.texto IS NOT NULL AND r.texto <> '' ORDER BY r.creado DESC LIMIT 50"); $l->execute([$f]);
+    $mia = null; $s = sesion();
+    if ($s && $s['usuario_id']) { $m = db()->prepare('SELECT puntaje, texto, estado FROM resenas WHERE ficha = ? AND usuario_id = ?'); $m->execute([$f, (int)$s['usuario_id']]); $mia = $m->fetch() ?: null; }
+    out(['ok' => true, 'promedio' => $t['promedio'] !== null ? (float)$t['promedio'] : null, 'cantidad' => (int)$t['cantidad'], 'lista' => $l->fetchAll(), 'mia' => $mia]);
+
+  case 'POST resena':
+    $s = sesion(); if (!$s || !$s['usuario_id']) fail('Ingresá con tu cuenta para dejar una reseña', 401);
+    tabla_resenas();
+    $b = body(); $f = preg_replace('/[^ef0-9]/', '', (string)($b['ficha'] ?? '')); $p = (int)($b['puntaje'] ?? 0);
+    if (!preg_match('/^[ef]\d+$/', $f) || $p < 1 || $p > 5) fail('Faltan datos');
+    $txt = trim(mb_substr((string)($b['texto'] ?? ''), 0, 1500));
+    // Cambiar el texto la vuelve a mandar a revisión; si no hay texto, el puntaje solo no necesita revisión
+    db()->prepare("INSERT INTO resenas (ficha, usuario_id, puntaje, texto, estado) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE puntaje = VALUES(puntaje), estado = IF(texto <=> VALUES(texto), estado, VALUES(estado)), texto = VALUES(texto)")
+      ->execute([$f, (int)$s['usuario_id'], $p, $txt !== '' ? $txt : null, $txt !== '' ? 'pendiente' : 'aprobada']);
+    out(['ok' => true, 'pendiente' => $txt !== '']);
+
+  case 'GET admin/resenas':
+    solo_admin(); tabla_resenas();
+    $e = in_array($_GET['estado'] ?? '', ['pendiente', 'aprobada', 'oculta'], true) ? $_GET['estado'] : 'pendiente';
+    $q = db()->prepare("SELECT r.*, u.nombre, u.email, e.nombre AS lugar FROM resenas r LEFT JOIN usuarios u ON u.id = r.usuario_id LEFT JOIN entidades e ON r.ficha = CONCAT('e', e.id) WHERE r.estado = ? ORDER BY r.creado DESC LIMIT 200"); $q->execute([$e]);
+    $c = db()->query("SELECT estado, COUNT(*) n FROM resenas GROUP BY estado")->fetchAll(PDO::FETCH_KEY_PAIR);
+    out(['ok' => true, 'filas' => $q->fetchAll(), 'cuentas' => $c]);
+
+  case 'POST admin/resena':
+    solo_admin(); tabla_resenas();
+    $b = body(); $id = (int)($b['id'] ?? 0);
+    if (isset($b['estado']) && in_array($b['estado'], ['pendiente', 'aprobada', 'oculta'], true)) db()->prepare('UPDATE resenas SET estado = ? WHERE id = ?')->execute([$b['estado'], $id]);
+    if (array_key_exists('respuesta', $b)) { $r = trim(mb_substr((string)$b['respuesta'], 0, 1500)); db()->prepare('UPDATE resenas SET respuesta = ? WHERE id = ?')->execute([$r !== '' ? $r : null, $id]); }
+    out(['ok' => true]);
+
   // ---------- Categorías: las del código + las que se suman desde el superadmin ----------
   case 'GET categorias':
     tabla_categorias();
@@ -672,6 +707,7 @@ switch ("$m $r") {
       'sin_verificar' => $n("SELECT COUNT(*) FROM entidades WHERE tipo = 'profesional' AND verificado = 0"),
       'sin_mapa' => $n('SELECT COUNT(*) FROM entidades WHERE lat IS NULL'),
       'pedidos' => $n("SELECT COUNT(*) FROM reclamos WHERE estado = 'pendiente'"),
+      'resenas' => (function () { tabla_resenas(); return (int)db()->query("SELECT COUNT(*) FROM resenas WHERE estado = 'pendiente'")->fetchColumn(); })(),
       'repetidos' => contar_repetidos()]);
 
   // ---------- Repetidos (mismo establecimiento REFES cargado más de una vez) ----------
@@ -811,6 +847,9 @@ function admin_clave_nueva(string $email, string $codigo, string $pass): void {
   db()->prepare('REPLACE INTO ajustes_privados (k, v) VALUES (?, ?)')->execute(['admin_sha256', hash('sha256', $pass)]);
   db()->exec("DELETE FROM sesiones WHERE rol = 'superadmin'"); // cierra las sesiones viejas
   out(['ok' => true, 'token' => nueva_sesion(null, 'superadmin')]);
+}
+function tabla_resenas(): void {
+  db()->exec("CREATE TABLE IF NOT EXISTS resenas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, ficha VARCHAR(20) NOT NULL, usuario_id INT UNSIGNED NOT NULL, puntaje TINYINT NOT NULL, texto TEXT NULL, estado ENUM('pendiente','aprobada','oculta') NOT NULL DEFAULT 'pendiente', respuesta TEXT NULL, creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY ficha_usuario (ficha, usuario_id), INDEX (estado)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 function tabla_categorias(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS categorias (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, tipo VARCHAR(20) NOT NULL, cat VARCHAR(120) NOT NULL, sub VARCHAR(120) NOT NULL DEFAULT '', UNIQUE KEY tipo_cat_sub (tipo, cat, sub)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
