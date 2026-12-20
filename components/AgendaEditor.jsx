@@ -30,7 +30,7 @@ export default function AgendaEditor() {
   }, 0);
 
   return (
-    <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-4">
+    <section id="mi-agenda" className="scroll-mt-20 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-4">
       <div className="flex justify-between items-center gap-3 flex-wrap">
         <h2 className="font-extrabold text-base">Mi agenda: días y horarios</h2>
         <div className="flex gap-2 flex-wrap">
