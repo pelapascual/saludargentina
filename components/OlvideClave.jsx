@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import SiteHeader from "./SiteHeader";
-import { api } from "../lib/api";
+import { api, setAdminToken } from "../lib/api";
 import Clave from "./Clave";
 
 const inp = "h-11 px-3 rounded-xl border border-slate-300 dark:border-noche-3 bg-transparent font-normal";
@@ -25,9 +25,14 @@ export default function OlvideClave({ onVolver }) {
         setMsg(r.mensaje || "Si el mail está registrado, te enviamos un código.");
         setPaso("codigo");
       } else {
-        await api("clave-nueva", { method: "POST", body: { email, codigo, password: nueva } });
-        setMsg("Listo. Ya podés ingresar con tu contraseña nueva.");
-        setTimeout(() => onVolver(), 1500);
+        const r = await api("clave-nueva", { method: "POST", body: { email, codigo, password: nueva } });
+        if (r.token) { // era la contraseña del superadmin: entra directo
+          setAdminToken(r.token); setMsg("Listo. Cambiaste la contraseña del superadmin. Te llevamos al panel...");
+          setTimeout(() => window.location.assign("/panel/superadmin/"), 1200);
+        } else {
+          setMsg("Listo. Ya podés ingresar con tu contraseña nueva.");
+          setTimeout(() => onVolver(), 1500);
+        }
       }
     } catch (x) { setErr(x.message); }
     setCargando(false);
