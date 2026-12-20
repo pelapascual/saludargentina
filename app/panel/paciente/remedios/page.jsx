@@ -1,0 +1,145 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
+import { DIAS, getRemedios, saveRemedios, horariosDe, diasDe, diasRestantes, tomasDeHoy, marcarToma, icsDe, avisar, fechaKey } from "../../../../lib/remedios";
+
+const inp = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
+const btn = (on = true) => `h-10 px-4 rounded-xl text-sm font-bold ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`;
+const VACIO = { nombre: "", dosis: "", porToma: 1, horarios: ["08:00"], dias: [0, 1, 2, 3, 4, 5, 6], hasta: "", compra: fechaKey(), unidades: "", notas: "" };
+const NAV_PACIENTE = ["Inicio|/panel/paciente", "Mis remedios|/panel/paciente/remedios", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis alertas|/panel/alertas", "Mis estudios", "Ficha de emergencia"];
+
+export default function Remedios() {
+  const [lista, setLista] = useState([]);
+  const [f, setF] = useState(VACIO);
+  const [editando, setEditando] = useState(null);
+  const [permiso, setPermiso] = useState("default");
+  const [, tick] = useState(0);
+
+  useEffect(() => {
+    const cargar = () => setLista(getRemedios());
+    cargar();
+    setPermiso(typeof Notification === "undefined" ? "no" : Notification.permission);
+    window.addEventListener("perfil:cambio", cargar);
+    const t = setInterval(() => tick((x) => x + 1), 60000);
+    return () => { window.removeEventListener("perfil:cambio", cargar); clearInterval(t); };
+  }, []);
+
+  const guardar = (e) => {
+    e.preventDefault();
+    if (!f.nombre.trim()) return;
+    const limpio = { ...f, nombre: f.nombre.trim(), horarios: [...new Set(f.horarios.filter(Boolean))].sort(), unidades: f.unidades ? Number(f.unidades) : "" };
+    delete limpio.cadaHoras; delete limpio.desde;
+    const nueva = editando ? lista.map((m) => (m.id === editando ? { ...m, ...limpio } : m)) : [...lista, { ...limpio, id: `r${Date.now()}` }];
+    saveRemedios(nueva); setLista(nueva); setF(VACIO); setEditando(null);
+    if (permiso === "default") pedirPermiso();
+  };
+  const pedirPermiso = async () => { if (typeof Notification === "undefined") return; setPermiso(await Notification.requestPermission()); };
+  const editar = (m) => { setEditando(m.id); setF({ ...VACIO, ...m, horarios: horariosDe(m), dias: diasDe(m) }); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const borrar = (id) => { const n = lista.filter((m) => m.id !== id); saveRemedios(n); setLista(n); if (editando === id) { setEditando(null); setF(VACIO); } };
+  const toggleDia = (d) => setF({ ...f, dias: f.dias.includes(d) ? f.dias.filter((x) => x !== d) : [...f.dias, d].sort() });
+  const setHora = (i, v) => setF({ ...f, horarios: f.horarios.map((h, j) => (j === i ? v : h)) });
+  const bajarIcs = () => {
+    const url = URL.createObjectURL(new Blob([icsDe(lista)], { type: "text/calendar" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "mis-remedios.ics" });
+    a.click(); URL.revokeObjectURL(url);
+  };
+
+  const hoy = tomasDeHoy(lista);
+  const ahora = new Date().toTimeString().slice(0, 5);
+
+  return (
+    <PanelLayout role="Paciente" who="Tu perfil" nav={NAV_PACIENTE} title="Mis remedios">
+      <p className="text-sm text-slate-500 -mt-2">Cargá qué tomás, la dosis, a qué hora y qué días. Queda guardado solo en este dispositivo: no se manda a ningún servidor. Esto no reemplaza la indicación de tu médico.</p>
+
+      <div className="grid lg:grid-cols-2 gap-5">
+        <Card title="Hoy">
+          {!hoy.length && <p className="text-sm text-slate-500">No tenés tomas para hoy.</p>}
+          {hoy.map(({ m, h, clave, tomada }) => (
+            <div key={m.id + h} className="flex items-center gap-3 text-sm py-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
+              <b className="w-14 tabular-nums">{h}</b>
+              <span className="flex-1">{m.nombre}{m.dosis && <span className="text-slate-500"> · {m.dosis}</span>}</span>
+              {tomada
+                ? <button onClick={() => setLista(marcarToma(m.id, clave, false))}><Tag tone="menta">✓ Tomado</Tag></button>
+                : <button className={btn(h <= ahora)} onClick={() => setLista(marcarToma(m.id, clave))}>{h <= ahora ? "Marcar tomado" : "Tomado"}</button>}
+            </div>
+          ))}
+        </Card>
+
+        <Card title="Recordatorios">
+          {permiso === "granted" && <p className="text-sm"><Tag tone="menta">Activados</Tag> Te avisamos a cada hora con una notificación mientras la web o la app estén abiertas, y otra vez a los 15 minutos si no lo marcaste.</p>}
+          {permiso === "default" && <><p className="text-sm">Para que te avise a la hora de cada toma, permití las notificaciones.</p><button className={btn()} onClick={pedirPermiso}>Activar avisos</button></>}
+          {permiso === "denied" && <p className="text-sm text-red-700">Las notificaciones están bloqueadas en este navegador. Habilitalas desde la configuración del sitio (el candado junto a la dirección).</p>}
+          {permiso === "no" && <p className="text-sm text-slate-500">Este navegador no permite notificaciones. Usá la opción del calendario de abajo.</p>}
+          {permiso === "granted" && <button className={btn(false)} onClick={() => avisar("Prueba de aviso", "Así te va a llegar el recordatorio.")}>Probar un aviso</button>}
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-3">
+            <p className="text-sm"><b>Para que suene aunque el celular esté bloqueado o la app cerrada:</b> agregá tus remedios al calendario del teléfono (Google Calendar o Calendario de iPhone). Se repiten solos con alarma.</p>
+            <button className={btn(false) + " mt-2"} disabled={!lista.length} onClick={bajarIcs}>Agregar al calendario (.ics)</button>
+            <p className="text-xs text-slate-500 mt-1">Si cambiás un horario, volvé a descargarlo y borrá los eventos viejos.</p>
+          </div>
+        </Card>
+      </div>
+
+      <Card title={editando ? "Editar remedio" : "Agregar un remedio"}>
+        <form onSubmit={guardar} className="grid gap-3 text-sm">
+          <div className="flex flex-wrap gap-2">
+            <input required value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} placeholder="Remedio (ej: Enalapril 10 mg)" className={inp + " flex-[1_1_220px]"} />
+            <input value={f.dosis} onChange={(e) => setF({ ...f, dosis: e.target.value })} placeholder="Dosis (ej: 1 comprimido)" className={inp + " flex-[1_1_180px]"} />
+          </div>
+          <div>
+            <span className="font-semibold">Horarios</span>
+            <div className="flex flex-wrap gap-2 mt-1 items-center">
+              {f.horarios.map((h, i) => (
+                <span key={i} className="flex items-center gap-1">
+                  <input type="time" value={h} onChange={(e) => setHora(i, e.target.value)} className={inp} aria-label={`Horario ${i + 1}`} />
+                  {f.horarios.length > 1 && <button type="button" aria-label="Quitar horario" className="text-red-700 font-bold px-1" onClick={() => setF({ ...f, horarios: f.horarios.filter((_, j) => j !== i) })}>×</button>}
+                </span>
+              ))}
+              <button type="button" className={btn(false)} onClick={() => setF({ ...f, horarios: [...f.horarios, "20:00"] })}>+ Otro horario</button>
+            </div>
+          </div>
+          <div>
+            <span className="font-semibold">Días</span>
+            <div className="flex flex-wrap gap-1 mt-1">
+              {DIAS.map((d, i) => <button type="button" key={d} aria-pressed={f.dias.includes(i)} onClick={() => toggleDia(i)} className={`h-9 w-12 rounded-xl text-sm font-bold ${f.dias.includes(i) ? "bg-menta-700 text-white" : "border border-slate-300 dark:border-slate-700"}`}>{d}</button>)}
+              <button type="button" className="text-xs font-bold text-celeste-600 ml-2" onClick={() => setF({ ...f, dias: [0, 1, 2, 3, 4, 5, 6] })}>Todos los días</button>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2 items-end">
+            <label className="grid">Hasta (opcional)<input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className={inp} /></label>
+            <label className="grid">Comprado el<input type="date" value={f.compra} onChange={(e) => setF({ ...f, compra: e.target.value })} className={inp} /></label>
+            <label className="grid">Unidades en la caja<input type="number" min="0" value={f.unidades} onChange={(e) => setF({ ...f, unidades: e.target.value })} placeholder="opcional" className={inp + " w-28"} /></label>
+            <label className="grid">Unidades por toma<input type="number" min="0.25" step="0.25" value={f.porToma} onChange={(e) => setF({ ...f, porToma: Number(e.target.value) })} className={inp + " w-24"} /></label>
+          </div>
+          <input value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} placeholder="Notas (ej: con comida, en ayunas)" className={inp} />
+          <div className="flex gap-2">
+            <button className={btn()} disabled={!f.dias.length}>{editando ? "Guardar cambios" : "Agregar"}</button>
+            {editando && <button type="button" className={btn(false)} onClick={() => { setEditando(null); setF(VACIO); }}>Cancelar</button>}
+          </div>
+        </form>
+      </Card>
+
+      <Card title="Mis remedios">
+        {!lista.length && <p className="text-sm text-slate-500">Todavía no cargaste ninguno.</p>}
+        {lista.map((m) => {
+          const r = diasRestantes(m);
+          const dias = diasDe(m);
+          return (
+            <div key={m.id} className="text-sm border-b border-slate-100 dark:border-slate-800 last:border-0 py-2 flex flex-wrap justify-between gap-2">
+              <div>
+                <b>{m.nombre}</b>{m.dosis && ` · ${m.dosis}`}
+                <div className="text-xs text-slate-500">{horariosDe(m).join(", ")} · {dias.length === 7 ? "todos los días" : dias.map((d) => DIAS[d]).join(", ")}{m.hasta && ` · hasta ${m.hasta.split("-").reverse().join("/")}`}{m.notas && ` · ${m.notas}`}</div>
+              </div>
+              <div className="flex items-center gap-3">
+                {r !== null && <Tag tone={r <= 5 ? "red" : "menta"}>{r <= 0 ? "Se terminó: reponer" : `Te quedan ~${r} días`}</Tag>}
+                <button className="text-xs font-bold text-celeste-600" onClick={() => editar(m)}>Editar</button>
+                <button className="text-xs font-bold text-red-700" onClick={() => borrar(m.id)}>Borrar</button>
+              </div>
+            </div>
+          );
+        })}
+        <p className="text-xs text-slate-500">Si cargás cuántas unidades trae la caja, te avisamos cuando te queden 5 días para reponer.</p>
+      </Card>
+    </PanelLayout>
+  );
+}
