@@ -17,7 +17,7 @@ $args = [$ahora, $hoy, $hoy];
 if ($desde < $ahora) { $sql .= ' AND r.hora > ?'; $args[] = $desde; } // pasada la medianoche no filtramos el inicio
 $q = db()->prepare($sql); $q->execute($args);
 $marcar = db()->prepare('UPDATE recordatorios_mail SET ultimo = ? WHERE id = ?');
-$n = 0;
+$n = 0; $fallos = 0;
 foreach ($q->fetchAll() as $r) {
   if (!in_array($dia, array_map('intval', explode(',', $r['dias'])), true)) continue;
   $marcar->execute([$hoy, (int)$r['id']]); // primero marcamos: nunca dos mails por la misma toma
@@ -28,7 +28,8 @@ foreach ($q->fetchAll() as $r) {
     . "Para dejar de recibir estos avisos: https://saludargentina.com.ar/panel/paciente/remedios/?baja={$r['baja']}\n";
   // Asunto distinto en cada mail (hora y fecha) para que no se agrupen en una sola conversación
   $dias = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-  $asunto = '=?UTF-8?B?' . base64_encode("💊 Hora de tu remedio · {$r['hora']} · {$dias[$dia]} " . date('d/m')) . '?=';
-  if (@mail($r['email'], $asunto, $texto, "From: Salud Argentina <no-responder@saludargentina.com.ar>\r\nContent-Type: text/plain; charset=UTF-8")) $n++;
+  if (enviar_mail($r['email'], "💊 Hora de tu remedio · {$r['hora']} · {$dias[$dia]} " . date('d/m'), $texto)) $n++; else $fallos++;
 }
+// Deja constancia de la última corrida (la muestra el superadmin en "Probar envío de mails")
+@file_put_contents(__DIR__ . '/cron-estado.json', json_encode(['ultimo' => date('d/m/Y H:i'), 'enviados' => $n, 'fallos' => $fallos, 'pendientes_hoy' => (int)db()->query("SELECT COUNT(*) FROM recordatorios_mail")->fetchColumn()]));
 echo "Avisos enviados: $n\n";
