@@ -590,6 +590,39 @@ switch ("$m $r") {
     if (!$tabla) fail('Tipo desconocido');
     out(['ok' => true, 'cargados' => importar($tabla, $b['filas'] ?? [], $b['tipo'])]);
 
+  // Recuperar contraseña de usuario: código de 6 dígitos por mail, válido 10 minutos y de un solo uso.
+  // Nunca confirma si el mail existe.
+  case 'POST olvide':
+    $b = body(); $email = strtolower(trim((string)($b['email'] ?? '')));
+    db()->exec("CREATE TABLE IF NOT EXISTS claves_codigos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, code_hash CHAR(64) NOT NULL, expira DATETIME NOT NULL, intentos INT NOT NULL DEFAULT 0, usado TINYINT NOT NULL DEFAULT 0, INDEX (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+      $q = db()->prepare('SELECT id FROM usuarios WHERE email = ?'); $q->execute([$email]);
+      if ($q->fetch()) {
+        $codigo = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        db()->prepare('UPDATE claves_codigos SET usado = 1 WHERE email = ? AND usado = 0')->execute([$email]);
+        db()->prepare('INSERT INTO claves_codigos (email, code_hash, expira) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 10 MINUTE))')->execute([$email, hash('sha256', $email . '|' . $codigo)]);
+        $asunto = '=?UTF-8?B?' . base64_encode('Tu código para cambiar la contraseña') . '?=';
+        $texto = "Tu código para cambiar la contraseña de Salud Argentina es: $codigo\n\nVence en 10 minutos y se puede usar una sola vez.\nSi no lo pediste, ignorá este mail.";
+        @mail($email, $asunto, $texto, "From: Salud Argentina <no-responder@saludargentina.com.ar>\r\nContent-Type: text/plain; charset=UTF-8");
+      }
+    }
+    usleep(400000);
+    out(['ok' => true, 'mensaje' => 'Si el mail está registrado, te enviamos un código.']);
+
+  // Pone una contraseña nueva con el código recibido por mail.
+  case 'POST clave-nueva':
+    $b = body(); $email = strtolower(trim((string)($b['email'] ?? ''))); $codigo = preg_replace('/\D/', '', (string)($b['codigo'] ?? '')); $pass = (string)($b['password'] ?? '');
+    if (strlen($pass) < 8) fail('La contraseña tiene que tener al menos 8 caracteres');
+    $q = db()->prepare('SELECT * FROM claves_codigos WHERE email = ? AND usado = 0 AND expira > NOW() ORDER BY id DESC LIMIT 1'); $q->execute([$email]); $c = $q->fetch();
+    if (!$c || (int)$c['intentos'] >= 5) fail('El código es incorrecto o venció. Pedí uno nuevo.', 400);
+    db()->prepare('UPDATE claves_codigos SET intentos = intentos + 1 WHERE id = ?')->execute([(int)$c['id']]);
+    if (!hash_equals($c['code_hash'], hash('sha256', $email . '|' . $codigo))) fail('El código es incorrecto o venció. Pedí uno nuevo.', 400);
+    db()->prepare('UPDATE usuarios SET pass_hash = ? WHERE email = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $email]);
+    db()->prepare('UPDATE claves_codigos SET usado = 1 WHERE email = ?')->execute([$email]);
+    $u = db()->prepare('SELECT id FROM usuarios WHERE email = ?'); $u->execute([$email]); $uid = $u->fetchColumn();
+    if ($uid) db()->prepare('DELETE FROM sesiones WHERE usuario_id = ?')->execute([(int)$uid]);
+    out(['ok' => true]);
+
   default:
     fail('Ruta desconocida', 404);
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import SiteHeader from "../../components/SiteHeader";
+import OlvideClave from "../../components/OlvideClave";
 import { setSessionUser } from "../../lib/store";
 import { api, setToken } from "../../lib/api";
 import { setDato } from "../../lib/perfil";
@@ -33,6 +34,7 @@ export default function Registro() {
     } catch (x) { setErr(x.message); setCargando(false); }
   };
 
+  if (modo === "olvide") return <OlvideClave onVolver={() => setModo("ingresar")} />;
   return (
     <div className="min-h-screen bg-[#F6F8F7] dark:bg-noche text-noche dark:text-white">
       <SiteHeader />
@@ -59,6 +61,7 @@ export default function Registro() {
             {modo === "crear" && <span className="text-xs font-normal text-slate-500">Mínimo 8 caracteres.</span>}
           </label>
           {err && <p className="text-sm font-bold text-red-700">{err}</p>}
+          {modo === "ingresar" && <button type="button" onClick={() => setModo("olvide")} className="text-sm font-bold text-celeste-600 dark:text-celeste hover:underline justify-self-start">¿No recordás tu contraseña?</button>}
           <button disabled={cargando} className="h-12 rounded-xl bg-menta text-noche font-extrabold disabled:opacity-60">{cargando ? "Un momento..." : modo === "crear" ? "Crear mi cuenta" : "Ingresar"}</button>
         </form>
       </main>
