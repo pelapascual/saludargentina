@@ -4,6 +4,9 @@ declare(strict_types=1);
 require __DIR__ . '/db.php';
 require __DIR__ . '/planes.php';
 require __DIR__ . '/push.php';
+// Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
+// Mail del dueño del superadmin, guardado solo como huella (el repo es público).
+const ADMIN_EMAIL_SHA256 = '53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962';
 const SUBTIPOS_OK = ['hospital', 'clinica', 'salita', 'centro', 'vacunatorio', 'consultorio', 'guardia', 'laboratorio', 'farmacia', 'optica', 'ortopedia', 'insumos'];
 
 
@@ -748,8 +751,6 @@ switch ("$m $r") {
 function tabla_recordatorios(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS recordatorios_mail (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NOT NULL, hora CHAR(5) NOT NULL, dias VARCHAR(20) NOT NULL, hasta DATE NULL, ultimo DATE NULL, baja CHAR(32) NOT NULL, INDEX (usuario_id), INDEX (hora), INDEX (baja)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
-// Mail del dueño del superadmin, guardado solo como huella (el repo es público).
-const ADMIN_EMAIL_SHA256 = '53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962';
 function tabla_claves_codigos(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS claves_codigos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, code_hash CHAR(64) NOT NULL, expira DATETIME NOT NULL, intentos INT NOT NULL DEFAULT 0, usado TINYINT NOT NULL DEFAULT 0, INDEX (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
