@@ -52,6 +52,16 @@ export default function FichaView({ id: idBuild }) {
   const [copied, setCopied] = useState(false);
   
   const item = find(data, id);
+  // Plantilla neutra (e0): mientras se lee la ficha real desde la URL y la base, sin mostrar datos de otra ficha
+  if (!item && (id === "e0" || !(data.entities || []).length)) return (
+    <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 pb-24">
+      <SiteHeader />
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-6 flex flex-col gap-5" aria-busy="true">
+        <div className="w-full h-40 sm:h-56 rounded-3xl bg-slate-200 dark:bg-slate-800 animate-pulse" />
+        <p className="text-slate-500">Cargando ficha…</p>
+      </main>
+    </div>
+  );
   if (!item) return <div className="p-10">No encontramos esta ficha.</div>;
   const st = STYLE[item.type] || STYLE.profesional;
   const url = typeof window !== "undefined" ? window.location.href : "";

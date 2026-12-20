@@ -59,7 +59,7 @@ function inyectar(string $html, array $m): string {
   $s = S();
   $titulo = $m['titulo'] ?? $s['titulo'];
   $desc = $m['descripcion'] ?? $s['descripcion'];
-  $img = $m['imagen'] ?? ($s['imagen'] ?: base() . '/icon.svg');
+  $img = $m['imagen'] ?? ($s['imagen'] ?: base() . '/og.png'); // Facebook, WhatsApp y X no muestran SVG
   $robots = (!principal() || !empty($m['noindex'])) ? 'noindex, follow' : 'index, follow, max-image-preview:large';
   $head = '<meta name="robots" content="' . $robots . '"/>'
     . (!empty($m['canonical']) ? '<link rel="canonical" href="' . e($m['canonical']) . '"/>' : '')
@@ -100,6 +100,9 @@ function ficha(string $id): ?array {
   unset($f['datos']);
   return array_merge($d, $f);
 }
+// Datos de prueba (demo: true): se ven en el sitio pero Google no los indexa ni van al sitemap
+function es_demo(array $e): bool { return !empty($e['demo']) && $e['demo'] !== 'false'; }
+const SIN_DEMO = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(datos, '$.demo')), '') NOT IN ('true', '1')";
 function ficha_meta(string $id, array $e): array {
   $url = base() . "/ficha/$id/";
   $lugar = implode(', ', array_filter([$e['zona'] ?? '', $e['provincia'] ?? '']));
@@ -213,13 +216,13 @@ function guia(string $ruta): void {
     $a = [];
     if ($prov) { $w[] = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(datos, '$.provincia')), 'Mendoza') = ?"; $a[] = $prov; }
     if ($zona) { $w[] = 'zona = ?'; $a[] = $zona; }
-    $q = db()->prepare("SELECT 'f' pre, id, nombre, direccion, zona, telefono, de_turno verificado FROM farmacias WHERE " . implode(' AND ', $w) . ' ORDER BY de_turno DESC, nombre LIMIT 60');
+    $q = db()->prepare("SELECT 'f' pre, id, nombre, direccion, zona, telefono, de_turno verificado FROM farmacias WHERE " . SIN_DEMO . ' AND ' . implode(' AND ', $w) . ' ORDER BY de_turno DESC, nombre LIMIT 60');
   } else {
     // Una categoría general («Cardiología y vascular») incluye sus subcategorías («Cardiología / …») y las fichas con varias especialidades («… · …»)
     $w = !empty($sel[0]['sub']) ? ['subtipo = ?'] : ['(categoria = ? OR categoria LIKE ? OR categoria LIKE ?)']; $a = !empty($sel[0]['sub']) ? [$sel[0]['sub']] : [$cat, $cat . ' / %', '% · ' . $cat . '%'];
     if ($prov) { $w[] = 'provincia = ?'; $a[] = $prov; }
     if ($zona) { $w[] = 'zona = ?'; $a[] = $zona; }
-    $q = db()->prepare("SELECT 'e' pre, id, nombre, direccion, zona, telefono, verificado FROM entidades WHERE " . implode(' AND ', $w)
+    $q = db()->prepare("SELECT 'e' pre, id, nombre, direccion, zona, telefono, verificado FROM entidades WHERE " . SIN_DEMO . ' AND ' . implode(' AND ', $w)
       . ' ORDER BY verificado DESC, (telefono IS NOT NULL AND telefono <> \'\') DESC, nombre LIMIT 60');
   }
   $q->execute($a); $items = $q->fetchAll();
@@ -250,8 +253,8 @@ function pagina_guia(string $titulo, string $desc, string $h1, string $ruta, arr
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title><?= e(corto($titulo, 60)) ?> | Salud Argentina</title><meta name="description" content="<?= e($desc) ?>"/><meta name="robots" content="<?= $robots ?>"/>
-<link rel="canonical" href="<?= e($canon) ?>"/><meta property="og:title" content="<?= e($titulo) ?>"/><meta property="og:description" content="<?= e($desc) ?>"/><meta property="og:url" content="<?= e($canon) ?>"/><meta property="og:locale" content="es_AR"/>
-<?= $s['google'] ? '<meta name="google-site-verification" content="' . e($s['google']) . '"/>' : '' ?>
+<link rel="canonical" href="<?= e($canon) ?>"/><meta property="og:title" content="<?= e($titulo) ?>"/><meta property="og:description" content="<?= e($desc) ?>"/><meta property="og:url" content="<?= e($canon) ?>"/><meta property="og:locale" content="es_AR"/><meta property="og:image" content="<?= e($s['imagen'] ?: base() . '/og.png') ?>"/>
+<?= $s['google'] ? '<meta name="google-site-verification" content="' . e($s['google']) . '"/>' : '' ?><?= $s['bing'] ? '<meta name="msvalidate.01" content="' . e($s['bing']) . '"/>' : '' ?>
 <link rel="manifest" href="/manifest.webmanifest"/><link rel="icon" href="/icon.svg"/><meta name="theme-color" content="#13213B"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Fraunces:ital,wght@1,500&display=swap" rel="stylesheet"/>
 <?php foreach ($ld as $j) echo '<script type="application/ld+json">' . json_encode($j, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>'; ?>
@@ -320,9 +323,9 @@ function sitemap(string $cual, int $p): void {
   if ($cual === 'paginas') foreach (['', 'buscar/', 'mapa/', 'mercado/', 'profesionales/', 'guia/'] as $r) $urls[] = "$b/$r";
   elseif ($cual === 'guias') foreach (guias_indexables() as $r) $urls[] = "$b/guia/" . ($r === '' ? '' : "$r/");
   elseif ($cual === 'fichas' && $pdo) {
-    $q = $pdo->query('SELECT id, DATE(creado) d FROM entidades ORDER BY id LIMIT ' . POR_MAPA . ' OFFSET ' . (max(0, $p - 1) * POR_MAPA));
+    $q = $pdo->query('SELECT id, DATE(creado) d FROM entidades WHERE ' . SIN_DEMO . ' ORDER BY id LIMIT ' . POR_MAPA . ' OFFSET ' . (max(0, $p - 1) * POR_MAPA));
     foreach ($q as $r) $urls[] = [$b . '/ficha/e' . $r['id'] . '/', $r['d']];
-  } elseif ($cual === 'farmacias' && $pdo) foreach ($pdo->query('SELECT id FROM farmacias ORDER BY id') as $r) $urls[] = $b . '/ficha/f' . $r['id'] . '/';
+  } elseif ($cual === 'farmacias' && $pdo) foreach ($pdo->query('SELECT id FROM farmacias WHERE ' . SIN_DEMO . ' ORDER BY id') as $r) $urls[] = $b . '/ficha/f' . $r['id'] . '/';
   $x = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
   foreach ($urls as $u) $x .= is_array($u) ? '<url><loc>' . e($u[0]) . '</loc>' . ($u[1] ? '<lastmod>' . $u[1] . '</lastmod>' : '') . '</url>' : '<url><loc>' . e($u) . '</loc></url>';
   xml($x . '</urlset>');
@@ -339,10 +342,14 @@ try {
   if (isset($_GET['guia'])) guia((string)$_GET['guia']);
   if (isset($_GET['ficha']) && preg_match('/^[ef]\d{1,9}$/', (string)$_GET['ficha'])) {
     $id = (string)$_GET['ficha'];
-    $tpl = archivo("ficha/$id/index.html") ?: archivo('ficha/e1/index.html');
+    $tpl = archivo("ficha/$id/index.html") ?: archivo('ficha/e0/index.html') ?: archivo('ficha/e1/index.html');
     $e = null; try { $e = ficha($id); } catch (Throwable $x) { error_log((string)$x); }
     if (!$e) html_out(inyectar($tpl, ['noindex' => true]), archivo("ficha/$id/index.html") || !db() ? 200 : 404);
-    html_out(inyectar($tpl, ficha_meta($id, $e)));
+    // Las fichas de la base usan la plantilla neutra: así Google no lee en el HTML los datos de una ficha de ejemplo
+    $tpl = archivo('ficha/e0/index.html') ?: $tpl;
+    $m = ficha_meta($id, $e);
+    if (es_demo($e)) $m['noindex'] = true; // las fichas de prueba no se indexan
+    html_out(inyectar($tpl, $m));
   }
   if (isset($_GET['pagina'])) {
     $pg = preg_replace('/[^a-z]/', '', (string)$_GET['pagina']);
