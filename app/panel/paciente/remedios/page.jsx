@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import { pushSoportado, pushActivo, activarPush, desactivarPush, probarPush } from "../../../../lib/push";
+import { api } from "../../../../lib/api";
 import { DIAS, getRemedios, saveRemedios, horariosDe, diasDe, diasRestantes, tomasDeHoy, marcarToma, icsDe, avisar, fechaKey, historial } from "../../../../lib/remedios";
 
 const inp = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
@@ -17,6 +18,13 @@ export default function Remedios() {
   const [permiso, setPermiso] = useState("default");
   const [verHist, setVerHist] = useState(null);
   const [rango, setRango] = useState(7);
+  const [conStock, setConStock] = useState(false);
+  const [mail, setMail] = useState({ estado: "cargando" }); // sin-cuenta | off | on | error | baja
+  const horariosParaMail = (l) => l.flatMap((m) => horariosDe(m).map((h) => ({ h, dias: diasDe(m), hasta: m.hasta || "" })));
+  const enviarMail = async (activo, l = lista) => {
+    try { const r = await api("mi/recordatorios-mail", { method: "POST", body: { activo, horarios: horariosParaMail(l) } }); setMail({ estado: r.activo ? "on" : "off", email: r.email || mail.email }); }
+    catch (e) { setMail({ ...mail, estado: "error", error: e.message }); }
+  };
   const [, tick] = useState(0);
   const [push, setPush] = useState({ ok: false, on: false, msg: "", cargando: false });
 
@@ -27,6 +35,10 @@ export default function Remedios() {
     setPush((p) => ({ ...p, ok: pushSoportado(), on: pushActivo() }));
     window.addEventListener("perfil:cambio", cargar);
     const t = setInterval(() => tick((x) => x + 1), 60000);
+    const baja = new URLSearchParams(location.search).get("baja");
+    if (baja) api("recordatorios-baja", { method: "POST", body: { t: baja } }).then(() => setMail({ estado: "baja" })).catch(() => setMail({ estado: "error", error: "No pudimos dar de baja los avisos. Probá desde acá abajo." }));
+    else if (!localStorage.getItem("salud_argentina_token_v1")) setMail({ estado: "sin-cuenta" });
+    else api("mi/recordatorios-mail").then((r) => setMail({ estado: r.activo ? "on" : "off", email: r.email })).catch((e) => setMail({ estado: /cuenta|Sin sesi/.test(e.message) ? "sin-cuenta" : "error", error: e.message }));
     return () => { window.removeEventListener("perfil:cambio", cargar); clearInterval(t); };
   }, []);
 
@@ -36,7 +48,8 @@ export default function Remedios() {
     const limpio = { ...f, nombre: f.nombre.trim(), horarios: [...new Set(f.horarios.filter(Boolean))].sort(), unidades: f.unidades ? Number(f.unidades) : "" };
     delete limpio.cadaHoras; delete limpio.desde;
     const nueva = editando ? lista.map((m) => (m.id === editando ? { ...m, ...limpio } : m)) : [...lista, { ...limpio, id: `r${Date.now()}` }];
-    saveRemedios(nueva); setLista(nueva); setF(VACIO); setEditando(null);
+    saveRemedios(nueva); setLista(nueva); setF(VACIO); setEditando(null); setConStock(false);
+    if (mail.estado === "on") enviarMail(true, nueva);
     if (permiso === "default") pedirPermiso();
   };
   const cambiarPush = async (on) => {
@@ -49,7 +62,7 @@ export default function Remedios() {
   const probar = async () => { try { await probarPush(); setPush((p) => ({ ...p, msg: "Enviado. Cerrá o minimizá la app: llega en unos segundos." })); } catch (x) { setPush((p) => ({ ...p, msg: x.message })); } };
   const pedirPermiso = async () => { if (typeof Notification === "undefined") return; setPermiso(await Notification.requestPermission()); };
   const editar = (m) => { setEditando(m.id); setF({ ...VACIO, ...m, horarios: horariosDe(m), dias: diasDe(m) }); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const borrar = (id) => { const n = lista.filter((m) => m.id !== id); saveRemedios(n); setLista(n); if (editando === id) { setEditando(null); setF(VACIO); } };
+  const borrar = (id) => { const n = lista.filter((m) => m.id !== id); saveRemedios(n); setLista(n); if (mail.estado === "on") enviarMail(n.length > 0, n); if (editando === id) { setEditando(null); setF(VACIO); } };
   const toggleDia = (d) => setF({ ...f, dias: f.dias.includes(d) ? f.dias.filter((x) => x !== d) : [...f.dias, d].sort() });
   const setHora = (i, v) => setF({ ...f, horarios: f.horarios.map((h, j) => (j === i ? v : h)) });
   const bajarIcs = () => {
@@ -63,7 +76,7 @@ export default function Remedios() {
 
   return (
     <PanelLayout role="Paciente" who="Tu perfil" nav={NAV_PACIENTE} title="Mis remedios">
-      <p className="text-sm text-slate-500 -mt-2">Cargá qué tomás, la dosis, a qué hora y qué días. Queda guardado solo en este dispositivo. Si activás los avisos con la app cerrada, al servidor van solo los horarios, nunca los nombres. Esto no reemplaza la indicación de tu médico.</p>
+      <p className="text-sm text-slate-500 -mt-2">Cargá qué tomás, la dosis, a qué hora y qué días. Queda guardado solo en este dispositivo. Si activás los avisos con la app cerrada o por mail, al servidor van solo tus horarios, nunca los nombres. Esto no reemplaza la indicación de tu médico.</p>
 
       <div className="grid lg:grid-cols-2 gap-5">
         <Card title="Hoy">
@@ -88,6 +101,14 @@ export default function Remedios() {
             const ok = await avisar("Prueba de aviso", `Así te va a llegar el recordatorio · ${new Date().toTimeString().slice(0, 5)}`);
             setPush((p) => ({ ...p, msg: ok ? "Aviso enviado. Si no lo ves, revisá que el celular o la compu permitan notificaciones del navegador (Ajustes → Notificaciones) y que no esté en «No molestar»." : "El navegador no dejó mostrar el aviso. Revisá el permiso de notificaciones del sitio (el candado junto a la dirección)." }));
           }}>Probar un aviso</button>}
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-3 text-sm">
+            <b>Avisos por mail</b>
+            {mail.estado === "sin-cuenta" && <p>Para recibirlos por mail, <a href="/registro/" className="font-bold text-celeste-600">creá una cuenta o ingresá</a>.</p>}
+            {mail.estado === "off" && <><p>Te mandamos un mail a la hora de cada toma{mail.email ? ` a ${mail.email}` : ""}. El mail no dice qué remedio es: al servidor solo llegan tus horarios, nunca los nombres.</p><button className={btn() + " mt-2"} disabled={!lista.length} onClick={() => enviarMail(true)}>Activar avisos por mail</button></>}
+            {mail.estado === "on" && <><p><Tag tone="menta">Activados</Tag> Te llegan a {mail.email}. Si cambiás un horario se actualiza solo.</p><button className={btn(false) + " mt-2"} onClick={() => enviarMail(false)}>Desactivar y borrar mis horarios del servidor</button></>}
+            {mail.estado === "baja" && <p><Tag tone="celeste">Listo</Tag> Ya no te vamos a mandar avisos por mail.</p>}
+            {mail.estado === "error" && <p className="text-red-700">{mail.error}</p>}
+          </div>
           <div className="border-t border-slate-100 dark:border-slate-800 pt-3">
             <p className="text-sm"><b>Avisos con la app cerrada</b> {push.on && <Tag tone="menta">Activados</Tag>}</p>
             {push.ok ? <>
@@ -133,11 +154,18 @@ export default function Remedios() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2 items-end">
-            <label className="grid">Hasta (opcional)<input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className={inp} /></label>
-            <label className="grid">Comprado el<input type="date" value={f.compra} onChange={(e) => setF({ ...f, compra: e.target.value })} className={inp} /></label>
-            <label className="grid">Unidades en la caja<input type="number" min="0" value={f.unidades} onChange={(e) => setF({ ...f, unidades: e.target.value })} placeholder="opcional" className={inp + " w-28"} /></label>
-            <label className="grid">Unidades por toma<input type="number" min="0.25" step="0.25" value={f.porToma} onChange={(e) => setF({ ...f, porToma: Number(e.target.value) })} className={inp + " w-24"} /></label>
+            <span className="flex flex-wrap gap-1">
+              <button type="button" aria-pressed={!f.hasta} onClick={() => setF({ ...f, hasta: "" })} className={`h-10 px-3 rounded-xl text-sm font-bold ${!f.hasta ? "bg-menta-700 text-white" : "border border-slate-300 dark:border-slate-700"}`}>Lo tomo siempre</button>
+              <button type="button" aria-pressed={!!f.hasta} onClick={() => setF({ ...f, hasta: f.hasta || fechaKey(new Date(Date.now() + 7 * 864e5)) })} className={`h-10 px-3 rounded-xl text-sm font-bold ${f.hasta ? "bg-menta-700 text-white" : "border border-slate-300 dark:border-slate-700"}`}>Hasta una fecha</button>
+            </span>
+            {f.hasta && <label className="grid">Hasta<input type="date" value={f.hasta} onChange={(e) => setF({ ...f, hasta: e.target.value })} className={inp} /></label>}
+            <label className="flex items-center gap-2 h-10"><input type="checkbox" checked={conStock || !!f.unidades} onChange={(e) => { setConStock(e.target.checked); if (!e.target.checked) setF({ ...f, unidades: "" }); }} />Avisarme cuando se termine la caja</label>
           </div>
+          {(conStock || !!f.unidades) && <div className="flex flex-wrap gap-2 items-end">
+            <label className="grid">Comprado el<input type="date" value={f.compra} onChange={(e) => setF({ ...f, compra: e.target.value })} className={inp} /></label>
+            <label className="grid">Unidades en la caja<input type="number" min="0" value={f.unidades} onChange={(e) => setF({ ...f, unidades: e.target.value })} className={inp + " w-28"} /></label>
+            <label className="grid">Unidades por toma<input type="number" min="0.25" step="0.25" value={f.porToma} onChange={(e) => setF({ ...f, porToma: Number(e.target.value) })} className={inp + " w-24"} /></label>
+          </div>}
           <input value={f.notas} onChange={(e) => setF({ ...f, notas: e.target.value })} placeholder="Notas (ej: con comida, en ayunas)" className={inp} />
           <div className="flex gap-2">
             <button className={btn()} disabled={!f.dias.length}>{editando ? "Guardar cambios" : "Agregar"}</button>
@@ -157,7 +185,7 @@ export default function Remedios() {
             <div className="text-sm py-2 flex flex-wrap justify-between gap-2">
               <div>
                 <b>{m.nombre}</b>{m.dosis && ` · ${m.dosis}`}
-                <div className="text-xs text-slate-500">{horariosDe(m).join(", ")} · {dias.length === 7 ? "todos los días" : dias.map((d) => DIAS[d]).join(", ")}{m.hasta && ` · hasta ${m.hasta.split("-").reverse().join("/")}`}{m.notas && ` · ${m.notas}`}</div>
+                <div className="text-xs text-slate-500">{horariosDe(m).join(", ")} · {dias.length === 7 ? "todos los días" : dias.map((d) => DIAS[d]).join(", ")}{m.hasta ? ` · hasta ${m.hasta.split("-").reverse().join("/")}` : " · siempre"}{m.notas && ` · ${m.notas}`}</div>
               </div>
               <div className="flex items-center gap-3">
                 {r !== null && <Tag tone={r <= 5 ? "red" : "menta"}>{r <= 0 ? "Se terminó: reponer" : `Te quedan ~${r} días`}</Tag>}

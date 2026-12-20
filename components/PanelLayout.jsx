@@ -20,7 +20,15 @@ export default function PanelLayout({ role, who, nav, title, action, children })
     <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100">
       <SiteHeader subtitle={`Modo ${role}`} />
       <AdminAvisoIngreso />
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-4 flex gap-2 flex-wrap" aria-label="Cambiar de modo">
+      {role === "Superadmin" ? (
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-4 flex justify-end">
+          <select aria-label="Ver otro panel" value="" onChange={(e) => e.target.value && (window.location.href = e.target.value)}
+            className="h-9 px-3 rounded-full text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+            <option value="">Ver panel de ejemplo de…</option>
+            {ROLES.filter((r) => r.label !== "Superadmin").map((r) => <option key={r.href} value={r.href}>{r.label}</option>)}
+          </select>
+        </div>
+      ) : <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-4 flex gap-2 flex-wrap" aria-label="Cambiar de modo">
         {ROLES.map((r) => (
           <Link key={r.href} href={r.href}
             className={`h-9 px-4 rounded-full text-sm font-semibold flex items-center ${r.label.toLowerCase() === role.toLowerCase() ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>
@@ -28,7 +36,7 @@ export default function PanelLayout({ role, who, nav, title, action, children })
           </Link>
         ))}
         <span className="text-xs text-slate-500 self-center">Vista de ejemplo: los datos todavía no se guardan.</span>
-      </div>
+      </div>}
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-wrap gap-6">
         {nav?.groups && <SideMenu groups={nav.groups} who={who} role={role} />}
         {!nav?.groups && <aside className="flex-[1_1_200px] max-w-[240px] bg-noche text-white rounded-3xl p-4 self-start">
@@ -133,8 +141,8 @@ function SideMenu({ groups, who, role }) {
         <div className="flex flex-col gap-1.5">
           <span className="text-[11px] font-extrabold tracking-wider text-menta uppercase">+ Publicar</span>
           <div className="grid grid-cols-2 gap-1.5">
-            {[["Negocio", "/panel/superadmin/comercios/?nuevo=otro"], ["Farmacia", "/panel/superadmin/comercios/?nuevo=farmacia"], ["Profesional", "/panel/superadmin/profesionales/?nuevo=profesional"], ["Institución", "/panel/superadmin/instituciones/?nuevo=hospital"], ["Producto", "/panel/superadmin/productos/#cargar"], ["Servicio", "/panel/superadmin/productos/#cargar"]].map(([l, h]) => (
-              <a key={l} href={h} className="h-9 px-2 rounded-lg bg-menta text-noche text-[13px] font-extrabold flex items-center justify-center gap-1">+ {l}</a>
+            {[["Profesional", "/panel/superadmin/profesionales/?nuevo=profesional"], ["Institución", "/panel/superadmin/instituciones/?nuevo=hospital"], ["Farmacia", "/panel/superadmin/comercios/?nuevo=farmacia"], ["Negocio", "/panel/superadmin/comercios/?nuevo=otro"], ["Producto o servicio", "/panel/superadmin/productos/#cargar"]].map(([l, h], i) => (
+              <a key={l} href={h} className={`h-9 px-2 rounded-lg bg-menta text-noche text-[13px] font-extrabold flex items-center justify-center gap-1 ${i === 4 ? "col-span-2" : ""}`}>+ {l}</a>
             ))}
           </div>
         </div>
@@ -147,6 +155,13 @@ function SideMenu({ groups, who, role }) {
             if (!g.items) return ok(g.label) && <div key={g.label}>{item(g.label, g.href)}</div>;
             const vis = g.items.filter(([l]) => ok(l));
             if (!vis.length) return null;
+            // Lo que todavía no funciona queda guardado en un desplegable, para que el menú muestre solo lo que se usa.
+            if (g.soon) return (
+              <details key={g.label} open={!!q || vis.some(([, h]) => isActive(h))} className="border-t border-white/10 pt-3">
+                <summary className="cursor-pointer text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">{g.label} ({vis.length})</summary>
+                <div className="flex flex-wrap gap-1.5 mt-2 opacity-70">{vis.map(([l, h]) => item(l, h))}</div>
+              </details>
+            );
             return (
               <div key={g.label} className="flex flex-col gap-1.5">
                 <span className="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">{g.label}</span>

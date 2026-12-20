@@ -594,6 +594,22 @@ switch ("$m $r") {
     db()->prepare('DELETE FROM productos WHERE id = ? AND comercio_id = ?')->execute([(int)($b['producto'] ?? 0), (int)$e['id']]);
     out(['ok' => true]);
 
+  // ---------- Inicio del superadmin: números reales en una sola llamada ----------
+  case 'GET admin/resumen':
+    solo_admin();
+    instalar_tablas();
+    $n = fn(string $sql) => (int)db()->query($sql)->fetchColumn();
+    out(['ok' => true,
+      'profesionales' => $n("SELECT COUNT(*) FROM entidades WHERE tipo = 'profesional'"),
+      'instituciones' => $n("SELECT COUNT(*) FROM entidades WHERE tipo = 'centro'"),
+      'comercios' => $n("SELECT COUNT(*) FROM entidades WHERE tipo IN ('comerciante','servicio')"),
+      'productos' => $n('SELECT COUNT(*) FROM productos'),
+      'usuarios' => $n('SELECT COUNT(*) FROM usuarios'),
+      'sin_verificar' => $n("SELECT COUNT(*) FROM entidades WHERE tipo = 'profesional' AND verificado = 0"),
+      'sin_mapa' => $n('SELECT COUNT(*) FROM entidades WHERE lat IS NULL'),
+      'pedidos' => $n("SELECT COUNT(*) FROM reclamos WHERE estado = 'pendiente'"),
+      'repetidos' => contar_repetidos()]);
+
   // ---------- Repetidos (mismo establecimiento REFES cargado más de una vez) ----------
   case 'GET admin/repetidos':
     solo_admin();
@@ -614,6 +630,41 @@ switch ("$m $r") {
     $tabla = ['especialidades' => 'especialidades', 'profesionales' => 'entidades', 'lugares' => 'entidades', 'negocios' => 'entidades'][$b['tipo'] ?? ''] ?? null;
     if (!$tabla) fail('Tipo desconocido');
     out(['ok' => true, 'cargados' => importar($tabla, $b['filas'] ?? [], $b['tipo'])]);
+
+  // Avisos de remedios por mail. Guarda SOLO el mail (de la cuenta) y los horarios: nunca el nombre del remedio.
+  case 'GET mi/recordatorios-mail':
+    $s = sesion(); if (!$s || !$s['usuario_id']) fail('Ingresá con tu cuenta', 401);
+    tabla_recordatorios();
+    $q = db()->prepare('SELECT hora, dias, hasta FROM recordatorios_mail WHERE usuario_id = ? ORDER BY hora'); $q->execute([(int)$s['usuario_id']]);
+    $filas = $q->fetchAll();
+    out(['ok' => true, 'activo' => count($filas) > 0, 'email' => $s['email'], 'horarios' => $filas]);
+
+  case 'POST mi/recordatorios-mail':
+    $s = sesion(); if (!$s || !$s['usuario_id']) fail('Ingresá con tu cuenta', 401);
+    tabla_recordatorios();
+    $uid = (int)$s['usuario_id']; $b = body();
+    db()->prepare('DELETE FROM recordatorios_mail WHERE usuario_id = ?')->execute([$uid]);
+    if (empty($b['activo'])) out(['ok' => true, 'activo' => false]);
+    $vistos = []; $baja = bin2hex(random_bytes(16));
+    $ins = db()->prepare('INSERT INTO recordatorios_mail (usuario_id, hora, dias, hasta, baja) VALUES (?,?,?,?,?)');
+    foreach (array_slice((array)($b['horarios'] ?? []), 0, 40) as $h) {
+      $hora = (string)($h['h'] ?? '');
+      if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora)) continue;
+      $dias = array_values(array_unique(array_filter(array_map('intval', (array)($h['dias'] ?? [])), fn($d) => $d >= 0 && $d <= 6)));
+      sort($dias); $dias = $dias ? implode(',', $dias) : '0,1,2,3,4,5,6';
+      $hasta = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($h['hasta'] ?? '')) ? $h['hasta'] : null;
+      $k = "$hora|$dias|$hasta"; if (isset($vistos[$k])) continue; $vistos[$k] = 1;
+      $ins->execute([$uid, $hora, $dias, $hasta, $baja]);
+    }
+    out(['ok' => true, 'activo' => count($vistos) > 0, 'email' => $s['email']]);
+
+  case 'POST recordatorios-baja':
+    // Link "dejar de recibir" del mail: funciona sin iniciar sesión
+    tabla_recordatorios();
+    $t = (string)(body()['t'] ?? '');
+    if (!preg_match('/^[a-f0-9]{32}$/', $t)) fail('Link inválido');
+    $q = db()->prepare('DELETE FROM recordatorios_mail WHERE baja = ?'); $q->execute([$t]);
+    out(['ok' => true, 'borrados' => $q->rowCount()]);
 
   // Recuperar contraseña de usuario: código de 6 dígitos por mail, válido 10 minutos y de un solo uso.
   // Nunca confirma si el mail existe.
@@ -652,6 +703,9 @@ switch ("$m $r") {
     fail('Ruta desconocida', 404);
 }
 
+function tabla_recordatorios(): void {
+  db()->exec("CREATE TABLE IF NOT EXISTS recordatorios_mail (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NOT NULL, hora CHAR(5) NOT NULL, dias VARCHAR(20) NOT NULL, hasta DATE NULL, ultimo DATE NULL, baja CHAR(32) NOT NULL, INDEX (usuario_id), INDEX (hora), INDEX (baja)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
 function ajustes(): array { $f = __DIR__ . '/ajustes.json'; return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : []; }
 function guardar_ajuste(string $k, $v): void { $a = ajustes(); $a[$k] = $v; file_put_contents(__DIR__ . '/ajustes.json', json_encode($a)); }
 function mostrar_demo(): bool { return (bool)(ajustes()['demo'] ?? true); }
