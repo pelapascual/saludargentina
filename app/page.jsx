@@ -35,6 +35,7 @@ function greeting() {
 const QUE_BUSCAS = [
   ["Profesional", "🩺", "/buscar/?tipo=profesionales"],
   ["Farmacia", "💊", "/buscar/?tipo=farmacias"],
+  ["Inyectable", "💉", "/buscar/?q=inyectable"],
   ["Farmacia de turno", "🌙", "/buscar/?tipo=farmacias&turno=1"],
   ["Hospital", "🏥", "/buscar/?tipo=hospitales"],
   ["Clínica o centro", "🏨", "/buscar/?tipo=lugares"],
