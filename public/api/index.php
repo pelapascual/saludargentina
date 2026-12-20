@@ -4,6 +4,9 @@ declare(strict_types=1);
 require __DIR__ . '/db.php';
 require __DIR__ . '/planes.php';
 require __DIR__ . '/push.php';
+// Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
+// Mail del dueño del superadmin, guardado solo como huella (el repo es público).
+const ADMIN_EMAIL_SHA256 = '53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962';
 const SUBTIPOS_OK = ['hospital', 'clinica', 'salita', 'centro', 'vacunatorio', 'consultorio', 'guardia', 'laboratorio', 'farmacia', 'optica', 'ortopedia', 'insumos'];
 
 
@@ -69,11 +72,24 @@ switch ("$m $r") {
     global $CFG;
     $b = body();
     $h = hash('sha256', (string)($b['password'] ?? ''));
-    $okSecreto = !empty($CFG['admin_sha256']) && hash_equals(strtolower($CFG['admin_sha256']), $h);
+    $sec = strtolower(trim((string)($CFG['admin_sha256'] ?? ''))); // sin espacios ni saltos de línea pegados de más
+    $okSecreto = $sec !== '' && hash_equals($sec, $h);
     $nueva = clave_admin_guardada(); // la que se puso con "Olvidé la contraseña"
     if (!$okSecreto && !($nueva && hash_equals($nueva, $h))) { usleep(800000); fail('Contraseña incorrecta', 401); }
     instalar_tablas(); // la primera vez crea las tablas (incluida la de sesiones)
     out(['ok' => true, 'token' => nueva_sesion(null, 'superadmin')]);
+
+  // Estado del ingreso, sin datos secretos: sirve para revisar qué falla sin poder entrar.
+  case 'GET admin/estado':
+    global $CFG;
+    $sec = strtolower(trim((string)($CFG['admin_sha256'] ?? '')));
+    out(['ok' => true,
+      'secreto_cargado' => $sec !== '',
+      'secreto_formato_ok' => (bool)preg_match('/^[0-9a-f]{64}$/', $sec),
+      'secreto_tenia_espacios' => $sec !== strtolower((string)($CFG['admin_sha256'] ?? '')),
+      'clave_por_mail_guardada' => clave_admin_guardada() !== null,
+      'ultimo_mail' => (function () { try { return db()->query("SELECT v FROM ajustes_privados WHERE k = 'ultimo_mail_admin'")->fetchColumn() ?: null; } catch (Throwable $e) { return null; } })(),
+      'mail_disponible' => function_exists('mail') && !in_array('mail', array_map('trim', explode(',', (string)ini_get('disable_functions'))), true)]);
 
   // ---------- Olvidé la contraseña del superadmin: código por mail a la casilla del dueño ----------
   case 'POST admin/olvide':
@@ -85,7 +101,9 @@ switch ("$m $r") {
       db()->prepare('INSERT INTO claves_codigos (email, code_hash, expira) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))')->execute(["admin:$email", hash('sha256', "admin:$email|$codigo")]);
       $asunto = '=?UTF-8?B?' . base64_encode('Código para cambiar la contraseña del superadmin') . '?=';
       $texto = "Tu código para cambiar la contraseña del superadmin de Salud Argentina es: $codigo\n\nVence en 15 minutos y se puede usar una sola vez.\nSi no lo pediste, ignorá este mail.";
-      enviar_mail($email, $asunto, $texto);
+      $enviado = enviar_mail($email, $asunto, $texto);
+      db()->exec('CREATE TABLE IF NOT EXISTS ajustes_privados (k VARCHAR(40) PRIMARY KEY, v TEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+      db()->prepare('REPLACE INTO ajustes_privados (k, v) VALUES (?, ?)')->execute(['ultimo_mail_admin', date('Y-m-d H:i') . ($enviado ? ' enviado' : ' falló')]);
     }
     usleep(400000);
     out(['ok' => true, 'mensaje' => 'Si ese mail es el del superadmin, te mandamos un código.']);
@@ -748,8 +766,6 @@ switch ("$m $r") {
 function tabla_recordatorios(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS recordatorios_mail (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NOT NULL, hora CHAR(5) NOT NULL, dias VARCHAR(20) NOT NULL, hasta DATE NULL, ultimo DATE NULL, baja CHAR(32) NOT NULL, INDEX (usuario_id), INDEX (hora), INDEX (baja)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
-// Mail del dueño del superadmin, guardado solo como huella (el repo es público).
-const ADMIN_EMAIL_SHA256 = '53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962';
 function tabla_claves_codigos(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS claves_codigos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, code_hash CHAR(64) NOT NULL, expira DATETIME NOT NULL, intentos INT NOT NULL DEFAULT 0, usado TINYINT NOT NULL DEFAULT 0, INDEX (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
