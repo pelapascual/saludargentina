@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Home, Search, Map, User, Type, Moon, Sun, SlidersHorizontal, ShoppingBag } from "lucide-react";
+import { Home, Search, Map, User, Type, Moon, Sun, SlidersHorizontal, ShoppingBag, Download } from "lucide-react";
 import { KEYS } from "../lib/store";
 import { useT } from "../lib/i18n";
 import LangSelect from "./LangSelect";
@@ -34,6 +34,13 @@ export default function BottomBar() {
     setScale(n); applyScale(n); savePrefs({ fontScale: n });
     setToast(`${t("Letra")}: ${t(SCALE_LABEL[n])}`); setTimeout(() => setToast(""), 2000);
   };
+  const [instalada, setInstalada] = useState(true);
+  useEffect(() => { setInstalada(!!(window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone)); }, []);
+  const instalar = async () => {
+    const p = window.__saInstallPrompt;
+    if (p) { p.prompt(); try { await p.userChoice; } catch {} window.__saInstallPrompt = null; }
+    else window.dispatchEvent(new Event("sa:mostrar-instalar")); // iPhone o navegador sin botón: muestra cómo instalarla
+  };
   const toggleDark = () => { const n = !dark; setDark(n); document.documentElement.classList.toggle("dark", n); savePrefs({ darkMode: n }); };
   if (path.startsWith("/admin")) return null;
 
@@ -50,6 +57,7 @@ export default function BottomBar() {
         <button onClick={cycle} className={ctl} aria-label={`${t("Tamaño de letra")}: ${t(SCALE_LABEL[scale])}`} title={t("Tamaño de letra")}><Type className="w-4 h-4" /></button>
         <LangSelect className={ctl} />
         <button onClick={toggleDark} className={ctl} aria-label={dark ? t("Modo claro") : t("Modo oscuro")} title={t("Claro / oscuro")}>{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
+        {!instalada && <button onClick={instalar} className="h-10 px-3 rounded-full bg-menta text-noche border border-menta shadow-lg flex items-center gap-1.5 text-xs font-extrabold" aria-label={t("Descargar la app")} title={t("Descargar la app")}><Download className="w-4 h-4" />App</button>}
         {toast && <span role="status" className="self-center ml-1 px-3 py-1.5 rounded-full bg-noche text-white text-xs font-bold">{toast}</span>}
       </div>
       <div className="h-16 sm:hidden" aria-hidden />

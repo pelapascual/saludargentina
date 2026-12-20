@@ -17,7 +17,10 @@ export default function InstallBanner() {
   useEffect(() => {
     const instalada = window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone;
     if (instalada) return;
-    if (Number(localStorage.getItem(KEY) || 0) > Date.now()) return;
+    // El botón "App" del menú lo abre siempre, aunque la persona lo haya cerrado antes
+    const forzar = () => { setIos(/iphone|ipad|ipod/i.test(navigator.userAgent)); setPrompt(window.__saInstallPrompt || null); setVer(true); };
+    window.addEventListener("sa:mostrar-instalar", forzar);
+    if (Number(localStorage.getItem(KEY) || 0) > Date.now()) return () => window.removeEventListener("sa:mostrar-instalar", forzar);
     const esIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
     setIos(esIos);
     const tomar = () => { setPrompt(window.__saInstallPrompt || null); setVer(true); };
@@ -26,7 +29,7 @@ export default function InstallBanner() {
     const t = esIos ? setTimeout(() => setVer(true), 6000) : null;
     const fin = () => { setVer(false); localStorage.setItem(KEY, String(Date.now() + 3650 * 864e5)); };
     window.addEventListener("appinstalled", fin);
-    return () => { window.removeEventListener("sa:installable", tomar); window.removeEventListener("appinstalled", fin); if (t) clearTimeout(t); };
+    return () => { window.removeEventListener("sa:mostrar-instalar", forzar); window.removeEventListener("sa:installable", tomar); window.removeEventListener("appinstalled", fin); if (t) clearTimeout(t); };
   }, []);
 
   if (!ver || path.startsWith("/panel")) return null;
