@@ -68,6 +68,8 @@ export default function ListaFichas({ lista, titulo, texto }) {
     catch (x) { setError(x.message); }
     setCargando(false);
   };
+  // ?verificado=0 (desde "Para hacer" del inicio) abre la lista ya filtrada
+  useEffect(() => { const v = new URLSearchParams(window.location.search).get("verificado"); if (v === "0" || v === "1") setVerif(v); }, []);
   useEffect(() => { const t = setTimeout(() => { setPagina(1); cargar(1); }, 300); return () => clearTimeout(t); }, [q, zona, subtipo, verif]); // eslint-disable-line react-hooks/exhaustive-deps
   const ir = (p) => { setPagina(p); cargar(p); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const cambiar = async (id, cambios) => {
