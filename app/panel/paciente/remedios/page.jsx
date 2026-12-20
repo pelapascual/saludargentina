@@ -84,7 +84,10 @@ export default function Remedios() {
           {permiso === "default" && <><p className="text-sm">Para que te avise a la hora de cada toma, permití las notificaciones.</p><button className={btn()} onClick={pedirPermiso}>Activar avisos</button></>}
           {permiso === "denied" && <p className="text-sm text-red-700">Las notificaciones están bloqueadas en este navegador. Habilitalas desde la configuración del sitio (el candado junto a la dirección).</p>}
           {permiso === "no" && <p className="text-sm text-slate-500">Este navegador no permite notificaciones. Usá la opción del calendario de abajo.</p>}
-          {permiso === "granted" && <button className={btn(false)} onClick={() => avisar("Prueba de aviso", "Así te va a llegar el recordatorio.")}>Probar un aviso</button>}
+          {permiso === "granted" && <button className={btn(false)} onClick={async () => {
+            const ok = await avisar("Prueba de aviso", `Así te va a llegar el recordatorio · ${new Date().toTimeString().slice(0, 5)}`);
+            setPush((p) => ({ ...p, msg: ok ? "Aviso enviado. Si no lo ves, revisá que el celular o la compu permitan notificaciones del navegador (Ajustes → Notificaciones) y que no esté en «No molestar»." : "El navegador no dejó mostrar el aviso. Revisá el permiso de notificaciones del sitio (el candado junto a la dirección)." }));
+          }}>Probar un aviso</button>}
           <div className="border-t border-slate-100 dark:border-slate-800 pt-3">
             <p className="text-sm"><b>Avisos con la app cerrada</b> {push.on && <Tag tone="menta">Activados</Tag>}</p>
             {push.ok ? <>
