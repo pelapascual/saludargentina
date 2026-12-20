@@ -1,5 +1,5 @@
 // Service worker de Salud Argentina: caché básica para uso sin conexión y notificaciones push.
-const CACHE = "salud-ar-v2";
+const CACHE = "salud-ar-v3";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/icon.svg", "/manifest.webmanifest"])));
   self.skipWaiting();
@@ -19,17 +19,24 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.match(e.request))
   );
 });
-// Push desde un servidor (cuando exista backend): payload JSON { title, body, url }
+// Push desde el servidor. Los recordatorios de remedios llegan VACÍOS (sin datos de salud):
+// mostramos un texto genérico. Otros avisos pueden traer JSON { title, body, url }.
 self.addEventListener("push", (e) => {
-  let data = {};
-  try { data = e.data ? e.data.json() : {}; } catch { data = { body: e.data && e.data.text() }; }
-  e.waitUntil(
-    self.registration.showNotification(data.title || "Salud Argentina", {
-      body: data.body || "",
-      icon: "/icon.svg",
-      data: { url: data.url || "/" }
-    })
-  );
+  let data = null;
+  try { data = e.data ? e.data.json() : null; } catch { data = e.data ? { body: e.data.text() } : null; }
+  const remedio = !data;
+  e.waitUntil((async () => {
+    // Si el sitio está abierto y a la vista, el aviso con el nombre del remedio ya lo muestra la página
+    if (remedio) {
+      const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      if (cs.some((c) => c.visibilityState === "visible")) return;
+    }
+    const d = data || { title: "Salud Argentina", body: "Hora de tu medicación", url: "/panel/paciente/remedios/" };
+    return self.registration.showNotification(d.title || "Salud Argentina", {
+      body: d.body || "", icon: "/icon.svg", tag: remedio ? "remedio" : undefined, renotify: remedio,
+      data: { url: d.url || "/" }
+    });
+  })());
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

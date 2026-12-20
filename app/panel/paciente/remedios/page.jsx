@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
+import { pushSoportado, pushActivo, activarPush, desactivarPush, probarPush } from "../../../../lib/push";
 import { DIAS, getRemedios, saveRemedios, horariosDe, diasDe, diasRestantes, tomasDeHoy, marcarToma, icsDe, avisar, fechaKey } from "../../../../lib/remedios";
 
 const inp = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
@@ -15,11 +16,13 @@ export default function Remedios() {
   const [editando, setEditando] = useState(null);
   const [permiso, setPermiso] = useState("default");
   const [, tick] = useState(0);
+  const [push, setPush] = useState({ ok: false, on: false, msg: "", cargando: false });
 
   useEffect(() => {
     const cargar = () => setLista(getRemedios());
     cargar();
     setPermiso(typeof Notification === "undefined" ? "no" : Notification.permission);
+    setPush((p) => ({ ...p, ok: pushSoportado(), on: pushActivo() }));
     window.addEventListener("perfil:cambio", cargar);
     const t = setInterval(() => tick((x) => x + 1), 60000);
     return () => { window.removeEventListener("perfil:cambio", cargar); clearInterval(t); };
@@ -34,6 +37,14 @@ export default function Remedios() {
     saveRemedios(nueva); setLista(nueva); setF(VACIO); setEditando(null);
     if (permiso === "default") pedirPermiso();
   };
+  const cambiarPush = async (on) => {
+    setPush((p) => ({ ...p, cargando: true, msg: "" }));
+    try {
+      if (on) { await activarPush(lista); setPermiso("granted"); } else await desactivarPush();
+      setPush((p) => ({ ...p, on, cargando: false, msg: on ? "Listo: te avisamos aunque la app esté cerrada." : "Avisos con la app cerrada desactivados." }));
+    } catch (x) { setPush((p) => ({ ...p, cargando: false, msg: x.message })); }
+  };
+  const probar = async () => { try { await probarPush(); setPush((p) => ({ ...p, msg: "Enviado. Cerrá o minimizá la app: llega en unos segundos." })); } catch (x) { setPush((p) => ({ ...p, msg: x.message })); } };
   const pedirPermiso = async () => { if (typeof Notification === "undefined") return; setPermiso(await Notification.requestPermission()); };
   const editar = (m) => { setEditando(m.id); setF({ ...VACIO, ...m, horarios: horariosDe(m), dias: diasDe(m) }); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const borrar = (id) => { const n = lista.filter((m) => m.id !== id); saveRemedios(n); setLista(n); if (editando === id) { setEditando(null); setF(VACIO); } };
@@ -50,7 +61,7 @@ export default function Remedios() {
 
   return (
     <PanelLayout role="Paciente" who="Tu perfil" nav={NAV_PACIENTE} title="Mis remedios">
-      <p className="text-sm text-slate-500 -mt-2">Cargá qué tomás, la dosis, a qué hora y qué días. Queda guardado solo en este dispositivo: no se manda a ningún servidor. Esto no reemplaza la indicación de tu médico.</p>
+      <p className="text-sm text-slate-500 -mt-2">Cargá qué tomás, la dosis, a qué hora y qué días. Queda guardado solo en este dispositivo. Si activás los avisos con la app cerrada, al servidor van solo los horarios, nunca los nombres. Esto no reemplaza la indicación de tu médico.</p>
 
       <div className="grid lg:grid-cols-2 gap-5">
         <Card title="Hoy">
@@ -73,7 +84,18 @@ export default function Remedios() {
           {permiso === "no" && <p className="text-sm text-slate-500">Este navegador no permite notificaciones. Usá la opción del calendario de abajo.</p>}
           {permiso === "granted" && <button className={btn(false)} onClick={() => avisar("Prueba de aviso", "Así te va a llegar el recordatorio.")}>Probar un aviso</button>}
           <div className="border-t border-slate-100 dark:border-slate-800 pt-3">
-            <p className="text-sm"><b>Para que suene aunque el celular esté bloqueado o la app cerrada:</b> agregá tus remedios al calendario del teléfono (Google Calendar o Calendario de iPhone). Se repiten solos con alarma.</p>
+            <p className="text-sm"><b>Avisos con la app cerrada</b> {push.on && <Tag tone="menta">Activados</Tag>}</p>
+            {push.ok ? <>
+              <p className="text-xs text-slate-500 mt-1">Para esto guardamos en nuestro servidor solo los horarios y la dirección de aviso de este celular. No guardamos el nombre del remedio, la dosis ni tus datos: el aviso dice «Hora de tu medicación». En iPhone funciona con la app instalada (Compartir → Agregar a inicio).</p>
+              <div className="flex flex-wrap gap-2 mt-2">
+                <button className={btn(!push.on)} disabled={push.cargando || (!push.on && !lista.length)} onClick={() => cambiarPush(!push.on)}>{push.on ? "Desactivar" : "Activar avisos con la app cerrada"}</button>
+                {push.on && <button className={btn(false)} onClick={probar}>Probar</button>}
+              </div>
+            </> : <p className="text-xs text-slate-500 mt-1">Este navegador no lo permite. En iPhone, instalá la app (Compartir → Agregar a inicio) y abrila desde ahí.</p>}
+            {push.msg && <p className="text-xs mt-1">{push.msg}</p>}
+          </div>
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-3">
+            <p className="text-sm"><b>Otra opción, sin internet:</b> agregá tus remedios al calendario del teléfono (Google Calendar o Calendario de iPhone). Se repiten solos con alarma.</p>
             <button className={btn(false) + " mt-2"} disabled={!lista.length} onClick={bajarIcs}>Agregar al calendario (.ics)</button>
             <p className="text-xs text-slate-500 mt-1">Si cambiás un horario, volvé a descargarlo y borrá los eventos viejos.</p>
           </div>
