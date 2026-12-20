@@ -3774,6 +3774,7 @@ export const DEMO_DATA = {
   {"id": 1118, "demo": true, "comercioId": 1009, "name": "Sesión de kinesiología (demo)", "category": "Kinesiología", "price": 14000, "stock": 0, "descripcion": "Sesión de 45 minutos con fisioterapia y ejercicios.", "tipo": "servicio"},
   {"id": 1119, "demo": true, "comercioId": 1010, "name": "Plan de alimentación personalizado (demo)", "category": "Nutrición", "price": 22000, "stock": 0, "descripcion": "Consulta y plan de comidas a medida, con control a los 30 días.", "tipo": "servicio"},
   {"id": 1120, "demo": true, "comercioId": 1008, "name": "Sesión de psicoterapia online (demo)", "category": "Psicología", "price": 20000, "stock": 0, "descripcion": "Sesión individual de 50 minutos por videollamada.", "tipo": "servicio"},
+  {"id": 1203, "demo": true, "comercioId": 1008, "name": "Aplicación de inyectables (demo)", "category": "Vacunación", "price": 3500, "stock": 0, "descripcion": "Aplicación de inyección intramuscular o subcutánea con indicación médica. Servicio de prueba, no real.", "tipo": "servicio"},
   {
    "id": 1001,
    "demo": true,
