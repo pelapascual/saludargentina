@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import SiteHeader from "./SiteHeader";
 import AdminAvisoIngreso from "./AdminAvisoIngreso";
+import { logueado, salir } from "../lib/api";
 
 const ROLES = [
   { href: "/panel/paciente", label: "Paciente" },
@@ -56,6 +57,7 @@ export default function PanelLayout({ role, who, nav, title, action, children })
               )
             )}
           </nav>
+          <BotonSalir />
         </aside>}
         <main className="flex-1 basis-[560px] min-w-0 flex flex-col gap-5">
           <div className="flex justify-between items-center gap-3 flex-wrap">
@@ -173,4 +175,11 @@ function SideMenu({ groups, who, role }) {
       </div>
     </aside>
   );
+}
+
+function BotonSalir() {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(logueado()), []);
+  if (!on) return null;
+  return <button onClick={salir} className="mt-4 w-full text-left px-3 py-2.5 rounded-xl text-sm text-slate-300 hover:bg-noche-2 border-t border-noche-2">Cerrar sesión</button>;
 }

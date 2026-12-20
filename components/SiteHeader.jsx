@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Bell, Download, Instagram, LogIn, ShoppingBag } from "lucide-react";
+import { Bell, Download, Instagram, LogIn, LogOut, ShoppingBag } from "lucide-react";
+import { logueado, salir } from "../lib/api";
 import { INSTAGRAM_URL } from "../lib/social";
 import ProvinciaSelect from "./ProvinciaSelect";
 import { KEYS } from "../lib/store";
@@ -12,6 +13,8 @@ export default function SiteHeader({ subtitle }) {
   const [notif, setNotif] = useState("default");
   const [installable, setInstallable] = useState(false);
   const [toast, setToast] = useState("");
+  const [conSesion, setConSesion] = useState(false);
+  useEffect(() => setConSesion(logueado()), []);
   const { t } = useT();
 
   useEffect(() => {
@@ -66,8 +69,13 @@ export default function SiteHeader({ subtitle }) {
         <button onClick={install} className="hidden md:flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white">
           <Download className="w-4 h-4" /> {installable ? t("Instalar la app") : t("Descargá la app")}
         </button>
-        <Link href="/registro?modo=ingresar" className="hidden sm:inline text-sm font-semibold text-slate-300 hover:text-white">{t("Ingresar")}</Link>
-        <Link href="/registro?modo=ingresar" className={`${iconBtn} sm:hidden`} aria-label={t("Ingresar")}><LogIn className="w-5 h-5" /></Link>
+        {conSesion ? <>
+          <button onClick={salir} className="hidden sm:inline text-sm font-semibold text-slate-300 hover:text-white">{t("Salir")}</button>
+          <button onClick={salir} className={`${iconBtn} sm:hidden`} aria-label={t("Salir")} title={t("Salir")}><LogOut className="w-5 h-5" /></button>
+        </> : <>
+          <Link href="/registro?modo=ingresar" className="hidden sm:inline text-sm font-semibold text-slate-300 hover:text-white">{t("Ingresar")}</Link>
+          <Link href="/registro?modo=ingresar" className={`${iconBtn} sm:hidden`} aria-label={t("Ingresar")}><LogIn className="w-5 h-5" /></Link>
+        </>}
         <Link href="/registro" className="hidden sm:inline bg-menta text-[#0B1A30] text-sm font-extrabold px-4 py-2.5 rounded-xl hover:brightness-95">
           {t("Sumá tu consultorio o negocio")}
         </Link>
