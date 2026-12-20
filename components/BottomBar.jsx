@@ -62,7 +62,7 @@ export default function BottomBar() {
   return (
     <>
       <div className={`fixed left-3 bottom-[76px] sm:bottom-5 z-40 gap-1 ${ajustes ? "flex" : "hidden sm:flex"}`}>
-        <button onClick={cycle} className="h-11 px-3 rounded-full bg-white/95 dark:bg-noche-2/95 border border-slate-200 dark:border-noche-3 shadow-lg flex items-center gap-1.5 text-noche dark:text-celeste text-sm font-extrabold" aria-label={`${t("Tamaño de letra")}: ${t(SCALE_LABEL[scale])}`} title={t("Tamaño de letra")}><Type className="w-4 h-4" />{t("Letra")} {scale === "normal" ? "A+" : scale === "large" ? "A++" : "A"}</button>
+        <button onClick={cycle} className={ctl} aria-label={`${t("Tamaño de letra")}: ${t(SCALE_LABEL[scale])}`} title={t("Tamaño de letra")}><Type className="w-4 h-4" /></button>
         <LangSelect className={ctl} />
         <button onClick={toggleDark} className={ctl} aria-label={dark ? t("Modo claro") : t("Modo oscuro")} title={t("Claro / oscuro")}>{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
         <button onClick={toggleConsejos} aria-pressed={consejos} className={`${ctl} ${consejos ? "" : "opacity-50"}`} aria-label={consejos ? t("Apagar consejos") : t("Prender consejos")} title={t("Consejos «¿Sabías esto?»")}><Lightbulb className="w-4 h-4" /></button>
