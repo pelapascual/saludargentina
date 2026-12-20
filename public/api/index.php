@@ -569,6 +569,22 @@ switch ("$m $r") {
     db()->prepare('DELETE FROM productos WHERE id = ? AND comercio_id = ?')->execute([(int)($b['producto'] ?? 0), (int)$e['id']]);
     out(['ok' => true]);
 
+  // ---------- Inicio del superadmin: números reales en una sola llamada ----------
+  case 'GET admin/resumen':
+    solo_admin();
+    instalar_tablas();
+    $n = fn(string $sql) => (int)db()->query($sql)->fetchColumn();
+    out(['ok' => true,
+      'profesionales' => $n("SELECT COUNT(*) FROM entidades WHERE tipo = 'profesional'"),
+      'instituciones' => $n("SELECT COUNT(*) FROM entidades WHERE tipo = 'centro'"),
+      'comercios' => $n("SELECT COUNT(*) FROM entidades WHERE tipo IN ('comerciante','servicio')"),
+      'productos' => $n('SELECT COUNT(*) FROM productos'),
+      'usuarios' => $n('SELECT COUNT(*) FROM usuarios'),
+      'sin_verificar' => $n("SELECT COUNT(*) FROM entidades WHERE tipo = 'profesional' AND verificado = 0"),
+      'sin_mapa' => $n('SELECT COUNT(*) FROM entidades WHERE lat IS NULL'),
+      'pedidos' => $n("SELECT COUNT(*) FROM reclamos WHERE estado = 'pendiente'"),
+      'repetidos' => contar_repetidos()]);
+
   // ---------- Repetidos (mismo establecimiento REFES cargado más de una vez) ----------
   case 'GET admin/repetidos':
     solo_admin();

@@ -18,7 +18,7 @@ export default function DatosPruebaCard() {
   const refrescar = async () => { localStorage.removeItem("salud_argentina_data_v2"); await syncDirectorio(); setEnBase(!!loadAppData().config?.demoEnBase); };
   const pasar = async () => {
     setOcupado(true); setMsg("");
-    try { const r = await api("admin/demo-a-base", { method: "POST", admin: true, body: DEMO_DATA }); await refrescar(); setMsg(`Listo: ${r.fichas} fichas y ${r.productos} productos de prueba ya están en la base. Ahora los editás como cualquier ficha (Directorio → Comercios, Instituciones, Profesionales o Productos y servicios).`); }
+    try { const r = await api("admin/demo-a-base", { method: "POST", admin: true, body: DEMO_DATA }); await refrescar(); setMsg(`Listo: ${r.fichas} fichas y ${r.productos} productos de prueba ya están en la base. Ahora los editás como cualquier ficha (Fichas → Comercios, Instituciones, Profesionales o Productos y servicios).`); }
     catch (x) { setMsg(x.message); }
     setOcupado(false);
   };
