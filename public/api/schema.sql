@@ -145,3 +145,12 @@ CREATE TABLE IF NOT EXISTS push_claves (
   privada TEXT NOT NULL,
   publica VARCHAR(120) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Categorías y subcategorías que se suman desde el superadmin (además de las que vienen en el código)
+CREATE TABLE IF NOT EXISTS categorias (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  tipo VARCHAR(20) NOT NULL,
+  cat VARCHAR(120) NOT NULL,
+  sub VARCHAR(120) NOT NULL DEFAULT '',
+  UNIQUE KEY tipo_cat_sub (tipo, cat, sub)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
