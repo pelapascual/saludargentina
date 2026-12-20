@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import { pushSoportado, pushActivo, activarPush, desactivarPush, probarPush } from "../../../../lib/push";
-import { DIAS, getRemedios, saveRemedios, horariosDe, diasDe, diasRestantes, tomasDeHoy, marcarToma, icsDe, avisar, fechaKey } from "../../../../lib/remedios";
+import { DIAS, getRemedios, saveRemedios, horariosDe, diasDe, diasRestantes, tomasDeHoy, marcarToma, icsDe, avisar, fechaKey, historial } from "../../../../lib/remedios";
 
 const inp = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
 const btn = (on = true) => `h-10 px-4 rounded-xl text-sm font-bold ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`;
@@ -15,6 +15,8 @@ export default function Remedios() {
   const [f, setF] = useState(VACIO);
   const [editando, setEditando] = useState(null);
   const [permiso, setPermiso] = useState("default");
+  const [verHist, setVerHist] = useState(null);
+  const [rango, setRango] = useState(7);
   const [, tick] = useState(0);
   const [push, setPush] = useState({ ok: false, on: false, msg: "", cargando: false });
 
@@ -146,8 +148,10 @@ export default function Remedios() {
         {lista.map((m) => {
           const r = diasRestantes(m);
           const dias = diasDe(m);
+          const H = historial(m, rango);
           return (
-            <div key={m.id} className="text-sm border-b border-slate-100 dark:border-slate-800 last:border-0 py-2 flex flex-wrap justify-between gap-2">
+            <div key={m.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0">
+            <div className="text-sm py-2 flex flex-wrap justify-between gap-2">
               <div>
                 <b>{m.nombre}</b>{m.dosis && ` · ${m.dosis}`}
                 <div className="text-xs text-slate-500">{horariosDe(m).join(", ")} · {dias.length === 7 ? "todos los días" : dias.map((d) => DIAS[d]).join(", ")}{m.hasta && ` · hasta ${m.hasta.split("-").reverse().join("/")}`}{m.notas && ` · ${m.notas}`}</div>
@@ -155,8 +159,22 @@ export default function Remedios() {
               <div className="flex items-center gap-3">
                 {r !== null && <Tag tone={r <= 5 ? "red" : "menta"}>{r <= 0 ? "Se terminó: reponer" : `Te quedan ~${r} días`}</Tag>}
                 <button className="text-xs font-bold text-celeste-600" onClick={() => editar(m)}>Editar</button>
+                <button className="text-xs font-bold text-celeste-600" onClick={() => setVerHist(verHist === m.id ? null : m.id)}>{H.previstas ? `${H.tomadas} de ${H.previstas} tomadas` : "Historial"}</button>
                 <button className="text-xs font-bold text-red-700" onClick={() => borrar(m.id)}>Borrar</button>
               </div>
+            </div>
+            {verHist === m.id && (
+              <div className="text-sm pb-3 grid gap-1">
+                <div className="flex gap-2 items-center text-xs">Ver últimos {[7, 30, 90].map((n) => <button key={n} onClick={() => setRango(n)} className={`px-2 py-1 rounded-lg font-bold ${rango === n ? "bg-menta-700 text-white" : "border border-slate-300 dark:border-slate-700"}`}>{n} días</button>)}</div>
+                <p><b>{H.tomadas} de {H.previstas}</b> tomas marcadas{H.previstas ? ` (${Math.round((H.tomadas / H.previstas) * 100)}%)` : ""}. Si te olvidaste de marcar una, tocala para corregirla.</p>
+                {!H.filas.length && <p className="text-slate-500">Todavía no hay tomas para revisar.</p>}
+                {H.filas.map((x) => (
+                  <div key={x.fecha} className="flex gap-3"><span className="w-24 text-slate-500">{x.fecha.split("-").reverse().join("/")}</span>
+                    {x.tomas.map((t) => <button key={t.h} title={t.tomada ? "Desmarcar" : "Marcar como tomada"} onClick={() => setLista(marcarToma(m.id, `${x.fecha} ${t.h}`, !t.tomada))} className={t.tomada ? "text-menta-700 font-bold" : "text-red-700"}>{t.tomada ? "✓" : "✗"} {t.h}</button>)}
+                  </div>
+                ))}
+              </div>
+            )}
             </div>
           );
         })}
