@@ -3,6 +3,7 @@
 import { useState } from "react";
 import SiteHeader from "./SiteHeader";
 import { api } from "../lib/api";
+import Clave from "./Clave";
 
 const inp = "h-11 px-3 rounded-xl border border-slate-300 dark:border-noche-3 bg-transparent font-normal";
 
@@ -47,7 +48,7 @@ export default function OlvideClave({ onVolver }) {
                 <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))} className={inp} />
               </label>
               <label className="grid gap-1 text-sm font-bold">Contraseña nueva
-                <input required type="password" minLength={8} autoComplete="new-password" value={nueva} onChange={(e) => setNueva(e.target.value)} className={inp} />
+                <Clave required minLength={8} autoComplete="new-password" value={nueva} onChange={(e) => setNueva(e.target.value)} className={inp} />
                 <span className="text-xs font-normal text-slate-500">Mínimo 8 caracteres. El código vence en 10 minutos.</span>
               </label>
             </>

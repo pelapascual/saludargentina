@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Card } from "./PanelLayout";
 import { api, setAdminToken, hasAdminToken, syncDirectorio } from "../lib/api";
 import { DEFAULT_SALUD_DATA } from "../data/seedData";
+import Clave from "./Clave";
 
 // Conecta el superadmin con la base: ingresar con la contraseña de admin e instalar/actualizar tablas.
 export default function BaseDatosCard() {
@@ -34,7 +35,7 @@ export default function BaseDatosCard() {
       <p className="text-sm">Estado: <b className={ok ? "text-menta-700" : "text-amber-700"}>{ok ? "Conectada" : estado === "revisando" ? "Revisando..." : estado}</b></p>
       {ok && !admin && (
         <form onSubmit={ingresar} className="flex gap-2">
-          <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Contraseña de superadmin" className="flex-1 h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+          <Clave wrap="flex-1" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Contraseña de superadmin" className="flex-1 h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
           <button className="h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold">Ingresar</button>
         </form>
       )}
