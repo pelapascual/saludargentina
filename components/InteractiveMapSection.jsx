@@ -24,6 +24,7 @@ export const CAPAS = [
   ["centro", "Centros médicos", "#E0663A", "+"],
   ["salita", "Salitas / CAPS", "#C2457A", "S"],
   ["vacunatorio", "Vacunatorios", "#6B4FC8", "V"],
+  ["geriatrico", "Geriátricos", "#8A6D1F", "G"],
   ["farmacia", "Farmacias", "#0E7A55", "F"],
   ["farmacia_turno", "Farmacias de turno", "#0B5E43", "F"],
   ["comercio", "Negocios", "#A15C00", "$"]
@@ -39,6 +40,7 @@ export function capaDe(e) {
   if (/hospital/.test(t)) return "hospital";
   if (/salita|caps|primeros auxilios/.test(t)) return "salita";
   if (/vacun/.test(t)) return "vacunatorio";
+  if (/geri[aá]tric|hogar de ancianos|residencia (de|para) (adultos mayores|ancianos)|hogar de adultos mayores/.test(t)) return "geriatrico";
   if (/cl[ií]nica|sanatorio/.test(t)) return "clinica";
   return "centro";
 }

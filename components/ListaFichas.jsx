@@ -6,11 +6,11 @@ import { SUPERADMIN_NAV } from "../lib/superadminNav";
 import { api, hasAdminToken, pedirIngreso } from "../lib/api";
 import { PLANES } from "../lib/planes";
 
-const SUBTIPOS = { hospital: "Hospital", clinica: "Clínica", salita: "Salita / CAPS", centro: "Centro médico", vacunatorio: "Vacunatorio", consultorio: "Consultorio", guardia: "Guardia", laboratorio: "Laboratorio", farmacia: "Farmacia", optica: "Óptica", ortopedia: "Ortopedia", insumos: "Insumos médicos" };
+const SUBTIPOS = { hospital: "Hospital", clinica: "Clínica", salita: "Salita / CAPS", centro: "Centro médico", vacunatorio: "Vacunatorio", geriatrico: "Geriátrico", consultorio: "Consultorio", guardia: "Guardia", laboratorio: "Laboratorio", farmacia: "Farmacia", optica: "Óptica", ortopedia: "Ortopedia", insumos: "Insumos médicos" };
 // Qué se puede crear desde cada lista: [tipo en la base, subtipo, etiqueta]
 const NUEVAS = {
   profesionales: [["profesional", "", "Profesional"]],
-  instituciones: [["centro", "hospital", "Hospital"], ["centro", "clinica", "Clínica o sanatorio"], ["centro", "centro", "Centro médico"], ["centro", "salita", "Salita / CAPS"], ["centro", "vacunatorio", "Vacunatorio"], ["centro", "laboratorio", "Laboratorio"], ["centro", "consultorio", "Consultorio"], ["centro", "guardia", "Guardia"]],
+  instituciones: [["centro", "hospital", "Hospital"], ["centro", "clinica", "Clínica o sanatorio"], ["centro", "centro", "Centro médico"], ["centro", "salita", "Salita / CAPS"], ["centro", "vacunatorio", "Vacunatorio"], ["centro", "geriatrico", "Geriátrico / residencia"], ["centro", "laboratorio", "Laboratorio"], ["centro", "consultorio", "Consultorio"], ["centro", "guardia", "Guardia"]],
   comercios: [["comerciante", "farmacia", "Farmacia"], ["comerciante", "optica", "Óptica"], ["comerciante", "ortopedia", "Ortopedia"], ["comerciante", "insumos", "Insumos médicos"], ["servicio", "", "Otro comercio o servicio"]],
 };
 

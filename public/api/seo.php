@@ -147,7 +147,7 @@ function migas(array $m): array {
 
 // ---------- Guías: /guia/{categoria}/{provincia}/{zona}/ ----------
 const SUBTIPOS = ['hospital' => ['Hospitales', 'Hospital'], 'clinica' => ['Clínicas', 'Clínica'], 'salita' => ['Salitas y centros de salud', 'Centro de salud'],
-  'centro' => ['Centros médicos', 'Centro médico'], 'vacunatorio' => ['Vacunatorios', 'Vacunatorio'], 'consultorio' => ['Consultorios', 'Consultorio'], 'guardia' => ['Guardias', 'Guardia']];
+  'centro' => ['Centros médicos', 'Centro médico'], 'vacunatorio' => ['Vacunatorios', 'Vacunatorio'], 'geriatrico' => ['Geriátricos y residencias', 'Geriátrico'], 'consultorio' => ['Consultorios', 'Consultorio'], 'guardia' => ['Guardias', 'Guardia']];
 function grupos(): array {
   static $g = null; if ($g !== null) return $g;
   $pdo = db(); if (!$pdo) return $g = [];
