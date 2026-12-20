@@ -2,6 +2,13 @@
 # la descripción y los datos para Google de cada una. También arma robots.txt, sitemap.xml y las guías.
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # Una sola dirección para Google: http y www pasan a https://saludargentina.com.ar (301)
+  RewriteCond %{HTTP_HOST} ^(www\.)?saludargentina\.com\.ar$ [NC]
+  RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteRule ^ https://saludargentina.com.ar%{REQUEST_URI} [R=301,L]
+  RewriteCond %{HTTP_HOST} ^www\.saludargentina\.com\.ar$ [NC]
+  RewriteRule ^ https://saludargentina.com.ar%{REQUEST_URI} [R=301,L]
   # Pasar el encabezado de sesión a PHP (sin esto el hosting lo descarta)
   RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
   RewriteRule ^robots\.txt$ /api/seo.php?robots=1 [L]
