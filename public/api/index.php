@@ -506,6 +506,90 @@ switch ("$m $r") {
     $q->execute([strtolower((string)$s['email'])]);
     out(['ok' => true, 'fichas' => $q->fetchAll()]);
 
+  // ---------- Sucursales: quien maneja varias fichas edita precio y stock de todas juntas ----------
+  // Cada sucursal tiene su propio catálogo. Los productos se emparejan por SKU (o por nombre si no tienen).
+  case 'POST mi/sucursales':
+    $b = body(); $ids = array_values(array_unique(array_filter(array_map('intval', (array)($b['fichas'] ?? [])))));
+    if (!$ids || count($ids) > 40) fail('Elegí entre 1 y 40 sucursales');
+    $fichas = array_map(fn($id) => mi_entidad($id), $ids);
+    $in = implode(',', array_fill(0, count($ids), '?'));
+    $q = db()->prepare("SELECT id, comercio_id, sku, nombre, categoria, precio, stock, estado FROM productos WHERE comercio_id IN ($in) ORDER BY nombre"); $q->execute($ids);
+    $filas = [];
+    foreach ($q->fetchAll() as $p) {
+      $k = clave_producto($p);
+      if (!isset($filas[$k])) $filas[$k] = ['clave' => $k, 'sku' => $p['sku'], 'nombre' => $p['nombre'], 'categoria' => $p['categoria'], 'en' => []];
+      $filas[$k]['en'][(string)$p['comercio_id']] = ['id' => (int)$p['id'], 'precio' => (float)$p['precio'], 'stock' => (int)$p['stock'], 'estado' => $p['estado']];
+    }
+    out(['ok' => true, 'fichas' => array_map(fn($e) => ['id' => (int)$e['id'], 'nombre' => $e['nombre'], 'zona' => $e['zona']], $fichas), 'filas' => array_values($filas)]);
+
+  case 'POST mi/sucursales-guardar':
+    // cambios: [{producto, precio?, stock?, estado?}] — solo productos de fichas que la persona administra
+    $b = body(); $n = 0; $ok = [];
+    foreach (array_slice((array)($b['cambios'] ?? []), 0, 2000) as $c) {
+      $q = db()->prepare('SELECT comercio_id FROM productos WHERE id = ?'); $q->execute([(int)($c['producto'] ?? 0)]); $cid = (int)$q->fetchColumn();
+      if (!$cid) continue;
+      if (!isset($ok[$cid])) { mi_entidad($cid); $ok[$cid] = true; }
+      $set = []; $v = [];
+      if (isset($c['precio']) && is_numeric($c['precio'])) { $set[] = 'precio = ?'; $v[] = max(0, (float)$c['precio']); }
+      if (isset($c['stock']) && is_numeric($c['stock'])) { $set[] = 'stock = ?'; $v[] = max(0, (int)$c['stock']); }
+      if (isset($c['estado']) && in_array($c['estado'], ['activo', 'pausado'], true)) { $set[] = 'estado = ?'; $v[] = $c['estado']; }
+      if (!$set) continue;
+      $v[] = (int)$c['producto'];
+      db()->prepare('UPDATE productos SET ' . implode(', ', $set) . ' WHERE id = ?')->execute($v); $n++;
+    }
+    out(['ok' => true, 'guardados' => $n]);
+
+  case 'POST mi/sucursales-copiar':
+    // Copia el catálogo de una sucursal a otras. Lo que ya existe en el destino (mismo SKU o nombre) no se duplica.
+    $b = body(); $desde = mi_entidad((int)($b['desde'] ?? 0));
+    $hacia = array_values(array_unique(array_filter(array_map('intval', (array)($b['hacia'] ?? [])), fn($x) => $x && $x !== (int)$desde['id'])));
+    if (!$hacia) fail('Elegí a qué sucursales copiar');
+    $q = db()->prepare('SELECT * FROM productos WHERE comercio_id = ?'); $q->execute([(int)$desde['id']]); $origen = $q->fetchAll();
+    // El SKU es el lazo entre sucursales: si un producto no tiene, le ponemos uno
+    foreach ($origen as &$p) if (!$p['sku']) { $p['sku'] = 'SA' . $p['id']; db()->prepare('UPDATE productos SET sku = ? WHERE id = ?')->execute([$p['sku'], (int)$p['id']]); }
+    unset($p);
+    $esAdmin = (sesion()['rol'] ?? '') === 'superadmin'; $res = [];
+    $ins = db()->prepare('INSERT INTO productos (comercio_id, sku, nombre, categoria, precio, stock, estado, datos) VALUES (?,?,?,?,?,?,?,?)');
+    foreach ($hacia as $hid) {
+      $e = mi_entidad($hid);
+      $q = db()->prepare('SELECT sku, nombre FROM productos WHERE comercio_id = ?'); $q->execute([$hid]); $ya = $q->fetchAll();
+      $claves = array_flip(array_map('clave_producto', $ya)); $nombres = array_flip(array_map(fn($p) => 'n:' . mb_strtolower(trim($p['nombre'])), $ya));
+      $cant = count($ya); $max = limites($e['plan'])['productos']; $copiados = 0; $topeados = 0;
+      foreach ($origen as $p) {
+        if (isset($claves[clave_producto($p)]) || isset($nombres['n:' . mb_strtolower(trim($p['nombre']))])) continue;
+        if (!$esAdmin && $cant >= $max) { $topeados++; continue; }
+        $ins->execute([$hid, $p['sku'], $p['nombre'], $p['categoria'], $p['precio'], empty($b['con_stock']) ? 0 : $p['stock'], $p['estado'], $p['datos']]);
+        $cant++; $copiados++;
+      }
+      $res[] = ['id' => $hid, 'nombre' => $e['nombre'], 'copiados' => $copiados, 'sin_lugar' => $topeados];
+    }
+    out(['ok' => true, 'resultado' => $res]);
+
+  case 'POST mi/sucursales-masivo':
+    // accion: porcentaje (valor = +10 / -5), precio (valor fijo), stock (valor fijo), sin_stock, pausar, activar
+    $b = body(); $ids = array_values(array_unique(array_filter(array_map('intval', (array)($b['fichas'] ?? [])))));
+    if (!$ids) fail('Elegí las sucursales');
+    foreach ($ids as $id) mi_entidad($id);
+    $w = ['comercio_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')']; $a = $ids;
+    if (trim((string)($b['categoria'] ?? '')) !== '') { $w[] = 'categoria = ?'; $a[] = trim((string)$b['categoria']); }
+    if (!empty($b['claves']) && is_array($b['claves'])) {
+      $cl = array_slice(array_map('strval', $b['claves']), 0, 2000);
+      $w[] = "(CASE WHEN sku IS NOT NULL AND sku <> '' THEN CONCAT('s:', LOWER(sku)) ELSE CONCAT('n:', LOWER(TRIM(nombre))) END) IN (" . implode(',', array_fill(0, count($cl), '?')) . ')'; array_push($a, ...$cl);
+    }
+    $val = (float)($b['valor'] ?? 0);
+    $set = match ((string)($b['accion'] ?? '')) {
+      'porcentaje' => ['precio = ROUND(precio * ?, 2)', [1 + $val / 100]],
+      'precio' => ['precio = ?', [max(0, $val)]],
+      'stock' => ['stock = ?', [max(0, (int)$val)]],
+      'sin_stock' => ['stock = 0', []],
+      'pausar' => ["estado = 'pausado'", []],
+      'activar' => ["estado = 'activo'", []],
+      default => fail('Acción inválida'),
+    };
+    if ($set[0] === 'precio = ROUND(precio * ?, 2)' && ($val < -90 || $val > 500)) fail('El porcentaje tiene que estar entre -90 y 500');
+    $st = db()->prepare('UPDATE productos SET ' . $set[0] . ' WHERE ' . implode(' AND ', $w)); $st->execute([...$set[1], ...$a]);
+    out(['ok' => true, 'cambiados' => $st->rowCount()]);
+
   case 'GET mi/ficha':
     $e = mi_entidad((int)($_GET['id'] ?? 0));
     $q = db()->prepare('SELECT id, nombre, categoria, precio, stock, datos FROM productos WHERE comercio_id = ? ORDER BY nombre'); $q->execute([(int)$e['id']]);
@@ -864,6 +948,8 @@ function clave_admin_guardada(): ?string {
 function ajustes(): array { $f = __DIR__ . '/ajustes.json'; return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : []; }
 function guardar_ajuste(string $k, $v): void { $a = ajustes(); $a[$k] = $v; file_put_contents(__DIR__ . '/ajustes.json', json_encode($a)); }
 function mostrar_demo(): bool { return (bool)(ajustes()['demo'] ?? true); }
+
+function clave_producto(array $p): string { return ($p['sku'] ?? '') !== '' && $p['sku'] !== null ? 's:' . mb_strtolower($p['sku']) : 'n:' . mb_strtolower(trim((string)$p['nombre'])); }
 
 // La ficha que la persona con sesión puede editar (superadmin: cualquiera)
 function mi_entidad(int $id): array {
