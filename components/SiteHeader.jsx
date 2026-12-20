@@ -74,7 +74,7 @@ export default function SiteHeader({ subtitle }) {
           <button onClick={salir} className={`${iconBtn} sm:hidden`} aria-label={t("Salir")} title={t("Salir")}><LogOut className="w-5 h-5" /></button>
         </> : <>
           <Link href="/registro?modo=ingresar" className="hidden sm:inline text-sm font-semibold text-slate-300 hover:text-white">{t("Ingresar")}</Link>
-          <Link href="/registro?modo=ingresar" className={`${iconBtn} sm:hidden`} aria-label={t("Ingresar")}><LogIn className="w-5 h-5" /></Link>
+          <Link href="/registro?modo=ingresar" className="sm:hidden h-9 px-3 rounded-xl bg-menta text-noche text-sm font-extrabold flex items-center gap-1.5"><LogIn className="w-4 h-4" />{t("Ingresar")}</Link>
         </>}
         <Link href="/registro" className="hidden sm:inline bg-menta text-[#0B1A30] text-sm font-extrabold px-4 py-2.5 rounded-xl hover:brightness-95">
           {t("Sumá tu consultorio o negocio")}

@@ -45,14 +45,14 @@ export default function PanelLayout({ role, who, nav, title, action, children })
           <nav className="flex flex-col gap-1">
             {nav.map((n, i) =>
               n.startsWith("# ") ? (
-                <span key={n} className="px-3 pt-4 pb-1 text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">{n.slice(2)}</span>
+                <span key={n} className="px-3 pt-4 pb-1 text-xs font-extrabold tracking-wider text-slate-400 uppercase">{n.slice(2)}</span>
               ) : n.startsWith("~ ") ? (
                 <span key={n} className="px-3 py-1 text-xs text-slate-300">{n.slice(2)}</span>
               ) : (
                 (() => {
                   const [label, href] = n.split("|");
                   const cls = `px-3 py-2.5 rounded-xl text-sm ${!href && i !== 0 ? "opacity-50 cursor-default" : ""} ${label === title || (i === 0 && !nav.some((x) => x.split("|")[0] === title)) ? "bg-menta-700 font-bold" : "text-slate-300"} ${href ? "hover:bg-noche-2" : ""}`;
-                  return href ? <a key={n} href={href} className={cls}>{label}</a> : <span key={n} className={cls} title="Pronto">{label}{i !== 0 && <span className="ml-1 text-[10px] uppercase">· pronto</span>}</span>;
+                  return href ? <a key={n} href={href} className={cls}>{label}</a> : <span key={n} className={cls} title="Pronto">{label}{i !== 0 && <span className="ml-1 text-xs uppercase">· pronto</span>}</span>;
                 })()
               )
             )}
@@ -98,7 +98,7 @@ export function Tag({ children, tone = "menta" }) {
 export function Btn({ children, ghost, href, onClick }) {
   const cls = `h-10 px-4 rounded-xl text-sm font-bold inline-flex items-center ${ghost ? "border border-slate-300 dark:border-slate-700" : "bg-noche text-white dark:bg-menta dark:text-noche"}`;
   if (href) return <a href={href} className={cls}>{children}</a>;
-  if (!onClick) return <button disabled title="Pronto" className={`${cls} opacity-50 cursor-not-allowed`}>{children} <span className="ml-1 text-[10px] uppercase">pronto</span></button>;
+  if (!onClick) return <button disabled title="Pronto" className={`${cls} opacity-50 cursor-not-allowed`}>{children} <span className="ml-1 text-xs uppercase">pronto</span></button>;
   return <button onClick={onClick} className={cls}>{children}</button>;
 }
 
@@ -141,7 +141,7 @@ function SideMenu({ groups, who, role }) {
       </div>
       {role === "Superadmin" && (
         <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-extrabold tracking-wider text-menta uppercase">+ Publicar</span>
+          <span className="text-xs font-extrabold tracking-wider text-menta uppercase">+ Publicar</span>
           <div className="grid grid-cols-2 gap-1.5">
             {[["Profesional", "/panel/superadmin/profesionales/?nuevo=profesional"], ["Institución", "/panel/superadmin/instituciones/?nuevo=hospital"], ["Farmacia", "/panel/superadmin/comercios/?nuevo=farmacia"], ["Negocio", "/panel/superadmin/comercios/?nuevo=otro"], ["Producto o servicio", "/panel/superadmin/productos/#cargar"]].map(([l, h], i) => (
               <a key={l} href={h} className={`h-9 px-2 rounded-lg bg-menta text-noche text-[13px] font-extrabold flex items-center justify-center gap-1 ${i === 4 ? "col-span-2" : ""}`}>+ {l}</a>
@@ -160,13 +160,13 @@ function SideMenu({ groups, who, role }) {
             // Lo que todavía no funciona queda guardado en un desplegable, para que el menú muestre solo lo que se usa.
             if (g.soon) return (
               <details key={g.label} open={!!q || vis.some(([, h]) => isActive(h))} className="border-t border-white/10 pt-3">
-                <summary className="cursor-pointer text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">{g.label} ({vis.length})</summary>
+                <summary className="cursor-pointer text-xs font-extrabold tracking-wider text-slate-400 uppercase">{g.label} ({vis.length})</summary>
                 <div className="flex flex-wrap gap-1.5 mt-2 opacity-70">{vis.map(([l, h]) => item(l, h))}</div>
               </details>
             );
             return (
               <div key={g.label} className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">{g.label}</span>
+                <span className="text-xs font-extrabold tracking-wider text-slate-400 uppercase">{g.label}</span>
                 <div className="flex flex-wrap gap-1.5">{vis.map(([l, h]) => item(l, h))}</div>
               </div>
             );

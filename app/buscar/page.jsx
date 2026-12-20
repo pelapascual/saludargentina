@@ -82,7 +82,7 @@ export default function Buscar() {
   const Estado = ({ x }) => { const e = estadoAhora(x); return e ? <div className={`text-xs font-bold mt-1 ${e.abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}`}>● {e.texto}</div> : null; };
   const Tarjeta = ({ href, titulo, sub, extra, demo, dist }) => (
     <Link href={href} className="relative block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 pb-12 hover:border-celeste-600">
-      <b>{titulo}</b>{demo && <span className="ml-2 text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}<div className="text-sm text-slate-500">{sub}{dist != null && <span className="text-celeste-600 dark:text-celeste font-semibold"> · {t("a {k}", { k: kmTexto(dist) })}</span>}</div>{extra}
+      <b>{titulo}</b>{demo && <span className="ml-2 text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}<div className="text-sm text-slate-500">{sub}{dist != null && <span className="text-celeste-600 dark:text-celeste font-semibold"> · {t("a {k}", { k: kmTexto(dist) })}</span>}</div>{extra}
       <span className="absolute bottom-3 right-3"><Compartir titulo={titulo} url={href} /></span>
     </Link>
   );

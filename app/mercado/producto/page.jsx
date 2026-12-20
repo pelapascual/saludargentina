@@ -52,7 +52,7 @@ export default function Producto() {
               <div className="flex flex-col gap-3">
                 <p className="text-sm font-bold text-celeste-600 dark:text-celeste">{p.category} · {GRUPOS[grupoDe(p)].nombre}</p>
                 <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">{p.name}</h1>
-                {p.demo && <span className="self-start text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}
+                {p.demo && <span className="self-start text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}
                 <div className="flex items-baseline gap-3 flex-wrap">
                   {Number(p.precioAnterior) > Number(p.price) && <span className="text-lg text-slate-400 line-through">{pesos(p.precioAnterior)}</span>}
                   <span className="text-3xl font-extrabold">{pesos(p.price)}</span>{p.condicion === "alquiler" && p.alquilerPeriodo && <span className="text-sm font-bold text-slate-500">por {p.alquilerPeriodo}</span>}
@@ -65,7 +65,7 @@ export default function Producto() {
                 {c && (
                   <Link href={c.href} className="flex items-center gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 hover:border-celeste-600">
                     <Store className="w-5 h-5 shrink-0 text-celeste-600 dark:text-celeste" />
-                    <div className="min-w-0 flex-1"><div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Publicado por · {quien}</div><div className="font-bold">{c.name}</div><div className="text-xs text-slate-500 flex items-center gap-1"><MapPin className="w-3 h-3" /> {[c.address, c.zone].filter(Boolean).join(" · ")}</div></div>
+                    <div className="min-w-0 flex-1"><div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Publicado por · {quien}</div><div className="font-bold">{c.name}</div><div className="text-xs text-slate-500 flex items-center gap-1"><MapPin className="w-3 h-3" /> {[c.address, c.zone].filter(Boolean).join(" · ")}</div></div>
                     <span className="shrink-0 text-sm font-bold text-celeste-600 dark:text-celeste">Ver {quien === "Profesional" ? "perfil" : "ficha"} →</span>
                   </Link>
                 )}

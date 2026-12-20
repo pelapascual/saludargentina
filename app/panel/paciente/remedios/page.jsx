@@ -6,8 +6,8 @@ import { pushSoportado, pushActivo, activarPush, desactivarPush, probarPush } fr
 import { api } from "../../../../lib/api";
 import { DIAS, getRemedios, saveRemedios, horariosDe, diasDe, diasRestantes, tomasDeHoy, marcarToma, icsDe, avisar, fechaKey, historial } from "../../../../lib/remedios";
 
-const inp = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
-const btn = (on = true) => `h-10 px-4 rounded-xl text-sm font-bold ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`;
+const inp = "h-12 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-base";
+const btn = (on = true) => `min-h-[44px] px-4 rounded-xl text-base font-bold ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`;
 const VACIO = { nombre: "", dosis: "", porToma: 1, horarios: ["08:00"], dias: [0, 1, 2, 3, 4, 5, 6], hasta: "", compra: fechaKey(), unidades: "", notas: "" };
 const NAV_PACIENTE = ["Inicio|/panel/paciente", "Mis remedios|/panel/paciente/remedios", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis alertas|/panel/alertas", "Mis estudios", "Ficha de emergencia"];
 
@@ -82,24 +82,33 @@ export default function Remedios() {
         <Card title="Hoy">
           {!hoy.length && <p className="text-sm text-slate-500">No tenés tomas para hoy.</p>}
           {hoy.map(({ m, h, clave, tomada }) => (
-            <div key={m.id + h} className="flex items-center gap-3 text-sm py-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
-              <b className="w-14 tabular-nums">{h}</b>
+            <div key={m.id + h} className="flex items-center gap-3 text-base py-3 border-b border-slate-100 dark:border-slate-800 last:border-0">
+              <b className="w-16 text-lg tabular-nums">{h}</b>
               <span className="flex-1">{m.nombre}{m.dosis && <span className="text-slate-500"> · {m.dosis}</span>}</span>
               {tomada
-                ? <button onClick={() => setLista(marcarToma(m.id, clave, false))}><Tag tone="menta">✓ Tomado</Tag></button>
-                : <button className={btn(h <= ahora)} onClick={() => setLista(marcarToma(m.id, clave))}>{h <= ahora ? "Marcar tomado" : "Tomado"}</button>}
+                ? <button className="min-h-[44px] px-3 rounded-xl text-base font-bold text-menta-700" aria-label="Deshacer: no lo tomé" onClick={() => setLista(marcarToma(m.id, clave, false))}>✓ Tomado</button>
+                : <button className="min-h-[48px] px-5 rounded-xl text-base font-extrabold bg-menta text-noche" onClick={() => setLista(marcarToma(m.id, clave))}>Ya lo tomé</button>}
             </div>
           ))}
         </Card>
 
-        <Card title="Recordatorios">
-          {permiso === "granted" && <p className="text-sm"><Tag tone="menta">Activados</Tag> Te avisamos a cada hora con una notificación mientras la web o la app estén abiertas, y otra vez a los 15 minutos si no lo marcaste.</p>}
-          {permiso === "default" && <><p className="text-sm">Para que te avise a la hora de cada toma, permití las notificaciones.</p><button className={btn()} onClick={pedirPermiso}>Activar avisos</button></>}
-          {permiso === "denied" && <p className="text-sm text-red-700">Las notificaciones están bloqueadas en este navegador. Habilitalas desde la configuración del sitio (el candado junto a la dirección).</p>}
-          {permiso === "no" && <p className="text-sm text-slate-500">Este navegador no permite notificaciones. Usá la opción del calendario de abajo.</p>}
+        <Card title="Avisarme a la hora">
+          {(push.on || permiso === "granted")
+            ? <p className="text-base"><Tag tone="menta">Avisos activados</Tag> Te avisamos a la hora de cada remedio.</p>
+            : permiso === "denied"
+              ? <p className="text-base text-red-700">Los avisos están bloqueados en este teléfono. Tocá el candado junto a la dirección y permití las notificaciones.</p>
+              : <><p className="text-base">Te avisamos con un mensaje en el teléfono a la hora de cada remedio.</p>
+                <button className="min-h-[52px] px-6 rounded-xl text-lg font-extrabold bg-noche text-white dark:bg-menta dark:text-noche w-full sm:w-fit" disabled={push.cargando || !lista.length} onClick={() => (push.ok ? cambiarPush(true) : pedirPermiso())}>{lista.length ? "Avisarme" : "Primero cargá un remedio"}</button></>}
+          {push.msg && <p className="text-sm">{push.msg}</p>}
+          <details className="border-t border-slate-100 dark:border-slate-800 pt-3">
+            <summary className="cursor-pointer text-base font-bold text-celeste-600 min-h-[44px] flex items-center">Más opciones de aviso</summary>
+            <div className="mt-3 space-y-3">
+          {permiso === "granted" && <p className="text-sm">Con la web o la app abiertas te avisamos a cada hora, y otra vez a los 15 minutos si no lo marcaste.</p>}
+          {permiso === "default" && !push.ok && <button className={btn(false)} onClick={pedirPermiso}>Activar avisos con la app abierta</button>}
+          {permiso === "no" && <p className="text-sm text-slate-500">Este navegador no permite notificaciones. Usá la opción del calendario.</p>}
           {permiso === "granted" && <button className={btn(false)} onClick={async () => {
             const ok = await avisar("Prueba de aviso", `Así te va a llegar el recordatorio · ${new Date().toTimeString().slice(0, 5)}`);
-            setPush((p) => ({ ...p, msg: ok ? "Aviso enviado. Si no lo ves, revisá que el celular o la compu permitan notificaciones del navegador (Ajustes → Notificaciones) y que no esté en «No molestar»." : "El navegador no dejó mostrar el aviso. Revisá el permiso de notificaciones del sitio (el candado junto a la dirección)." }));
+            setPush((p) => ({ ...p, msg: ok ? "Aviso enviado. Si no lo ves, revisá que el teléfono permita notificaciones del navegador y que no esté en «No molestar»." : "El navegador no dejó mostrar el aviso. Revisá el permiso de notificaciones del sitio (el candado junto a la dirección)." }));
           }}>Probar un aviso</button>}
           <div className="border-t border-slate-100 dark:border-slate-800 pt-3 text-sm">
             <b>Avisos por mail</b>
@@ -118,13 +127,14 @@ export default function Remedios() {
                 {push.on && <button className={btn(false)} onClick={probar}>Probar</button>}
               </div>
             </> : <p className="text-xs text-slate-500 mt-1">Este navegador no lo permite. En iPhone, instalá la app (Compartir → Agregar a inicio) y abrila desde ahí.</p>}
-            {push.msg && <p className="text-xs mt-1">{push.msg}</p>}
-          </div>
+                      </div>
           <div className="border-t border-slate-100 dark:border-slate-800 pt-3">
             <p className="text-sm"><b>Otra opción, sin internet:</b> agregá tus remedios al calendario del teléfono (Google Calendar o Calendario de iPhone). Se repiten solos con alarma.</p>
             <button className={btn(false) + " mt-2"} disabled={!lista.length} onClick={bajarIcs}>Agregar al calendario (.ics)</button>
-            <p className="text-xs text-slate-500 mt-1">Si cambiás un horario, volvé a descargarlo y borrá los eventos viejos.</p>
+            <p className="text-sm text-slate-500 mt-1">Si cambiás un horario, volvé a descargarlo y borrá los eventos viejos.</p>
           </div>
+            </div>
+          </details>
         </Card>
       </div>
 
@@ -182,16 +192,16 @@ export default function Remedios() {
           const H = historial(m, rango);
           return (
             <div key={m.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0">
-            <div className="text-sm py-2 flex flex-wrap justify-between gap-2">
+            <div className="text-base py-3 flex flex-wrap justify-between gap-2">
               <div>
                 <b>{m.nombre}</b>{m.dosis && ` · ${m.dosis}`}
-                <div className="text-xs text-slate-500">{horariosDe(m).join(", ")} · {dias.length === 7 ? "todos los días" : dias.map((d) => DIAS[d]).join(", ")}{m.hasta ? ` · hasta ${m.hasta.split("-").reverse().join("/")}` : " · siempre"}{m.notas && ` · ${m.notas}`}</div>
+                <div className="text-sm text-slate-500">{horariosDe(m).join(", ")} · {dias.length === 7 ? "todos los días" : dias.map((d) => DIAS[d]).join(", ")}{m.hasta ? ` · hasta ${m.hasta.split("-").reverse().join("/")}` : " · siempre"}{m.notas && ` · ${m.notas}`}</div>
               </div>
               <div className="flex items-center gap-3">
                 {r !== null && <Tag tone={r <= 5 ? "red" : "menta"}>{r <= 0 ? "Se terminó: reponer" : `Te quedan ~${r} días`}</Tag>}
-                <button className="text-xs font-bold text-celeste-600" onClick={() => editar(m)}>Editar</button>
-                <button className="text-xs font-bold text-celeste-600" onClick={() => setVerHist(verHist === m.id ? null : m.id)}>{H.previstas ? `${H.tomadas} de ${H.previstas} tomadas` : "Historial"}</button>
-                <button className="text-xs font-bold text-red-700" onClick={() => borrar(m.id)}>Borrar</button>
+                <button className={btn(false)} onClick={() => editar(m)}>Editar</button>
+                <button className={btn(false)} onClick={() => setVerHist(verHist === m.id ? null : m.id)}>{H.previstas ? `${H.tomadas} de ${H.previstas} tomadas` : "Historial"}</button>
+                <button className={btn(false) + " text-red-700"} onClick={() => { if (confirm(`¿Borrar ${m.nombre}?`)) borrar(m.id); }}>Borrar</button>
               </div>
             </div>
             {verHist === m.id && (

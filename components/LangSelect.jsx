@@ -8,7 +8,7 @@ export default function LangSelect({ className = "w-9 h-9 sm:w-10 sm:h-10 rounde
   return (
     <label className={`relative cursor-pointer ${className}`} title={t("Idioma")}>
       <span className="sr-only">{t("Idioma")}</span>
-      <span className="text-[11px] font-extrabold" aria-hidden>{lang.toUpperCase()}</span>
+      <span className="text-xs font-extrabold" aria-hidden>{lang.toUpperCase()}</span>
       <select value={lang} onChange={(e) => setLang(e.target.value)} className="absolute inset-0 opacity-0 cursor-pointer">
         {LANGS.map(([k, name]) => <option key={k} value={k}>{name}</option>)}
       </select>

@@ -13,6 +13,8 @@ module.exports = {
         menta: { DEFAULT: '#3DDC97', 700: '#0E7A55', 50: '#DDF5EA' },
         celeste: { DEFAULT: '#7FD3F7', 600: '#1C8FC7', 50: '#DDF2FC' }
       },
+      // Letra mínima más grande: el público incluye gente mayor.
+      fontSize: { xs: ['0.84375rem', '1.25rem'] },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         serif: ['Fraunces', 'Georgia', 'serif']

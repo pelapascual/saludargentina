@@ -49,12 +49,12 @@ export default function BottomBar() {
     ["ajustes", "Ajustes", SlidersHorizontal], ["/panel/paciente", "Cuenta", User]
   ];
   const active = (h) => (h === "/" ? path === "/" : path.startsWith(h));
-  const ctl = "w-10 h-10 rounded-full bg-white/95 dark:bg-noche-2/95 border border-slate-200 dark:border-noche-3 shadow-lg flex items-center justify-center text-noche dark:text-celeste";
+  const ctl = "w-11 h-11 rounded-full bg-white/95 dark:bg-noche-2/95 border border-slate-200 dark:border-noche-3 shadow-lg flex items-center justify-center text-noche dark:text-celeste";
 
   return (
     <>
       <div className={`fixed left-3 bottom-[76px] sm:bottom-5 z-40 gap-1 ${ajustes ? "flex" : "hidden sm:flex"}`}>
-        <button onClick={cycle} className={ctl} aria-label={`${t("Tamaño de letra")}: ${t(SCALE_LABEL[scale])}`} title={t("Tamaño de letra")}><Type className="w-4 h-4" /></button>
+        <button onClick={cycle} className="h-11 px-3 rounded-full bg-white/95 dark:bg-noche-2/95 border border-slate-200 dark:border-noche-3 shadow-lg flex items-center gap-1.5 text-noche dark:text-celeste text-sm font-extrabold" aria-label={`${t("Tamaño de letra")}: ${t(SCALE_LABEL[scale])}`} title={t("Tamaño de letra")}><Type className="w-4 h-4" />{t("Letra")} {scale === "normal" ? "A+" : scale === "large" ? "A++" : "A"}</button>
         <LangSelect className={ctl} />
         <button onClick={toggleDark} className={ctl} aria-label={dark ? t("Modo claro") : t("Modo oscuro")} title={t("Claro / oscuro")}>{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
         {!instalada && <button onClick={instalar} className="h-10 px-3 rounded-full bg-menta text-noche border border-menta shadow-lg flex items-center gap-1.5 text-xs font-extrabold" aria-label={t("Descargar la app")} title={t("Descargar la app")}><Download className="w-4 h-4" />App</button>}
@@ -63,10 +63,10 @@ export default function BottomBar() {
       <div className="h-16 sm:hidden" aria-hidden />
       <nav className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-noche text-slate-300 border-t border-noche-3 grid grid-cols-6 pb-[env(safe-area-inset-bottom)]" aria-label={t("Menú")}>
         {items.map(([h, l, I]) => {
-          const cls = `h-16 flex flex-col items-center justify-center gap-0.5 text-[10.5px] font-semibold ${h !== "drsal" && active(h) ? "text-menta" : ""}`;
+          const cls = `h-16 flex flex-col items-center justify-center gap-0.5 text-xs font-bold ${h !== "drsal" && active(h) ? "text-menta" : ""}`;
           return h === "ajustes"
-            ? <button key={h} onClick={() => setAjustes(!ajustes)} aria-expanded={ajustes} className={`${cls} ${ajustes ? "text-menta" : ""}`}><I className="w-5 h-5" />{t(l)}</button>
-            : <Link key={h} href={h} className={cls}><I className="w-5 h-5" />{t(l)}</Link>;
+            ? <button key={h} onClick={() => setAjustes(!ajustes)} aria-expanded={ajustes} className={`${cls} ${ajustes ? "text-menta" : ""}`}><I className="w-6 h-6" />{t(l)}</button>
+            : <Link key={h} href={h} className={cls}><I className="w-6 h-6" />{t(l)}</Link>;
         })}
       </nav>
     </>

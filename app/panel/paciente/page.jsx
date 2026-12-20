@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { getRemedios, tomasDeHoy, diasRestantes } from "../../../lib/remedios";
 import Deslizar from "../../../components/Deslizar";
+import { Pill, Search, MapPin, Bell } from "lucide-react";
 
 import PanelLayout, { Card, Row, Tag, Btn } from "../../../components/PanelLayout";
 
@@ -23,9 +24,17 @@ export default function PanelPaciente() {
   useEffect(() => { const c = () => setMeds(getRemedios()); c(); window.addEventListener("perfil:cambio", c); return () => window.removeEventListener("perfil:cambio", c); }, []);
   const proximas = tomasDeHoy(meds).filter((t) => !t.tomada);
   return (
-    <PanelLayout role="Paciente" who="Juan P."
-      nav={["Inicio|/panel/paciente", "Mis remedios|/panel/paciente/remedios", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis turnos", "Mis estudios", "Mi historia clínica", "Ficha de emergencia", "Mi familia", "Favoritos", "Mis alertas|/panel/alertas", "Market", "Mis publicaciones", "Configuración"]}
-      title="Hola, Juan" action={<Btn>Cargar un estudio</Btn>}>
+    <PanelLayout role="Paciente" who="Tu perfil"
+      nav={["Inicio|/panel/paciente", "Mis remedios|/panel/paciente/remedios", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis alertas|/panel/alertas"]}
+      title="Tu cuenta">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[["Mis remedios", "/panel/paciente/remedios", Pill], ["Buscar un médico", "/buscar", Search], ["Farmacias cerca", "/mapa/?capa=farmacia", MapPin], ["Mis alertas", "/panel/alertas", Bell]].map(([l, h, I]) => (
+          <a key={h} href={h} className="min-h-[96px] rounded-2xl bg-noche text-white dark:bg-menta dark:text-noche p-4 flex flex-col justify-between text-lg font-extrabold leading-tight">
+            <I className="w-7 h-7" />{l}
+          </a>
+        ))}
+      </div>
+      <p className="text-base font-bold text-slate-500 mt-2">Así se va a ver tu cuenta más adelante (ejemplo):</p>
       <div className="grid md:grid-cols-3 gap-5">
         <Card title="Próximo turno">
           <p className="font-bold">Dra. Lucía Benítez · Pediatría</p>

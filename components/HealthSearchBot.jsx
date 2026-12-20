@@ -173,7 +173,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
 
                 {m.results && (
                   <div className="mt-2 w-full space-y-2">
-                    {[["Especialistas", m.results.entities.filter((x) => x.type === "profesional")], ["Lugares", m.results.entities.filter((x) => x.type !== "profesional")]].map(([g, arr]) => arr.length > 0 && (<div key={g} className="space-y-2"><div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">{g}</div>{arr.map((ent) => (
+                    {[["Especialistas", m.results.entities.filter((x) => x.type === "profesional")], ["Lugares", m.results.entities.filter((x) => x.type !== "profesional")]].map(([g, arr]) => arr.length > 0 && (<div key={g} className="space-y-2"><div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">{g}</div>{arr.map((ent) => (
                       <div
                         key={ent.id}
                         className="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xs"
@@ -287,7 +287,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
           <div className="text-xs font-extrabold leading-tight flex items-center gap-1">
             <Sparkles className="w-3.5 h-3.5 text-emerald-200" /> Dr. Sal
           </div>
-          <div className="text-[11px] text-teal-100">Buscá en toda la web</div>
+          <div className="text-xs text-teal-100">Buscá en toda la web</div>
         </div>
         <div className="relative w-10 h-10 rounded-full bg-white/15 flex items-center justify-center">
           <Bot className="w-6 h-6" />
