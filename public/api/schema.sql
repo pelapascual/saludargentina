@@ -128,3 +128,20 @@ CREATE TABLE IF NOT EXISTS popups (
   clics INT UNSIGNED NOT NULL DEFAULT 0,
   creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Avisos push de remedios: solo la dirección de aviso del navegador y los horarios. Nada del remedio ni de la persona.
+CREATE TABLE IF NOT EXISTS push_subs (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  endpoint_hash CHAR(64) NOT NULL UNIQUE,
+  endpoint VARCHAR(800) NOT NULL,
+  horarios VARCHAR(4000) NOT NULL DEFAULT '[]',
+  tz VARCHAR(40) NOT NULL DEFAULT 'America/Argentina/Buenos_Aires',
+  enviados VARCHAR(2000) NOT NULL DEFAULT '[]',
+  actualizado TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS push_claves (
+  id TINYINT UNSIGNED PRIMARY KEY,
+  privada TEXT NOT NULL,
+  publica VARCHAR(120) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

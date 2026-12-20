@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "../../../../lib/api";
 import PanelLayout, { Card, Btn, Tag } from "../../../../components/PanelLayout";
 import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
 import { NOTIFICACIONES, ZONAS, ROLES } from "../../../../lib/publicidad";
@@ -23,6 +24,8 @@ function Chips({ items, value, onChange }) {
 export default function Notificaciones() {
   const [roles, setRoles] = useState(["Pacientes"]);
   const [nZonas, setNZonas] = useState(["Todas"]);
+  const [rem, setRem] = useState(null);
+  useEffect(() => { api("admin/push", { admin: true }).then(setRem).catch((x) => setRem({ error: x.message })); }, []);
   return (
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Notificaciones push">
       <div className="grid lg:grid-cols-2 gap-5">
@@ -37,6 +40,16 @@ export default function Notificaciones() {
             <div className="flex gap-2 pt-1"><Btn>Enviar ahora</Btn><Btn ghost>Programar</Btn></div>
             <p className="text-xs text-slate-500">Llega como notificación de la app (PWA) y como aviso dentro del sitio.</p>
           </div>
+        </Card>
+        <Card title="Recordatorios de remedios (automáticos)">
+          {!rem && <p className="text-sm text-slate-500">Cargando…</p>}
+          {rem?.error && <p className="text-sm text-red-700">{rem.error}</p>}
+          {rem?.ok && <div className="grid gap-2 text-sm">
+            <p><b>{rem.dispositivos}</b> dispositivos con avisos activados. Solo se guardan horarios, nunca nombres de remedios.</p>
+            <p>Último envío automático: {rem.ultimo ? new Date(rem.ultimo).toLocaleString("es-AR") : <Tag tone="celeste">todavía no corrió</Tag>}</p>
+            <p className="text-xs text-slate-500">Para que salgan, en cPanel → Cron Jobs agregá esta línea con frecuencia «Una vez por minuto» (* * * * *):</p>
+            <code className="block text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 break-all select-all">{rem.cron}</code>
+          </div>}
         </Card>
         <Card title="Notificaciones enviadas y programadas">
           {NOTIFICACIONES.map((n) => (

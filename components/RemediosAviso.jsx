@@ -3,6 +3,7 @@
 // Cada toma se avisa una sola vez por día, y otra vez a los 15 min si no se marcó como tomada.
 import { useEffect } from "react";
 import { getRemedios, tomasDeHoy, avisar, diasRestantes, fechaKey } from "../lib/remedios";
+import { sincronizarPush } from "../lib/push";
 
 const K = "salud_argentina_avisos_remedios";
 
@@ -38,6 +39,7 @@ export default function RemediosAviso() {
       localStorage.setItem(K, JSON.stringify(hechos));
     };
     revisar();
+    sincronizarPush(getRemedios()); // por si el navegador renovó la suscripción
     const t = setInterval(revisar, 30000);
     return () => clearInterval(t);
   }, []);

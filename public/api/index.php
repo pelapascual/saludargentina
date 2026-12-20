@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require __DIR__ . '/db.php';
 require __DIR__ . '/planes.php';
+require __DIR__ . '/push.php';
 const SUBTIPOS_OK = ['hospital', 'clinica', 'salita', 'centro', 'vacunatorio', 'consultorio', 'guardia', 'laboratorio', 'farmacia', 'optica', 'ortopedia', 'insumos'];
 
 
@@ -408,6 +409,30 @@ switch ("$m $r") {
     out(['ok' => true, 'seo' => $s]);
 
   // ---------- Pedidos para administrar una ficha ----------
+  // ---------- Avisos push de remedios (solo horarios; sin nombres ni datos de la persona) ----------
+  case 'GET push/clave':
+    out(['ok' => true, 'clave' => push_claves()['publica']]);
+
+  case 'POST push/suscribir':
+    push_guardar(body()); out(['ok' => true]);
+
+  case 'POST push/baja':
+    push_borrar((string)(body()['endpoint'] ?? '')); out(['ok' => true]);
+
+  case 'POST push/probar':
+    $e = (string)(body()['endpoint'] ?? '');
+    if (!push_endpoint_ok($e)) fail('Dirección de aviso no válida');
+    push_tablas(); $q = db()->prepare('SELECT id FROM push_subs WHERE endpoint_hash = ?'); $q->execute([hash('sha256', $e)]);
+    if (!$q->fetch()) fail('Este dispositivo no tiene avisos activados', 404);
+    $code = push_enviar($e, push_claves());
+    out(['ok' => $code >= 200 && $code < 300, 'codigo' => $code]);
+
+  case 'GET admin/push':
+    solo_admin(); push_tablas();
+    $est = json_decode((string)@file_get_contents(__DIR__ . '/push-estado.json'), true) ?: [];
+    out(['ok' => true, 'dispositivos' => (int)db()->query('SELECT COUNT(*) FROM push_subs')->fetchColumn(),
+      'cron' => 'php -q ' . __DIR__ . '/push-cron.php', 'ultimo' => $est['ultimo'] ?? null]);
+
   case 'POST reclamo':
     $b = body();
     $ficha = (string)($b['ficha'] ?? '');
