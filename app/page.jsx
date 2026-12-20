@@ -89,13 +89,13 @@ export default function HomePage() {
           </h1>
           <div className="flex flex-col gap-2 max-w-5xl">
             <p className="text-white font-extrabold text-lg sm:text-2xl">{t("¿Qué buscás?")}</p>
-            <Deslizar className="grid grid-rows-2 grid-flow-col auto-cols-max gap-2 -mx-1 px-1 pb-1">
+            <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-2">
               {QUE_BUSCAS.map(([label, emoji, href]) => (
-                <Link key={label} href={href} className="shrink-0 w-[104px] sm:w-[124px] h-[88px] rounded-2xl bg-noche-2 border border-noche-3 hover:border-menta flex flex-col items-center justify-center gap-1.5 text-center text-white text-[13px] sm:text-sm font-bold leading-tight px-2">
+                <Link key={label} href={href} className="min-w-0 sm:w-[124px] h-[88px] rounded-2xl bg-noche-2 border border-noche-3 hover:border-menta flex flex-col items-center justify-center gap-1.5 text-center text-white text-[13px] sm:text-sm font-bold leading-tight px-2">
                   <span className="text-2xl" aria-hidden="true">{emoji}</span>{t(label)}
                 </Link>
               ))}
-            </Deslizar>
+            </div>
           </div>
           <div className="bg-noche-2 border border-noche-3 rounded-2xl sm:rounded-3xl p-3 sm:p-5 flex flex-col gap-3 sm:gap-4 max-w-5xl">
             <form className="flex gap-2 sm:gap-2.5 flex-wrap" onSubmit={(e) => { e.preventDefault(); buscar(q.trim() || TABS[tab], donde); }}>

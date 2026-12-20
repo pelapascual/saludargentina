@@ -31,7 +31,7 @@ export default function ProvinciaSelect({ className = "" }) {
   // Una sola pastilla: el departamento (o la provincia si no hay uno elegido), con flechita para cambiarlo.
   // La provincia solo se muestra como selector si hay más de una.
   return (
-    <div className={`flex items-center gap-1.5 flex-wrap ${className}`}>
+    <div className={`flex items-center gap-1.5 flex-wrap min-w-0 ${className}`}>
       {PROVINCIAS.length > 1 && (
         <label className="relative flex items-center gap-1 text-sm text-celeste border border-[#2E5A7A] rounded-full pl-2.5 pr-1 h-9">
           <MapPin className="w-4 h-4 shrink-0" />
@@ -42,10 +42,10 @@ export default function ProvinciaSelect({ className = "" }) {
         </label>
       )}
       {zonas.length > 0 ? (
-        <label className="relative flex items-center gap-1 text-sm text-celeste border border-[#2E5A7A] rounded-full pl-2.5 pr-2 h-9 max-w-full">
+        <label className="relative flex items-center gap-1 text-sm text-celeste border border-[#2E5A7A] rounded-full pl-2.5 pr-2 h-9 max-w-full min-w-0">
           {PROVINCIAS.length <= 1 && <MapPin className="w-4 h-4 shrink-0" />}
           <span className="sr-only">Localidad</span>
-          <select value={dep} onChange={(e) => cambiarDep(e.target.value)} className="bg-transparent outline-none font-semibold max-w-[160px] appearance-none pr-1">
+          <select value={dep} onChange={(e) => cambiarDep(e.target.value)} className="bg-transparent outline-none font-semibold min-w-0 w-full max-w-[160px] truncate appearance-none pr-1">
             <option value="" className="text-noche">{p}</option>
             {zonas.map((z) => <option key={z} value={z} className="text-noche">{z}</option>)}
           </select>

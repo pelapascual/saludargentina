@@ -50,20 +50,20 @@ export default function SiteHeader({ subtitle }) {
 
   return (
     <header className="bg-noche text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 py-2.5 sm:py-4 flex items-center gap-2 sm:gap-5">
+      <div className="max-w-7xl mx-auto px-3 sm:px-8 py-2.5 sm:py-4 flex items-center gap-2 sm:gap-5">
         <Link href="/" className="text-base sm:text-2xl font-extrabold tracking-tight text-white shrink-0">
           salud<span className="text-menta">argentina</span>
         </Link>
-        <ProvinciaSelect />
-        <div className="flex-1" />
+        <ProvinciaSelect className="flex-1 sm:flex-none" />
+        <div className="hidden sm:block flex-1" />
         <Link href="/mercado" className="hidden sm:flex items-center gap-2 h-10 px-4 rounded-xl bg-celeste text-[#0B1A30] text-sm font-extrabold hover:brightness-95">
           <ShoppingBag className="w-4 h-4" /> Market
         </Link>
-        <button onClick={enableNotifications} className={`${iconBtn} relative`} aria-label={t("Activar notificaciones")} title={t("Notificaciones")}>
+        <button onClick={enableNotifications} className={`${iconBtn} relative shrink-0`} aria-label={t("Activar notificaciones")} title={t("Notificaciones")}>
           <Bell className="w-5 h-5" />
           {notif !== "granted" && <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-celeste" />}
         </button>
-        <a href={INSTAGRAM_URL || undefined} target="_blank" rel="noreferrer" className={iconBtn} aria-label="Instagram de Salud Argentina" title={INSTAGRAM_URL ? "Instagram" : "Instagram (falta el link)"}>
+        <a href={INSTAGRAM_URL || undefined} target="_blank" rel="noreferrer" className={`${iconBtn} hidden sm:flex`} aria-label="Instagram de Salud Argentina" title={INSTAGRAM_URL ? "Instagram" : "Instagram (falta el link)"}>
           <Instagram className="w-5 h-5" />
         </a>
         <button onClick={install} className="hidden md:flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white">
@@ -74,7 +74,7 @@ export default function SiteHeader({ subtitle }) {
           <button onClick={salir} className={`${iconBtn} sm:hidden`} aria-label={t("Salir")} title={t("Salir")}><LogOut className="w-5 h-5" /></button>
         </> : <>
           <Link href="/registro?modo=ingresar" className="hidden sm:inline text-sm font-semibold text-slate-300 hover:text-white">{t("Ingresar")}</Link>
-          <Link href="/registro?modo=ingresar" className="sm:hidden h-9 px-3 rounded-xl bg-menta text-noche text-sm font-extrabold flex items-center gap-1.5"><LogIn className="w-4 h-4" />{t("Ingresar")}</Link>
+          <Link href="/registro?modo=ingresar" className="sm:hidden shrink-0 h-9 px-2.5 rounded-xl bg-menta text-noche text-sm font-extrabold flex items-center whitespace-nowrap">{t("Ingresar")}</Link>
         </>}
         <Link href="/registro" className="hidden sm:inline bg-menta text-[#0B1A30] text-sm font-extrabold px-4 py-2.5 rounded-xl hover:brightness-95">
           {t("Sumá tu consultorio o negocio")}
