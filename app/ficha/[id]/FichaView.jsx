@@ -16,6 +16,7 @@ import { separarCategoria } from "../../../lib/categorias";
 import Avisarme from "../../../components/Avisarme";
 import MediosPago from "../../../components/MediosPago";
 import PedirAdministrar from "../../../components/PedirAdministrar";
+import Resenas from "../../../components/Resenas";
 import { linkMatricula } from "../../../lib/matricula";
 import { estadoAhora, filasHorario, DIAS } from "../../../lib/horarios";
 import { loadAppData } from "../../../lib/store";
@@ -48,7 +49,6 @@ export default function FichaView({ id: idBuild }) {
   const [id, setId] = useState(idBuild);
   useEffect(() => { const m = window.location.pathname.match(/\/ficha\/([ef]\d+)/); if (m) setId(m[1]); }, []);
   const [data] = useAppData();
-  const [rate, setRate] = useState(0);
   const [copied, setCopied] = useState(false);
   
   const item = find(data, id);
@@ -206,12 +206,7 @@ export default function FichaView({ id: idBuild }) {
               ) : <p className="text-sm text-slate-500 flex items-center gap-2"><ImagePlus className="w-5 h-5 shrink-0" /> Todavía no hay fotos. Si sos responsable, pedí administrar la ficha y sumalas.</p>}
             </div>
             {(item.tags || []).length > 0 && <div className={B}><h2 className="font-extrabold">Etiquetas</h2><div className="flex flex-wrap gap-2">{item.tags.map((t) => <a key={t} href={`/buscar/?q=${encodeURIComponent(t)}`} className="text-sm px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:underline">{t}</a>)}</div></div>}
-            <div className={`${B} sm:flex-row sm:items-center sm:justify-between`}>
-              <div><h2 className="font-extrabold">Reseñas</h2><p className="text-sm text-slate-500">★ {item.rating || "Sin puntaje todavía"} · {rate ? `Tu puntaje: ${rate} de 5` : "Dejá tu puntaje"}</p></div>
-              <div className="flex">{[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} onClick={() => setRate(n)} aria-label={`Puntuar ${n} de 5`} className="p-1"><Star className={`w-7 h-7 ${n <= rate ? "fill-amber-400 text-amber-400" : "text-slate-300"}`} /></button>
-              ))}</div>
-            </div>
+            <Resenas ficha={id} demo={!!item.demo} className={B} />
             {!item.demo && <PedirAdministrar ficha={id} nombre={item.name} />}
           </section>
 
