@@ -4,6 +4,7 @@ import RemediosAviso from "../components/RemediosAviso";
 import InstallBanner from "../components/InstallBanner";
 import BottomBar from "../components/BottomBar";
 import PopUp from "../components/PopUp";
+import AdminBarra from "../components/AdminBarra";
 
 export const metadata = {
   title: "Salud Argentina | Red Médica, Farmacias y Servicios en Mendoza",
@@ -32,6 +33,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="antialiased text-base bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+        <AdminBarra />
         {children}
         <BottomBar />
         <PwaRegister />

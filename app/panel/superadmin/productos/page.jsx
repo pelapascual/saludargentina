@@ -45,7 +45,7 @@ export default function Page() {
   const [error, setError] = useState("");
   const [cols, setCols, colsOk] = useColumnas("sa_productos", 3);
 
-  useEffect(() => { const f = new URLSearchParams(window.location.search).get("ficha"); if (f) setFicha(f); }, []);
+  useEffect(() => { const u = new URLSearchParams(window.location.search); const f = u.get("ficha"); if (f) setFicha(f); if (u.get("destacados") === "1") setDestacados(true); }, []);
   const cargar = async (p = pagina) => {
     if (!hasAdminToken()) { setError(pedirIngreso()); return; }
     try { setR(await api("admin/productos", { method: "POST", admin: true, body: { q, tipo, ficha, estado, quien, destacados, pagina: p } })); setError(""); } catch (x) { setError(x.message); }
