@@ -52,7 +52,30 @@ export default function AdminIngreso({ onOk, texto = "Ingresá con la contraseñ
           <button type="button" onClick={() => { setPaso("mail"); setMsg(""); }} className="text-sm font-bold underline self-start">Pedir otro código</button>
         </form>
       )}
+      <Estado />
       {msg && <p className={`text-sm font-bold ${paso === "codigo" && msg.startsWith("Si ese") ? "text-slate-600 dark:text-slate-300" : "text-red-700"}`}>{msg}</p>}
     </div>
+  );
+}
+
+// Revisa qué falla sin poder entrar: solo dice sí o no, nunca muestra claves.
+function Estado() {
+  const [e, setE] = useState(null);
+  const [err, setErr] = useState("");
+  const ver = async () => { setErr(""); try { setE(await api("admin/estado")); } catch (x) { setErr(x.message); } };
+  if (!e) return (<>
+    <button type="button" onClick={ver} className="text-xs text-slate-500 underline self-start">¿No podés entrar? Revisar el estado</button>
+    {err && <p className="text-xs text-red-700">{err}</p>}
+  </>);
+  const fila = (ok, t) => <li key={t}>{ok ? "✅" : "⚠️"} {t}</li>;
+  return (
+    <ul className="text-xs flex flex-col gap-1 bg-slate-50 dark:bg-slate-800 rounded-xl p-3">
+      {fila(e.secreto_cargado, e.secreto_cargado ? "El código de la contraseña (secreto de GitHub) está cargado en el sitio." : "El sitio no tiene cargado el código de la contraseña (secreto de GitHub).")}
+      {e.secreto_cargado && fila(e.secreto_formato_ok, e.secreto_formato_ok ? "El código tiene el formato correcto (64 letras y números)." : "El código cargado no tiene el formato correcto: copialo de nuevo desde /clave, completo.")}
+      {e.secreto_tenia_espacios && fila(false, "El código tenía espacios o un salto de línea de más (ya se ignoran).")}
+      {fila(e.clave_por_mail_guardada, e.clave_por_mail_guardada ? "Hay una contraseña puesta con \"Olvidé la contraseña\": sirve esa o la del secreto." : "Todavía no se puso una contraseña con \"Olvidé la contraseña\".")}
+      {fila(e.mail_disponible, e.mail_disponible ? "El servidor puede mandar mails." : "El servidor tiene deshabilitado el envío de mails.")}
+      {e.ultimo_mail && fila(e.ultimo_mail.endsWith("enviado"), `Último código pedido: ${e.ultimo_mail}.`)}
+    </ul>
   );
 }
