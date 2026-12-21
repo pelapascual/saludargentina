@@ -125,6 +125,7 @@ export default function Sucursales() {
           <p className="text-base text-slate-500 mt-1">Cada sucursal tiene su propio catálogo, con su precio y su stock. Desde acá los cambiás todos juntos. Si cada sucursal tiene su encargado, cada uno ve solo la suya.</p>
         </div>
         {err && <p className="text-base text-red-700 font-semibold">{err}</p>}
+        {err.startsWith("Ingresá") && <a href="/registro/?modo=ingresar" className={`${btn()} w-fit`}>Ingresar</a>}
         {msg && <p className="text-base text-menta-700 font-semibold">{msg}</p>}
 
         {mias && <section className={card}>

@@ -15,9 +15,9 @@ const TAGS = ["Pediatría", "Neonatología", "Control niño sano", "Vacunación"
 export default function PanelProfesional() {
   return (
     <PanelLayout role="Profesional" who="Dra. Lucía Benítez"
-      nav={["Agenda|#agenda", "Solicitudes de turno|#solicitudes", "Mi agenda: días y horarios|#mi-agenda", "Mi ficha y CV|/panel/mi-ficha/#datos", "Especialidades|#especialidades", "Dónde atiendo|/panel/mi-ficha/#donde", "Estadísticas|#estadisticas", "# Próximamente", "Pacientes", "Estudios y resúmenes", "Reseñas", "Plan"]}
-      title="Agenda de hoy" action={<div className="flex gap-2">
-      <a href="/panel/mi-ficha/" className="bg-menta text-noche rounded-2xl p-4 font-extrabold flex items-center justify-between">Editar mi ficha: textos, ubicación, horarios, fotos y productos <span>→</span></a><Btn ghost href="#mi-agenda">Bloquear horario</Btn><Btn>Nuevo turno</Btn></div>}>
+      nav={["Agenda|#agenda", "Solicitudes de turno|#solicitudes", "Mi agenda: días y horarios|#mi-agenda", "Mi ficha, CV y especialidades|/panel/mi-ficha/#datos", "Dónde atiendo|/panel/mi-ficha/#donde", "Estadísticas|#estadisticas"]}
+      title="Agenda de hoy" action={<div className="flex flex-wrap gap-2">
+      <a href="/panel/mi-ficha/" className="bg-menta text-noche rounded-2xl p-4 font-extrabold flex items-center justify-between">Editar mi ficha: textos, ubicación, horarios, fotos y productos <span>→</span></a><Btn ghost href="#mi-agenda">Mis días y horarios</Btn></div>}>
       <div id="estadisticas" className="scroll-mt-20 grid grid-cols-2 lg:grid-cols-4 gap-5">
         <Stat label="Turnos hoy" value="12" />
         <Stat label="Vistas de mi ficha" value="1.840" note="Este mes" />
@@ -37,7 +37,6 @@ export default function PanelProfesional() {
           <p className="text-sm text-slate-500">80% · falta foto y video de presentación</p>
           <Row a="Matrícula MP 12105" b={<Tag>Verificada</Tag>} />
           <Row a="Atiende en" b="2 lugares" />
-          <label className="flex items-center justify-between gap-3 text-sm py-2"><span>Mostrar mi WhatsApp en la ficha <span className="text-slate-500">(opcional)</span></span><input type="checkbox" className="w-5 h-5 accent-[#0E7A55]" /></label>
           <Btn ghost href="/panel/mi-ficha/#datos">Editar CV y formación</Btn>
         </Card>
       </div>

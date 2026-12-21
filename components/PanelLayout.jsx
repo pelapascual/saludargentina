@@ -43,7 +43,7 @@ export default function PanelLayout({ role, who, nav, title, action, children })
         {!nav?.groups && <aside className="flex-[1_1_200px] max-w-[240px] bg-noche text-white rounded-3xl p-4 self-start">
           <div className="text-xs text-celeste px-3 pb-3">{who}</div>
           <nav className="flex flex-col gap-1">
-            {nav.map((n, i) =>
+            {nav.map((n) =>
               n.startsWith("# ") ? (
                 <span key={n} className="px-3 pt-4 pb-1 text-xs font-extrabold tracking-wider text-slate-400 uppercase">{n.slice(2)}</span>
               ) : n.startsWith("~ ") ? (
@@ -51,8 +51,9 @@ export default function PanelLayout({ role, who, nav, title, action, children })
               ) : (
                 (() => {
                   const [label, href] = n.split("|");
-                  const cls = `px-3 py-2.5 rounded-xl text-sm ${!href && i !== 0 ? "opacity-50 cursor-default" : ""} ${label === title || (i === 0 && !nav.some((x) => x.split("|")[0] === title)) ? "bg-menta-700 font-bold" : "text-slate-300"} ${href ? "hover:bg-noche-2" : ""}`;
-                  return href ? <a key={n} href={href} className={cls}>{label}</a> : <span key={n} className={cls} title="Pronto">{label}{i !== 0 && <span className="ml-1 text-xs uppercase">· pronto</span>}</span>;
+                  if (!href) return null; // Sin pantalla todavía: no se muestra
+                  const actual = label === title || (n === nav[0] && !nav.some((x) => x.split("|")[0] === title));
+                  return <a key={n} href={href} className={`px-3 py-2.5 rounded-xl text-base hover:bg-noche-2 ${actual ? "bg-menta-700 font-bold" : "text-slate-300"}`}>{label}</a>;
                 })()
               )
             )}
@@ -93,12 +94,11 @@ export function Tag({ children, tone = "menta" }) {
   return <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${t}`}>{children}</span>;
 }
 
-// Con href es un enlace; sin href ni onClick queda deshabilitado ("Pronto")
-// para que no parezca un botón que no hace nada.
+// Con href es un enlace. Sin href ni onClick no se muestra: nada de botones que no hacen nada.
 export function Btn({ children, ghost, href, onClick }) {
   const cls = `h-10 px-4 rounded-xl text-sm font-bold inline-flex items-center ${ghost ? "border border-slate-300 dark:border-slate-700" : "bg-noche text-white dark:bg-menta dark:text-noche"}`;
   if (href) return <a href={href} className={cls}>{children}</a>;
-  if (!onClick) return <button disabled title="Pronto" className={`${cls} opacity-50 cursor-not-allowed`}>{children} <span className="ml-1 text-xs uppercase">pronto</span></button>;
+  if (!onClick) return null;
   return <button onClick={onClick} className={cls}>{children}</button>;
 }
 
@@ -150,20 +150,13 @@ function SideMenu({ groups, who, role }) {
         </div>
       )}
       <div className={`${abierto ? "flex" : "hidden"} lg:flex flex-col gap-3`}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="¿Qué buscás? Ej: cobros" aria-label="Buscar en el menú"
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="¿Qué buscás? Ej: reseñas" aria-label="Buscar en el menú"
           className="h-10 px-3 rounded-xl bg-white/10 placeholder:text-slate-400 text-sm outline-none focus:ring-2 focus:ring-menta" />
         <nav aria-label="Menú del superadmin" className="flex flex-col gap-3">
           {groups.map((g) => {
             if (!g.items) return ok(g.label) && <div key={g.label}>{item(g.label, g.href)}</div>;
             const vis = g.items.filter(([l]) => ok(l));
             if (!vis.length) return null;
-            // Lo que todavía no funciona queda guardado en un desplegable, para que el menú muestre solo lo que se usa.
-            if (g.soon) return (
-              <details key={g.label} open={!!q || vis.some(([, h]) => isActive(h))} className="border-t border-white/10 pt-3">
-                <summary className="cursor-pointer text-xs font-extrabold tracking-wider text-slate-400 uppercase">{g.label} ({vis.length})</summary>
-                <div className="flex flex-wrap gap-1.5 mt-2 opacity-70">{vis.map(([l, h]) => item(l, h))}</div>
-              </details>
-            );
             return (
               <div key={g.label} className="flex flex-col gap-1.5">
                 <span className="text-xs font-extrabold tracking-wider text-slate-400 uppercase">{g.label}</span>
