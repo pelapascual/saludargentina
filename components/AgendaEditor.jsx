@@ -3,9 +3,11 @@
 import { useState } from "react";
 
 const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const aMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+// Cada día es una lista de franjas: [["08:00","13:00"],["16:00","20:00"]] (hasta dos por día)
 const INICIAL = [
-  { lugar: "Consultorio Luján", dias: { Lun: ["08:00", "13:00"], Mié: ["08:00", "13:00"] }, duracion: 20 },
-  { lugar: "Clínica Chacras Salud", dias: { Jue: ["15:00", "20:00"] }, duracion: 30 }
+  { lugar: "Consultorio Luján", dias: { Lun: [["08:00", "13:00"], ["16:00", "20:00"]], Mié: [["08:00", "13:00"]] }, duracion: 20 },
+  { lugar: "Clínica Chacras Salud", dias: { Jue: [["15:00", "20:00"]] }, duracion: 30 }
 ];
 
 // Días y franjas horarias por lugar. Por ahora queda en la pantalla; se guarda cuando haya base de datos.
@@ -15,18 +17,18 @@ export default function AgendaEditor() {
   const l = lugares[i];
 
   const update = (fn) => setLugares((ls) => ls.map((x, k) => (k === i ? fn(structuredClone(x)) : x)));
-  const toggle = (d) => update((x) => { if (x.dias[d]) delete x.dias[d]; else x.dias[d] = ["09:00", "13:00"]; return x; });
-  const setHora = (d, k, v) => update((x) => { x.dias[d][k] = v; return x; });
+  const toggle = (d) => update((x) => { if (x.dias[d]) delete x.dias[d]; else x.dias[d] = [["09:00", "13:00"]]; return x; });
+  const setHora = (d, f, k, v) => update((x) => { x.dias[d][f][k] = v; return x; });
+  const sumarFranja = (d) => update((x) => { x.dias[d].push(["16:00", "20:00"]); return x; });
+  const quitarFranja = (d, f) => update((x) => { x.dias[d].splice(f, 1); if (!x.dias[d].length) delete x.dias[d]; return x; });
 
   const resumen = (x) => {
     const ds = DIAS.filter((d) => x.dias[d]);
     if (!ds.length) return "Sin días cargados";
-    return ds.map((d) => `${d} ${x.dias[d][0]}–${x.dias[d][1]}`).join(" · ");
+    return ds.map((d) => `${d} ${x.dias[d].map(([a, b]) => `${a}–${b}`).join(" y ")}`).join(" · ");
   };
   const turnos = DIAS.reduce((acc, d) => {
-    if (!l.dias[d]) return acc;
-    const [a, b] = l.dias[d].map((t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; });
-    return acc + Math.max(0, Math.floor((b - a) / l.duracion));
+    return acc + (l.dias[d] || []).reduce((n, [a, b]) => n + Math.max(0, Math.floor((aMin(b) - aMin(a)) / l.duracion)), 0);
   }, 0);
 
   return (
@@ -48,12 +50,19 @@ export default function AgendaEditor() {
                 <input type="checkbox" checked={on} onChange={() => toggle(d)} className="w-5 h-5 accent-[#0E7A55]" /> {d}
               </label>
               {on ? (
-                <span className="flex items-center gap-2">
-                  <label className="sr-only" htmlFor={`${d}-a`}>Desde</label>
-                  <input id={`${d}-a`} type="time" value={l.dias[d][0]} onChange={(e) => setHora(d, 0, e.target.value)} className="h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
-                  <span>a</span>
-                  <label className="sr-only" htmlFor={`${d}-b`}>Hasta</label>
-                  <input id={`${d}-b`} type="time" value={l.dias[d][1]} onChange={(e) => setHora(d, 1, e.target.value)} className="h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                <span className="flex items-center gap-x-4 gap-y-2 flex-wrap">
+                  {l.dias[d].map(([a, b], f) => (
+                    <span key={f} className="flex items-center gap-2">
+                      {f > 0 && <span className="font-bold">y</span>}
+                      <label className="sr-only" htmlFor={`${d}-${f}-a`}>Desde</label>
+                      <input id={`${d}-${f}-a`} type="time" value={a} onChange={(e) => setHora(d, f, 0, e.target.value)} className="h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                      <span>a</span>
+                      <label className="sr-only" htmlFor={`${d}-${f}-b`}>Hasta</label>
+                      <input id={`${d}-${f}-b`} type="time" value={b} onChange={(e) => setHora(d, f, 1, e.target.value)} className="h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent" />
+                      {l.dias[d].length > 1 && <button type="button" onClick={() => quitarFranja(d, f)} aria-label="Quitar este horario" className="h-10 px-2 text-red-700 font-bold">×</button>}
+                    </span>
+                  ))}
+                  {l.dias[d].length < 2 && <button type="button" onClick={() => sumarFranja(d)} className="h-10 px-3 rounded-full border border-slate-300 dark:border-slate-700 font-bold">+ Otro horario (ej. de tarde)</button>}
                 </span>
               ) : <span className="text-slate-400">No atiendo</span>}
             </div>

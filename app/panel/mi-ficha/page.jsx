@@ -184,7 +184,7 @@ function Horarios({ value, onChange }) {
                 <button type="button" onClick={() => upd(d, fr.filter((_, j) => j !== i))} aria-label="Quitar franja" className="p-1 text-slate-400"><Trash2 className="w-4 h-4" /></button>
               </span>
             ))}
-            {fr.length > 0 && fr.length < 2 && <button type="button" onClick={() => upd(d, [...fr, ["16:00", "20:00"]])} className="text-xs font-bold text-celeste-600">+ otra franja</button>}
+            {fr.length > 0 && fr.length < 2 && <button type="button" onClick={() => upd(d, [...fr, ["16:00", "20:00"]])} className="h-9 px-3 rounded-full border border-slate-300 dark:border-slate-700 font-bold">+ Otro horario (ej. de tarde)</button>}
           </div>
         );
       })}

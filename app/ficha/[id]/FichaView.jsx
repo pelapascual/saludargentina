@@ -18,7 +18,7 @@ import MediosPago from "../../../components/MediosPago";
 import PedirAdministrar from "../../../components/PedirAdministrar";
 import Resenas from "../../../components/Resenas";
 import { linkMatricula } from "../../../lib/matricula";
-import { estadoAhora, filasHorario, DIAS } from "../../../lib/horarios";
+import { estadoAhora, filasHorario, DIAS, franjas } from "../../../lib/horarios";
 import { loadAppData } from "../../../lib/store";
 import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
 
@@ -74,7 +74,7 @@ export default function FichaView({ id: idBuild }) {
   const sedes = item.type !== "profesional" ? [] : (item.sedes || []).length ? item.sedes.map((sd) => ({ ...sd, lugar: ents.find((x) => x.id === sd.lugarId) }))
     : ents.filter((x) => (item.lugares || []).includes(x.id)).map((x) => ({ lugarId: x.id, nombre: x.name, direccion: x.address, lugar: x, mismasObras: true }));
   const sedeEn = (pro) => (pro.sedes || []).find((sd) => sd.lugarId === item.id);
-  const resumenHorario = (h) => DIAS.filter((d) => h && h[d]).map((d) => `${d} ${h[d].map(([a, b]) => `${a}–${b}`).join(" y ")}`).join(" · ");
+  const resumenHorario = (h) => DIAS.filter((d) => h && h[d]).map((d) => `${d} ${franjas(h[d]).map(([a, b]) => `${a}–${b}`).join(" y ")}`).join(" · ");
   const equipo = esLugar ? ents.filter((x) => x.type === "profesional" && ((x.lugares || []).includes(item.id) || !!sedeEn(x))) : [];
   const rubros = [...new Set([...(item.category || "").split(/\s*[·;,]\s*/), ...(item.tags || item.especialidades || []), ...equipo.map((x) => x.category)].map((t) => (t || "").trim()).filter(Boolean))];
   const volver = () => (window.history.length > 1 ? window.history.back() : (window.location.href = "/buscar/"));
