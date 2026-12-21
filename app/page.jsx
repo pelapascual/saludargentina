@@ -39,6 +39,9 @@ const QUE_BUSCAS = [
   ["Farmacia de turno", "🌙", "/buscar/?tipo=farmacias&turno=1"],
   ["Hospital", "🏥", "/buscar/?tipo=hospitales"],
   ["Clínica o centro", "🏨", "/buscar/?tipo=lugares"],
+  ["Para chicos", "👶", "/buscar/?chicos=1"],
+  ["Maternidad", "🤱", "/buscar/?tipo=maternidades"],
+  ["Vacunatorio", "🛡️", "/mapa/?capa=vacunatorio"],
   ["Negocio", "🏪", "/buscar/?tipo=servicios"],
   ["Producto", "🛒", "/mercado/"],
   ["Ver en el mapa", "📍", "/mapa/"]

@@ -3,9 +3,10 @@
 import { TILE_URL, TILE_ATTR } from "../lib/leaflet";
 import Deslizar from "./Deslizar";
 import Columnas, { useColumnas, gridCols } from "./Columnas";
+import { esInfantil, esMaternidad } from "../lib/infantil";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapPin, Navigation, Phone, Calendar, ExternalLink } from "lucide-react";
+import { MapPin, Navigation, Phone, Calendar, ExternalLink, Baby } from "lucide-react";
 
 const ZONE_CENTERS = {
   todas: { lat: -32.9805, lng: -68.8755, zoom: 13, label: "Luján de Cuyo / Chacras de Coria" },
@@ -32,6 +33,7 @@ export const CAPAS = [
 export function capaDe(e) {
   if (e.subtipo) {
     if (CAPAS.some(([k]) => k === e.subtipo)) return e.subtipo;
+    if (e.subtipo === "maternidad") return "clinica";
     return ["optica", "ortopedia", "insumos"].includes(e.subtipo) ? "comercio" : "centro";
   }
   if (e.type === "profesional") return "profesional";
@@ -144,6 +146,8 @@ export default function InteractiveMapSection({
       .filter((pt) => {
         const matchCat =
           mapFilter === "todos" ||
+          (mapFilter === "chicos" && pt.tabla !== "f" && esInfantil(pt.raw)) ||
+          (mapFilter === "maternidad" && pt.tabla !== "f" && esMaternidad(pt.raw)) ||
           (mapFilter === "farmacia_turno" ? pt.kind === "farmacia" && pt.turno : pt.kind === mapFilter);
         const matchZone =
           !selectedZone || selectedZone === "todas" || `${pt.zone} ${pt.address}`.toLowerCase().includes(selectedZone.toLowerCase().split(" ")[0]);
@@ -255,7 +259,7 @@ export default function InteractiveMapSection({
 
   const counts = useMemo(() => {
     const c = {};
-    allPoints.forEach((p) => { c[p.kind] = (c[p.kind] || 0) + 1; if (p.turno) c.farmacia_turno = (c.farmacia_turno || 0) + 1; });
+    allPoints.forEach((p) => { c[p.kind] = (c[p.kind] || 0) + 1; if (p.turno) c.farmacia_turno = (c.farmacia_turno || 0) + 1; if (p.tabla !== "f" && esInfantil(p.raw)) c.chicos = (c.chicos || 0) + 1; if (p.tabla !== "f" && esMaternidad(p.raw)) c.maternidad = (c.maternidad || 0) + 1; });
     return c;
   }, [allPoints]);
   const [cercaOpen, setCercaOpen] = useState(false);
@@ -269,6 +273,12 @@ export default function InteractiveMapSection({
           {CAPAS.filter(([k]) => counts[k]).map(([k, label, color]) => (
             <button key={k} onClick={() => { setMapFilter(k); if (k !== "profesional") setEsp(""); }} className={chip(mapFilter === k)}>
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: color }} /> {label} ({counts[k]})
+            </button>
+          ))}
+          {/* Sección Infantil: juntan pediatras, odontopediatras, vacunatorios y lugares que atienden chicos, y las maternidades */}
+          {[["chicos", "Para chicos"], ["maternidad", "Maternidades"]].filter(([k]) => counts[k]).map(([k, label]) => (
+            <button key={k} onClick={() => { setMapFilter(k); setEsp(""); }} className={chip(mapFilter === k)}>
+              <Baby className="w-3.5 h-3.5" /> {label} ({counts[k]})
             </button>
           ))}
     </>
@@ -446,7 +456,7 @@ export default function InteractiveMapSection({
             })}
             {previa > 0 && filteredPoints.length > mostrar && (
               <a href={mapFilter === "todos" ? "/mapa/" : `/mapa/?capa=${mapFilter}`} className="col-span-full h-11 rounded-2xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center justify-center">
-                Ver {mapFilter === "todos" ? "todo" : `todos: ${(CAPAS.find(([k]) => k === mapFilter) || [, "lugares"])[1].toLowerCase()}`} ({filteredPoints.length}) →
+                Ver {mapFilter === "todos" ? "todo" : `todos: ${(CAPAS.find(([k]) => k === mapFilter) || [, { chicos: "para chicos", maternidad: "maternidades" }[mapFilter] || "lugares"])[1].toLowerCase()}`} ({filteredPoints.length}) →
               </a>
             )}
             {!previa && filteredPoints.length > mostrar && (
