@@ -254,6 +254,14 @@ switch ("$m $r") {
     foreach ($urls as $u) { try { $res[] = ['url' => $u] + leer_producto_link((string)$u); } catch (Throwable $e) { $res[] = ['url' => $u, 'error' => $e->getMessage()]; } }
     out(['ok' => true, 'items' => $res]);
 
+  case 'POST admin/negocio-link':
+    // Lee los datos públicos de la web propia de un negocio (schema.org en JSON-LD, metadatos y links tel:/mailto:). No guarda nada.
+    solo_admin();
+    $u = trim((string)(body()['url'] ?? ''));
+    if (preg_match('#(instagram|facebook|google\.[a-z.]+/maps|maps\.app\.goo\.gl|goo\.gl)#i', $u)) fail('Instagram, Facebook y Google Maps no dejan leer sus datos: usá la web del negocio o pegá el texto');
+    if (!preg_match('#^https?://#i', $u)) $u = 'https://' . $u;
+    try { out(['ok' => true, 'negocio' => leer_negocio_link($u)]); } catch (Throwable $e) { fail($e->getMessage()); }
+
   case 'POST admin/producto-estado':
     // Pausar/activar o destacar un producto o servicio desde el superadmin
     solo_admin();
@@ -815,7 +823,8 @@ switch ("$m $r") {
     $b = body();
     $tabla = ['especialidades' => 'especialidades', 'profesionales' => 'entidades', 'lugares' => 'entidades', 'negocios' => 'entidades'][$b['tipo'] ?? ''] ?? null;
     if (!$tabla) fail('Tipo desconocido');
-    out(['ok' => true, 'cargados' => importar($tabla, $b['filas'] ?? [], $b['tipo'])]);
+    $n = importar($tabla, $b['filas'] ?? [], $b['tipo']);
+    out(['ok' => true, 'cargados' => $n, 'id' => $n && $tabla === 'entidades' ? (int)db()->lastInsertId() : null]);
 
   case 'POST admin/probar-mail':
     // Diagnóstico: manda un mail de prueba y muestra cuándo corrió por última vez el cron de remedios
@@ -1035,6 +1044,59 @@ function bajar_publico(string $url, int $saltos = 3): string {
     return $buf;
   }
   throw new RuntimeException('Demasiadas redirecciones');
+}
+
+function leer_negocio_link(string $url): array {
+  $html = bajar_publico($url);
+  $d = ['nombre' => '', 'descripcion' => '', 'telefono' => '', 'email' => '', 'direccion' => '', 'localidad' => '', 'provincia' => '', 'lat' => '', 'lng' => '', 'instagram' => '', 'facebook' => '', 'whatsapp' => '', 'web' => $url, 'rubro' => ''];
+  $txt = fn($v) => is_scalar($v) ? (string)$v : '';
+  // 1) schema.org (LocalBusiness, Store, MedicalBusiness, Organization...) en JSON-LD
+  if (preg_match_all('#<script[^>]+application/ld\+json[^>]*>(.*?)</script>#is', $html, $m)) {
+    $mejor = null;
+    foreach ($m[1] as $js) {
+      $j = json_decode(html_entity_decode(trim($js)), true); if (!is_array($j)) continue;
+      $pila = isset($j['@graph']) ? $j['@graph'] : (array_is_list($j) ? $j : [$j]);
+      foreach ($pila as $o) {
+        if (!is_array($o)) continue; $t = implode(' ', array_filter((array)($o['@type'] ?? []), 'is_string'));
+        if (!preg_match('/Business|Store|Shop|Pharmacy|Optician|Medical|Clinic|Hospital|Physician|Dentist|Organization|Place/i', $t)) continue;
+        $puntos = (isset($o['address']) ? 2 : 0) + (isset($o['telephone']) ? 2 : 0) + (preg_match('/Organization|WebSite/i', $t) ? 0 : 1);
+        if (!$mejor || $puntos > $mejor[0]) $mejor = [$puntos, $o, $t];
+      }
+    }
+    if ($mejor) {
+      [, $o, $t] = $mejor;
+      $ad = $o['address'] ?? []; if (is_array($ad) && array_is_list($ad)) $ad = $ad[0] ?? [];
+      $geo = $o['geo'] ?? [];
+      $d['nombre'] = $txt($o['name'] ?? ''); $d['descripcion'] = $txt($o['description'] ?? '');
+      $d['telefono'] = $txt($o['telephone'] ?? ''); $d['email'] = preg_replace('#^mailto:#i', '', $txt($o['email'] ?? ''));
+      if (is_array($ad)) { $d['direccion'] = $txt($ad['streetAddress'] ?? ''); $d['localidad'] = $txt($ad['addressLocality'] ?? ''); $d['provincia'] = $txt($ad['addressRegion'] ?? ''); }
+      elseif (is_string($ad)) $d['direccion'] = $ad;
+      if (is_array($geo)) { $d['lat'] = $txt($geo['latitude'] ?? ''); $d['lng'] = $txt($geo['longitude'] ?? ''); }
+      foreach ((array)($o['sameAs'] ?? []) as $sa) if (is_string($sa)) {
+        if (!$d['instagram'] && preg_match('#instagram\.com/([A-Za-z0-9._]+)#i', $sa, $x)) $d['instagram'] = '@' . $x[1];
+        if (!$d['facebook'] && stripos($sa, 'facebook.com') !== false) $d['facebook'] = $sa;
+      }
+      if (!preg_match('/^(Organization|LocalBusiness|Place|WebSite)$/', $t)) $d['rubro'] = trim(preg_replace('/(?<!^)([A-Z])/', ' $1', explode(' ', $t)[0]));
+    }
+  }
+  // 2) Metadatos y links de la página como respaldo
+  $meta = function (string $k) use ($html): string {
+    return preg_match('#<meta[^>]+(?:property|name|itemprop)=["\']' . preg_quote($k, '#') . '["\'][^>]*content=["\']([^"\']*)#i', $html, $x)
+      || preg_match('#<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name|itemprop)=["\']' . preg_quote($k, '#') . '["\']#i', $html, $x) ? html_entity_decode($x[1], ENT_QUOTES) : '';
+  };
+  if ($d['nombre'] === '') $d['nombre'] = $meta('og:site_name') ?: $meta('og:title') ?: (preg_match('#<title[^>]*>(.*?)</title>#is', $html, $x) ? html_entity_decode(trim($x[1]), ENT_QUOTES) : '');
+  if ($d['descripcion'] === '') $d['descripcion'] = $meta('og:description') ?: $meta('description');
+  if ($d['telefono'] === '' && preg_match('#href=["\']tel:([+\d\s().-]{6,})["\']#i', $html, $x)) $d['telefono'] = trim(urldecode($x[1]));
+  if ($d['email'] === '' && preg_match('#href=["\']mailto:([^"\'?]+)#i', $html, $x)) $d['email'] = urldecode($x[1]);
+  if ($d['instagram'] === '' && preg_match('#instagram\.com/([A-Za-z0-9._]{2,30})#i', $html, $x) && !in_array(strtolower($x[1]), ['p', 'reel', 'explore', 'accounts'], true)) $d['instagram'] = '@' . $x[1];
+  if ($d['facebook'] === '' && preg_match('#https?://(?:www\.)?facebook\.com/[A-Za-z0-9.\-/]+#i', $html, $x) && !preg_match('#/sharer|/plugins|/tr\b#', $x[0])) $d['facebook'] = $x[0];
+  if (preg_match('#(?:wa\.me/|api\.whatsapp\.com/send\?phone=)(\d{8,15})#i', $html, $x)) $d['whatsapp'] = $x[1];
+  if ($d['lat'] === '' && ($g = $meta('place:location:latitude') ?: $meta('geo.position'))) { $p = preg_split('/[;,]\s*/', $g); $d['lat'] = $p[0] ?? ''; $d['lng'] = $p[1] ?? $meta('place:location:longitude'); }
+  if (!is_numeric($d['lat']) || !is_numeric($d['lng'])) { $d['lat'] = ''; $d['lng'] = ''; }
+  $d['nombre'] = preg_replace('/\s*[|\-–—]\s*(inicio|home|p[aá]gina principal)\s*$/i', '', $d['nombre']);
+  foreach ($d as $k => $v) $d[$k] = mb_substr(trim(strip_tags(html_entity_decode((string)$v, ENT_QUOTES))), 0, $k === 'descripcion' ? 3000 : 190);
+  if ($d['nombre'] === '') throw new RuntimeException('No encontramos datos del negocio en esa página');
+  return $d;
 }
 
 function leer_producto_link(string $url): array {

@@ -5,6 +5,7 @@ import { Plus, Trash2, Navigation, Upload, ArrowLeft, ArrowRight, ExternalLink }
 import SiteHeader from "../../../components/SiteHeader";
 import { api, hasAdminToken } from "../../../lib/api";
 import CategoriaSelect from "../../../components/CategoriaSelect";
+import Etiquetas from "../../../components/Etiquetas";
 import EspecialidadesSelect from "../../../components/EspecialidadesSelect";
 import { loadLeaflet, TILE_URL, TILE_ATTR } from "../../../lib/leaflet";
 import { OBRAS_SOCIALES } from "../../../lib/obrasSociales";
@@ -95,12 +96,13 @@ export default function MiFicha() {
           <L t="Mail"><input type="email" className={inp} value={f.email || ""} onChange={(e) => set("email", e.target.value)} placeholder="contacto@..." /></L>
           <L t="Web"><input className={inp} value={f.web || ""} onChange={(e) => set("web", e.target.value)} placeholder="www.tusitio.com.ar" /></L>
           <L t="Instagram"><input className={inp} value={f.instagram || ""} onChange={(e) => set("instagram", e.target.value)} placeholder="@tucuenta" /></L>
-          <L t="LinkedIn"><input className={inp} value={f.linkedin || ""} onChange={(e) => set("linkedin", e.target.value)} placeholder="linkedin.com/in/tuperfil" /></L>
+          {(f.type === "profesional" || (f.type === "centro" && f.subtipo !== "farmacia")) && <L t="LinkedIn"><input className={inp} value={f.linkedin || ""} onChange={(e) => set("linkedin", e.target.value)} placeholder="linkedin.com/in/tuperfil" /></L>}
           <L t="Facebook"><input className={inp} value={f.facebook || ""} onChange={(e) => set("facebook", e.target.value)} placeholder="facebook.com/..." /></L>
           {admin && !esPro && <L t="Tipo (solo superadmin)"><select className={inp} value={f.subtipo || ""} onChange={(e) => set("subtipo", e.target.value)}>{[["", "Sin definir"], ["hospital", "Hospital"], ["clinica", "Clínica"], ["centro", "Centro médico"], ["salita", "Salita / CAPS"], ["vacunatorio", "Vacunatorio"], ["geriatrico", "Geriátrico / residencia"], ["maternidad", "Maternidad"], ["laboratorio", "Laboratorio"], ["consultorio", "Consultorio"], ["guardia", "Guardia"], ["farmacia", "Farmacia"], ["optica", "Óptica"], ["ortopedia", "Ortopedia"], ["insumos", "Insumos médicos"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></L>}
           {admin && esPro && <L t="Matrícula (solo superadmin)"><input className={inp} value={f.matricula || ""} onChange={(e) => set("matricula", e.target.value)} placeholder="MP 1234" /></L>}
         </div>
         <L t={esPro ? "Sobre mí" : "Sobre el lugar"}><textarea rows={4} className={`${inp} h-auto py-2`} value={f.bio || ""} onChange={(e) => set("bio", e.target.value)} placeholder="Contá qué hacés, a quién atendés y qué te diferencia." /></L>
+        <L t="Etiquetas (palabras con las que te buscan)"><Etiquetas valor={f.tags || []} onChange={(v) => set("tags", v)} sugerencias={(data.entities || []).flatMap((e) => e.tags || [])} /></L>
       </section>
 
       {!esPro && (
