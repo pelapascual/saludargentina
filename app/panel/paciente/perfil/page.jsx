@@ -1,5 +1,6 @@
 "use client";
 
+import { edadTexto } from "../../../../lib/familia";
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import { estimar, COMPARAR } from "../../../../lib/comidas";
@@ -137,8 +138,8 @@ export default function Perfil() {
         <Card title="Tu familia">
           <span id="familia" />
           <p className="text-sm text-slate-500">Para avisarte de vacunas y controles de tus hijos.</p>
-          {(p.hijos || []).map((h, i) => <div key={i} className="flex justify-between text-sm py-1"><span><b>{h.nombre}</b> · {edad(h.nacimiento)} años</span><button className="text-xs font-bold text-red-700" onClick={() => upd("hijos", p.hijos.filter((_, j) => j !== i))}>Borrar</button></div>)}
-          <form onSubmit={(e) => { e.preventDefault(); if (hijo.nombre) { upd("hijos", [...(p.hijos || []), hijo]); setHijo({ nombre: "", nacimiento: "" }); } }} className="flex flex-wrap gap-2">
+          {(p.hijos || []).map((h, i) => <div key={i} className="flex justify-between text-sm py-1"><span><b>{h.nombre}</b>{h.nacimiento && ` · ${edadTexto(h.nacimiento)}`}</span><button className="text-xs font-bold text-red-700" onClick={() => upd("hijos", p.hijos.filter((_, j) => j !== i))}>Borrar</button></div>)}
+          <form onSubmit={(e) => { e.preventDefault(); if (hijo.nombre) { upd("hijos", [...(p.hijos || []), { ...hijo, id: `h${Date.now()}` }]); setHijo({ nombre: "", nacimiento: "" }); } }} className="flex flex-wrap gap-2">
             <input value={hijo.nombre} onChange={(e) => setHijo({ ...hijo, nombre: e.target.value })} placeholder="Nombre" className={inp + " flex-1"} />
             <input type="date" value={hijo.nacimiento} onChange={(e) => setHijo({ ...hijo, nacimiento: e.target.value })} className={inp} />
             <button className={btn()}>Agregar</button>
