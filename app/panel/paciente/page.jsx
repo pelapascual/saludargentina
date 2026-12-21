@@ -29,7 +29,7 @@ export default function PanelPaciente() {
       nav={NAV_PACIENTE}
       title="Tu cuenta">
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {[["Mis remedios", "/panel/paciente/remedios", Pill], ["Mis hijos: vacunas", "/panel/paciente/hijos", Baby], ["Buscar un médico", "/buscar", Search], ["Farmacias cerca", "/mapa/?capa=farmacia", MapPin], ["Mis alertas", "/panel/alertas", Bell]].map(([l, h, I]) => (
+        {[["Mis remedios", "/panel/paciente/remedios", Pill], ["Mis hijos: vacunas, peso y talla", "/panel/paciente/hijos", Baby], ["Buscar un médico", "/buscar", Search], ["Farmacias cerca", "/mapa/?capa=farmacia", MapPin], ["Mis alertas", "/panel/alertas", Bell]].map(([l, h, I]) => (
           <a key={h} href={h} className="min-h-[96px] rounded-2xl bg-noche text-white dark:bg-menta dark:text-noche p-4 flex flex-col justify-between text-lg font-extrabold leading-tight">
             <I className="w-7 h-7" />{l}
           </a>
