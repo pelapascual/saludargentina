@@ -7,7 +7,7 @@ require __DIR__ . '/push.php';
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
 const ADMIN_EMAIL_SHA256 = '53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962';
-const SUBTIPOS_OK = ['hospital', 'clinica', 'salita', 'centro', 'vacunatorio', 'geriatrico', 'consultorio', 'guardia', 'laboratorio', 'farmacia', 'optica', 'ortopedia', 'insumos'];
+const SUBTIPOS_OK = ['hospital', 'clinica', 'salita', 'centro', 'vacunatorio', 'geriatrico', 'maternidad', 'consultorio', 'guardia', 'laboratorio', 'farmacia', 'optica', 'ortopedia', 'insumos'];
 
 
 $r = $_GET['r'] ?? '';
@@ -781,6 +781,8 @@ switch ("$m $r") {
     instalar_tablas();
     // Marca como geriátricos los lugares cuyo nombre lo dice (los del REFES vienen como "centro")
     db()->exec("UPDATE entidades SET subtipo = 'geriatrico' WHERE tipo = 'centro' AND (subtipo IS NULL OR subtipo IN ('', 'centro')) AND LOWER(nombre) REGEXP 'geri[aá]tric|hogar de ancianos|residencia (de|para) (adultos mayores|ancianos)|hogar de adultos mayores'");
+    // Y como maternidades los que dicen «maternidad» en el nombre
+    db()->exec("UPDATE entidades SET subtipo = 'maternidad' WHERE tipo = 'centro' AND (subtipo IS NULL OR subtipo IN ('', 'centro', 'clinica')) AND LOWER(nombre) LIKE '%maternidad%'");
     $n = fn(string $sql) => (int)db()->query($sql)->fetchColumn();
     out(['ok' => true,
       'profesionales' => $n("SELECT COUNT(*) FROM entidades WHERE tipo = 'profesional'"),

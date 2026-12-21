@@ -18,13 +18,14 @@ import { loadAppData } from "../../lib/store";
 import { estadoAhora } from "../../lib/horarios";
 import { DEFAULT_SALUD_DATA } from "../../data/seedData";
 import { useT } from "../../lib/i18n";
+import { esInfantil, esMaternidad } from "../../lib/infantil";
 
 // Resultados de la guía: especialistas y lugares por separado, porque un consultorio
 // puede ofrecer una especialidad sin tener a sus profesionales cargados (y al revés).
 const norm = (t) => (t || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const capaLabel = (k) => (CAPAS.find((c) => c[0] === k) || [])[1];
 
-const TIPOS = [["todo", "Todo"], ["profesionales", "Profesionales y especialidades"], ["lugares", "Clínicas y centros"], ["hospitales", "Hospitales"], ["farmacias", "Farmacias"], ["servicios", "Comercios y servicios"], ["productos", "Productos"]];
+const TIPOS = [["todo", "Todo"], ["profesionales", "Profesionales y especialidades"], ["lugares", "Clínicas y centros"], ["hospitales", "Hospitales"], ["maternidades", "Maternidades"], ["farmacias", "Farmacias"], ["servicios", "Comercios y servicios"], ["productos", "Productos"]];
 
 export default function Buscar() {
   const [data] = useAppData();
@@ -38,6 +39,7 @@ export default function Buscar() {
   const [tipo, setTipo] = useState("todo");
   const [deTurno, setDeTurno] = useState(false);
   const [conStock, setConStock] = useState(false);
+  const [chicos, setChicos] = useState(false);
   const [zonaSel, setZonaSel] = useState("");
   const [marcaSel, setMarcaSel] = useState("");
   const marcas = [...new Set((data.products || []).map((p) => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -46,7 +48,7 @@ export default function Buscar() {
   const cambiarOrden = (v) => { setOrden(v); if (v === "cerca") ubic.pedir(() => setOrden("relevancia")); };
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
-    setQ(sp.get("q") || ""); setDonde(sp.get("donde") || ""); if (TIPOS.some(([k]) => k === sp.get("tipo"))) setTipo(sp.get("tipo")); if (sp.get("turno")) setDeTurno(true);
+    setQ(sp.get("q") || ""); setDonde(sp.get("donde") || ""); if (TIPOS.some(([k]) => k === sp.get("tipo"))) setTipo(sp.get("tipo")); if (sp.get("turno")) setDeTurno(true); if (sp.get("chicos")) setChicos(true);
   }, []);
 
   // Búsqueda fácil: singular y plural («curita» = «curitas») y palabras que la gente usa para lo mismo («dentista» = «odontólogo»)
@@ -58,7 +60,7 @@ export default function Buscar() {
   const enZona = (z) => !donde || norm(z).includes(norm(donde));
   const texto = (e) => `${e.name} ${e.category} ${(e.expertoEn || []).join(" ")} ${(e.tags || e.especialidades || []).join(" ")} ${(e.insurances || []).join(" ")} ${e.zone}`;
   const abiertoOk = (x) => !abiertos || estadoAhora(x)?.abierto;
-  const ents0 = (data.entities || []).filter((e) => hit(texto(e)) && enZona(`${e.zone} ${e.address}`) && abiertoOk(e));
+  const ents0 = (data.entities || []).filter((e) => hit(texto(e)) && enZona(`${e.zone} ${e.address}`) && abiertoOk(e) && (!chicos || esInfantil(e)) && (tipo !== "maternidades" || esMaternidad(e)));
   const rubros = [...new Set(ents0.map((e) => e.category).filter(Boolean))].sort();
   const zonasLista = [...new Set(ents0.map((e) => e.zone).filter(Boolean))].sort();
   const ents = ordenar(ents0.filter((e) => (!rubro || e.category === rubro) && (!zonaSel || e.zone === zonaSel)), orden, ubic.yo);
@@ -71,13 +73,14 @@ export default function Buscar() {
   const lugaresTodos = ents.filter((e) => e.type !== "profesional" && !esComercio(e) && (!deTurno || conGuardia(e)));
   const lugares = ver("lugares") ? lugaresTodos.filter((e) => capaDe(e) !== "hospital" || tipo === "todo") : [];
   const hospitales = tipo === "hospitales" ? lugaresTodos.filter((e) => capaDe(e) === "hospital") : [];
+  const maternidades = tipo === "maternidades" ? lugaresTodos : [];
   const servicios = ver("servicios") ? ents.filter(esComercio) : [];
   const farmacias = ordenar((data.pharmacies || []).filter((p) => hit(`farmacia turno ${p.name} ${p.area} ${p.address}`) && enZona(`${p.area} ${p.address}`) && abiertoOk(p) && (!deTurno || (p.deTurno ?? /turno/i.test(p.hours || "")))), orden, ubic.yo);
   const comercioDe = Object.fromEntries((data.entities || []).filter((e) => e.type === "comerciante").map((e) => [e.id, e]));
   const productos = (tipo === "productos" || (tipo === "todo" && words.length) ? (data.products || []).filter((p) => hit(`${p.name} ${p.category} ${p.descripcion || ""} ${vendedorDe(p, data)?.name || ""}`) && (!conStock || Number(p.stock) > 0) && (!marcaSel || p.marca === marcaSel) && (!zonaSel || vendedorDe(p, data)?.zone === zonaSel) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto)) : [])
     .map((p) => { const v = vendedorDe(p, data); return { ...p, _v: v, _d: km(ubic.yo, v) }; })
     .sort((a, b) => (orden === "cerca" && ubic.yo ? (a._d ?? 1e9) - (b._d ?? 1e9) : 0) || (orden === "menor" ? a.price - b.price : orden === "mayor" ? b.price - a.price : 0));
-  const verFarmacias = tipo === "farmacias" || deTurno || (tipo === "todo" && (!words.length || words.some((w) => "farmacia turno".includes(w))));
+  const verFarmacias = !chicos && tipo !== "maternidades" && (tipo === "farmacias" || deTurno || (tipo === "todo" && (!words.length || words.some((w) => "farmacia turno".includes(w)))));
 
   const Estado = ({ x }) => { const e = estadoAhora(x); return e ? <div className={`text-xs font-bold mt-1 ${e.abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}`}>● {e.texto}</div> : null; };
   const Tarjeta = ({ href, titulo, sub, extra, demo, dist }) => (
@@ -107,7 +110,7 @@ export default function Buscar() {
           {TIPOS.map(([k, l]) => <button key={k} role="tab" aria-selected={tipo === k} onClick={() => setTipo(k)} className={`shrink-0 h-10 px-4 rounded-full text-sm font-bold ${tipo === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{t(l)}</button>)}
         </Deslizar>
         <div className="flex flex-wrap items-center gap-2 -mt-2">
-          {[[t("Más cerca"), orden === "cerca", () => cambiarOrden(orden === "cerca" ? "relevancia" : "cerca")], [t("Abierto ahora"), abiertos, () => setAbiertos(!abiertos)], [t("De turno / guardia"), deTurno, () => setDeTurno(!deTurno)], [t("Con stock"), conStock, () => { setConStock(!conStock); if (!conStock && tipo !== "productos") setTipo("productos"); }]].map(([l, on, fn]) => (
+          {[[t("Más cerca"), orden === "cerca", () => cambiarOrden(orden === "cerca" ? "relevancia" : "cerca")], [t("Abierto ahora"), abiertos, () => setAbiertos(!abiertos)], [t("De turno / guardia"), deTurno, () => setDeTurno(!deTurno)], [t("Para chicos"), chicos, () => setChicos(!chicos)], [t("Con stock"), conStock, () => { setConStock(!conStock); if (!conStock && tipo !== "productos") setTipo("productos"); }]].map(([l, on, fn]) => (
             <button key={l} type="button" onClick={fn} aria-pressed={on} className={`h-10 px-3.5 rounded-full text-sm font-bold border ${on ? "bg-celeste border-celeste text-[#0B1A30]" : "border-celeste-600 text-celeste-600 dark:text-celeste"}`}>{on ? "✓ " : ""}{l}</button>
           ))}
           <select value={rubro} onChange={(e) => setRubro(e.target.value)} aria-label={t("Rubro")} className="h-10 px-2 max-w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="">{t("Todos los rubros")}</option>{rubros.map((r) => <option key={r}>{r}</option>)}</select>
@@ -134,6 +137,9 @@ export default function Buscar() {
         {tipo === "hospitales" && <Grupo titulo={deTurno ? t("Hospitales con guardia") : t("Hospitales")} n={hospitales.length} vacio={t("No encontramos hospitales con eso.")}>
           {hospitales.map((e) => <Tarjeta key={e.id} dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={[e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
         </Grupo>}
+        {tipo === "maternidades" && <Grupo titulo={t("Maternidades")} n={maternidades.length} vacio={t("Todavía no hay maternidades marcadas en esta zona. Las clínicas pueden marcarlo en su ficha.")}>
+          {maternidades.map((e) => <Tarjeta key={e.id} dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={[capaLabel(capaDe(e)), e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
+        </Grupo>}
         {ver("lugares") && <Grupo titulo={deTurno ? t("Clínicas y centros con guardia") : tipo === "todo" ? t("Clínicas, hospitales y centros") : t("Clínicas y centros")} n={lugares.length} vacio={t("No encontramos lugares con eso.")}>
           {lugares.map((e) => <Tarjeta key={e.id} dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={[capaLabel(capaDe(e)), e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
         </Grupo>}
@@ -151,7 +157,7 @@ export default function Buscar() {
             ))}
           </Grupo>
         )}
-        {q && !(productos.length || especialistas.length || lugares.length || hospitales.length || farmacias.length) && (
+        {q && !(productos.length || especialistas.length || lugares.length || hospitales.length || maternidades.length || farmacias.length) && (
           <p className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 font-bold">No encontramos «{q}». Probá con otra palabra, o sin zona y filtros.</p>
         )}
       </main>

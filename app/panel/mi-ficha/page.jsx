@@ -15,10 +15,11 @@ import { loadAppData } from "../../../lib/store";
 import { syncDirectorio } from "../../../lib/api";
 import { ATRIBUTOS, CONDICIONES, MARCAS } from "../../../lib/producto";
 import { PROVINCIAS } from "../../../lib/provincia";
+import { SERVICIOS_INFANTIL } from "../../../lib/infantil";
 
 // Panel para que el responsable de una ficha (negocio, centro, hospital o profesional)
 // cambie textos, ubicación, horarios, fotos, servicios, obras sociales y productos.
-const SERVICIOS = ["Guardia 24 hs", "Turnos online", "Videollamada", "Atención a domicilio", "Estacionamiento", "Acceso para silla de ruedas", "Baño accesible", "Wifi", "Sala de espera climatizada", "Envíos a domicilio", "Laboratorio", "Imágenes", "Farmacia"];
+const SERVICIOS = ["Guardia 24 hs", "Turnos online", "Videollamada", "Atención a domicilio", "Estacionamiento", "Acceso para silla de ruedas", "Baño accesible", "Wifi", "Sala de espera climatizada", "Envíos a domicilio", "Laboratorio", "Imágenes", "Farmacia", ...SERVICIOS_INFANTIL];
 const inp = "h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm w-full";
 const card = "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col gap-3";
 const btn = "h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold disabled:opacity-60";
@@ -96,7 +97,7 @@ export default function MiFicha() {
           <L t="Instagram"><input className={inp} value={f.instagram || ""} onChange={(e) => set("instagram", e.target.value)} placeholder="@tucuenta" /></L>
           <L t="LinkedIn"><input className={inp} value={f.linkedin || ""} onChange={(e) => set("linkedin", e.target.value)} placeholder="linkedin.com/in/tuperfil" /></L>
           <L t="Facebook"><input className={inp} value={f.facebook || ""} onChange={(e) => set("facebook", e.target.value)} placeholder="facebook.com/..." /></L>
-          {admin && !esPro && <L t="Tipo (solo superadmin)"><select className={inp} value={f.subtipo || ""} onChange={(e) => set("subtipo", e.target.value)}>{[["", "Sin definir"], ["hospital", "Hospital"], ["clinica", "Clínica"], ["centro", "Centro médico"], ["salita", "Salita / CAPS"], ["vacunatorio", "Vacunatorio"], ["geriatrico", "Geriátrico / residencia"], ["laboratorio", "Laboratorio"], ["consultorio", "Consultorio"], ["guardia", "Guardia"], ["farmacia", "Farmacia"], ["optica", "Óptica"], ["ortopedia", "Ortopedia"], ["insumos", "Insumos médicos"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></L>}
+          {admin && !esPro && <L t="Tipo (solo superadmin)"><select className={inp} value={f.subtipo || ""} onChange={(e) => set("subtipo", e.target.value)}>{[["", "Sin definir"], ["hospital", "Hospital"], ["clinica", "Clínica"], ["centro", "Centro médico"], ["salita", "Salita / CAPS"], ["vacunatorio", "Vacunatorio"], ["geriatrico", "Geriátrico / residencia"], ["maternidad", "Maternidad"], ["laboratorio", "Laboratorio"], ["consultorio", "Consultorio"], ["guardia", "Guardia"], ["farmacia", "Farmacia"], ["optica", "Óptica"], ["ortopedia", "Ortopedia"], ["insumos", "Insumos médicos"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></L>}
           {admin && esPro && <L t="Matrícula (solo superadmin)"><input className={inp} value={f.matricula || ""} onChange={(e) => set("matricula", e.target.value)} placeholder="MP 1234" /></L>}
         </div>
         <L t={esPro ? "Sobre mí" : "Sobre el lugar"}><textarea rows={4} className={`${inp} h-auto py-2`} value={f.bio || ""} onChange={(e) => set("bio", e.target.value)} placeholder="Contá qué hacés, a quién atendés y qué te diferencia." /></L>
