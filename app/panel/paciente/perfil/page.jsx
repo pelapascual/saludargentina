@@ -1,5 +1,6 @@
 "use client";
 
+import { NAV_PACIENTE } from "../../../../lib/navPaciente";
 import { edadTexto } from "../../../../lib/familia";
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
@@ -28,7 +29,7 @@ export default function Perfil() {
 
   return (
     <PanelLayout role="Paciente" who={p.nombre || "Tu perfil"}
-      nav={["Inicio|/panel/paciente", "Mis remedios|/panel/paciente/remedios", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis alertas|/panel/alertas", "Mis estudios", "Ficha de emergencia"]}
+      nav={NAV_PACIENTE}
       title="Mi perfil y hábitos">
       <p className="text-sm text-slate-500 -mt-2">Todo es opcional. Cada dato lo cargás vos, lo podés borrar y por ahora queda solo en este dispositivo. El índice es orientativo y no reemplaza una consulta.</p>
 
@@ -137,7 +138,7 @@ export default function Perfil() {
         </Card>
         <Card title="Tu familia">
           <span id="familia" />
-          <p className="text-sm text-slate-500">Para avisarte de vacunas y controles de tus hijos.</p>
+          <p className="text-sm text-slate-500">Para avisarte de vacunas y controles de tus hijos. <a href="/panel/paciente/hijos" className="font-bold text-celeste-600">Ver sus vacunas</a></p>
           {(p.hijos || []).map((h, i) => <div key={i} className="flex justify-between text-sm py-1"><span><b>{h.nombre}</b>{h.nacimiento && ` · ${edadTexto(h.nacimiento)}`}</span><button className="text-xs font-bold text-red-700" onClick={() => upd("hijos", p.hijos.filter((_, j) => j !== i))}>Borrar</button></div>)}
           <form onSubmit={(e) => { e.preventDefault(); if (hijo.nombre) { upd("hijos", [...(p.hijos || []), { ...hijo, id: `h${Date.now()}` }]); setHijo({ nombre: "", nacimiento: "" }); } }} className="flex flex-wrap gap-2">
             <input value={hijo.nombre} onChange={(e) => setHijo({ ...hijo, nombre: e.target.value })} placeholder="Nombre" className={inp + " flex-1"} />

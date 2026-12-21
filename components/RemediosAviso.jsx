@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { getRemedios, tomasDeHoy, avisar, diasRestantes, fechaKey } from "../lib/remedios";
 import { sincronizarPush } from "../lib/push";
 import { getHijos } from "../lib/familia";
+import { calendarioDe } from "../lib/vacunas";
 
 const K = "salud_argentina_avisos_remedios";
 
@@ -37,6 +38,14 @@ export default function RemediosAviso() {
         if (r !== null && r <= 5 && !hechos[`${hoy} stock ${m.id}`]) {
           hechos[`${hoy} stock ${m.id}`] = 1;
           avisar(`Reponé ${m.nombre}`, r <= 0 ? "Según tus datos, ya se terminó." : `Te quedan unos ${r} días.`);
+        }
+      });
+      // Vacunas: un aviso por día y por hijo si tiene alguna que ya le toca (solo con la web o la app abiertas)
+      hijos.forEach((h) => {
+        const n = calendarioDe(h).filter((d) => d.estado === "toca" && !d.revisar).length;
+        if (n && !hechos[`${hoy} vac ${h.id}`] && ahora.getHours() >= 9) {
+          hechos[`${hoy} vac ${h.id}`] = 1;
+          avisar(`Vacunas de ${h.nombre}`, n === 1 ? "Tiene 1 vacuna del calendario pendiente." : `Tiene ${n} vacunas del calendario pendientes.`, "/panel/paciente/hijos?hijo=" + h.id);
         }
       });
       localStorage.setItem(K, JSON.stringify(hechos));

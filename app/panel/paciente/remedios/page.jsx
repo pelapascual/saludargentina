@@ -10,7 +10,7 @@ import { getHijos, actualizarHijo, edadTexto, ultimoPeso } from "../../../../lib
 const inp = "h-12 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-base";
 const btn = (on = true) => `min-h-[44px] px-4 rounded-xl text-base font-bold ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`;
 const VACIO = { para: "", pesoIndicado: "", fechaIndicado: "", nombre: "", dosis: "", porToma: 1, horarios: ["08:00"], dias: [0, 1, 2, 3, 4, 5, 6], hasta: "", compra: fechaKey(), unidades: "", notas: "" };
-const NAV_PACIENTE = ["Inicio|/panel/paciente", "Mis remedios|/panel/paciente/remedios", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis alertas|/panel/alertas", "Mis estudios", "Ficha de emergencia"];
+import { NAV_PACIENTE } from "../../../../lib/navPaciente";
 
 export default function Remedios() {
   const [lista, setLista] = useState([]);
