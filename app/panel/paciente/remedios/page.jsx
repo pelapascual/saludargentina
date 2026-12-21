@@ -4,15 +4,20 @@ import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import { pushSoportado, pushActivo, activarPush, desactivarPush, probarPush } from "../../../../lib/push";
 import { api } from "../../../../lib/api";
-import { DIAS, getRemedios, saveRemedios, horariosDe, diasDe, diasRestantes, tomasDeHoy, marcarToma, icsDe, avisar, fechaKey, historial } from "../../../../lib/remedios";
+import { DIAS, getRemedios, saveRemedios, horariosDe, diasDe, diasRestantes, tomasDeHoy, marcarToma, icsDe, avisar, fechaKey, historial, avisoPeso } from "../../../../lib/remedios";
+import { getHijos, actualizarHijo, edadTexto, ultimoPeso } from "../../../../lib/familia";
 
 const inp = "h-12 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-base";
 const btn = (on = true) => `min-h-[44px] px-4 rounded-xl text-base font-bold ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`;
-const VACIO = { nombre: "", dosis: "", porToma: 1, horarios: ["08:00"], dias: [0, 1, 2, 3, 4, 5, 6], hasta: "", compra: fechaKey(), unidades: "", notas: "" };
+const VACIO = { para: "", pesoIndicado: "", fechaIndicado: "", nombre: "", dosis: "", porToma: 1, horarios: ["08:00"], dias: [0, 1, 2, 3, 4, 5, 6], hasta: "", compra: fechaKey(), unidades: "", notas: "" };
 const NAV_PACIENTE = ["Inicio|/panel/paciente", "Mis remedios|/panel/paciente/remedios", "Mi perfil y hábitos|/panel/paciente/perfil", "Mis alertas|/panel/alertas", "Mis estudios", "Ficha de emergencia"];
 
 export default function Remedios() {
   const [lista, setLista] = useState([]);
+  const [hijos, setHijos] = useState([]);
+  const [filtro, setFiltro] = useState("todos"); // todos | yo | id de un hijo
+  const hijoDe = (m) => (m.para ? hijos.find((h) => h.id === m.para) : null);
+  const quien = (m) => { const h = hijoDe(m); return h ? h.nombre : m.para ? "Hijo borrado" : "Vos"; };
   const [f, setF] = useState(VACIO);
   const [editando, setEditando] = useState(null);
   const [permiso, setPermiso] = useState("default");
@@ -29,7 +34,7 @@ export default function Remedios() {
   const [push, setPush] = useState({ ok: false, on: false, msg: "", cargando: false });
 
   useEffect(() => {
-    const cargar = () => setLista(getRemedios());
+    const cargar = () => { setLista(getRemedios()); setHijos(getHijos()); };
     cargar();
     setPermiso(typeof Notification === "undefined" ? "no" : Notification.permission);
     setPush((p) => ({ ...p, ok: pushSoportado(), on: pushActivo() }));
@@ -46,6 +51,17 @@ export default function Remedios() {
     e.preventDefault();
     if (!f.nombre.trim()) return;
     const limpio = { ...f, nombre: f.nombre.trim(), horarios: [...new Set(f.horarios.filter(Boolean))].sort(), unidades: f.unidades ? Number(f.unidades) : "" };
+    if (!limpio.para) { limpio.pesoIndicado = ""; limpio.fechaIndicado = ""; }
+    else if (limpio.pesoIndicado) {
+      limpio.pesoIndicado = Number(limpio.pesoIndicado); limpio.fechaIndicado = limpio.fechaIndicado || fechaKey();
+      // El peso de ese día también queda en los controles del chico
+      const h = hijos.find((x) => x.id === limpio.para);
+      if (h) {
+        const otras = (h.medidas || []).filter((x) => x.fecha !== limpio.fechaIndicado);
+        const ese = (h.medidas || []).find((x) => x.fecha === limpio.fechaIndicado) || { fecha: limpio.fechaIndicado };
+        setHijos(actualizarHijo(h.id, { medidas: [...otras, { ...ese, kg: limpio.pesoIndicado }] }));
+      }
+    }
     delete limpio.cadaHoras; delete limpio.desde;
     const nueva = editando ? lista.map((m) => (m.id === editando ? { ...m, ...limpio } : m)) : [...lista, { ...limpio, id: `r${Date.now()}` }];
     saveRemedios(nueva); setLista(nueva); setF(VACIO); setEditando(null); setConStock(false);
@@ -71,12 +87,18 @@ export default function Remedios() {
     a.click(); URL.revokeObjectURL(url);
   };
 
-  const hoy = tomasDeHoy(lista);
+  const deFiltro = (m) => filtro === "todos" || (filtro === "yo" ? !m.para : m.para === filtro);
+  const hoy = tomasDeHoy(lista.filter(deFiltro));
+  const hijoForm = f.para ? hijos.find((h) => h.id === f.para) : null;
   const ahora = new Date().toTimeString().slice(0, 5);
 
   return (
     <PanelLayout role="Paciente" who="Tu perfil" nav={NAV_PACIENTE} title="Mis remedios">
       <p className="text-sm text-slate-500 -mt-2">Cargá qué tomás, la dosis, a qué hora y qué días. Queda guardado solo en este dispositivo. Si activás los avisos con la app cerrada o por mail, al servidor van solo tus horarios, nunca los nombres. Esto no reemplaza la indicación de tu médico.</p>
+
+      {hijos.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label="Ver remedios de">
+        {[["todos", "Todos"], ["yo", "Míos"], ...hijos.map((h) => [h.id, h.nombre])].map(([k, l]) => <button key={k} aria-pressed={filtro === k} onClick={() => setFiltro(k)} className={`min-h-[44px] px-4 rounded-full text-base font-bold ${filtro === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`}>{l}</button>)}
+      </div>}
 
       <div className="grid lg:grid-cols-2 gap-5">
         <Card title="Hoy">
@@ -84,10 +106,10 @@ export default function Remedios() {
           {hoy.map(({ m, h, clave, tomada }) => (
             <div key={m.id + h} className="flex items-center gap-3 text-base py-3 border-b border-slate-100 dark:border-slate-800 last:border-0">
               <b className="w-16 text-lg tabular-nums">{h}</b>
-              <span className="flex-1">{m.nombre}{m.dosis && <span className="text-slate-500"> · {m.dosis}</span>}</span>
+              <span className="flex-1">{hijos.length > 0 && <Tag tone={m.para ? "celeste" : "menta"}>{quien(m)}</Tag>} {m.nombre}{m.dosis && <span className="text-slate-500"> · {m.dosis}</span>}</span>
               {tomada
-                ? <button className="min-h-[44px] px-3 rounded-xl text-base font-bold text-menta-700" aria-label="Deshacer: no lo tomé" onClick={() => setLista(marcarToma(m.id, clave, false))}>✓ Tomado</button>
-                : <button className="min-h-[48px] px-5 rounded-xl text-base font-extrabold bg-menta text-noche" onClick={() => setLista(marcarToma(m.id, clave))}>Ya lo tomé</button>}
+                ? <button className="min-h-[44px] px-3 rounded-xl text-base font-bold text-menta-700" aria-label="Deshacer: no lo tomé" onClick={() => setLista(marcarToma(m.id, clave, false))}>{m.para ? "✓ Dado" : "✓ Tomado"}</button>
+                : <button className="min-h-[48px] px-5 rounded-xl text-base font-extrabold bg-menta text-noche" onClick={() => setLista(marcarToma(m.id, clave))}>{m.para ? "Ya se lo di" : "Ya lo tomé"}</button>}
             </div>
           ))}
         </Card>
@@ -140,9 +162,25 @@ export default function Remedios() {
 
       <Card title={editando ? "Editar remedio" : "Agregar un remedio"}>
         <form onSubmit={guardar} className="grid gap-3 text-sm">
+          <div>
+            <span className="font-semibold">¿Para quién es?</span>
+            <div className="flex flex-wrap gap-2 mt-1 items-center">
+              {[["", "Para mí"], ...hijos.map((h) => [h.id, h.nombre])].map(([k, l]) => <button type="button" key={k || "yo"} aria-pressed={f.para === k} onClick={() => setF({ ...f, para: k, pesoIndicado: k ? (f.pesoIndicado || ultimoPeso(hijos.find((h) => h.id === k))?.kg || "") : "" })} className={`h-10 px-4 rounded-xl text-sm font-bold ${f.para === k ? "bg-menta-700 text-white" : "border border-slate-300 dark:border-slate-700"}`}>{l}</button>)}
+              <a href="/panel/paciente/perfil/#familia" className="text-sm font-bold text-celeste-600 px-2">+ Agregar un hijo</a>
+            </div>
+          </div>
+          {hijoForm && <div className="rounded-xl bg-celeste/10 border border-celeste/40 p-3 grid gap-2">
+            <p>Poné la dosis <b>tal como la indicó el pediatra</b> (por ejemplo «5 ml»). En los chicos la dosis depende del peso, y esta app no la calcula ni la cambia.</p>
+            <div className="flex flex-wrap gap-2 items-end">
+              <label className="grid">Peso de {hijoForm.nombre} cuando se lo indicaron (kg)<input type="number" min="0.5" max="150" step="0.1" value={f.pesoIndicado} onChange={(e) => setF({ ...f, pesoIndicado: e.target.value })} className={inp + " w-32"} /></label>
+              <label className="grid">Fecha de la indicación<input type="date" value={f.fechaIndicado || fechaKey()} onChange={(e) => setF({ ...f, fechaIndicado: e.target.value })} className={inp} /></label>
+              {hijoForm.nacimiento && <span className="h-12 flex items-center text-slate-500">{hijoForm.nombre} tiene {edadTexto(hijoForm.nacimiento)}</span>}
+            </div>
+            <p className="text-xs text-slate-500">Si después cargás un peso que cambió más de un 10 %, te avisamos que le preguntes al pediatra si la dosis sigue igual.</p>
+          </div>}
           <div className="flex flex-wrap gap-2">
             <input required value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} placeholder="Remedio (ej: Enalapril 10 mg)" className={inp + " flex-[1_1_220px]"} />
-            <input value={f.dosis} onChange={(e) => setF({ ...f, dosis: e.target.value })} placeholder="Dosis (ej: 1 comprimido)" className={inp + " flex-[1_1_180px]"} />
+            <input value={f.dosis} onChange={(e) => setF({ ...f, dosis: e.target.value })} placeholder={f.para ? "Dosis que indicó el pediatra (ej: 5 ml)" : "Dosis (ej: 1 comprimido)"} className={inp + " flex-[1_1_180px]"} />
           </div>
           <div>
             <span className="font-semibold">Horarios</span>
@@ -186,16 +224,18 @@ export default function Remedios() {
 
       <Card title="Mis remedios">
         {!lista.length && <p className="text-sm text-slate-500">Todavía no cargaste ninguno.</p>}
-        {lista.map((m) => {
+        {lista.filter(deFiltro).map((m) => {
           const r = diasRestantes(m);
+          const aviso = avisoPeso(m, hijoDe(m));
           const dias = diasDe(m);
           const H = historial(m, rango);
           return (
             <div key={m.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0">
             <div className="text-base py-3 flex flex-wrap justify-between gap-2">
               <div>
-                <b>{m.nombre}</b>{m.dosis && ` · ${m.dosis}`}
-                <div className="text-sm text-slate-500">{horariosDe(m).join(", ")} · {dias.length === 7 ? "todos los días" : dias.map((d) => DIAS[d]).join(", ")}{m.hasta ? ` · hasta ${m.hasta.split("-").reverse().join("/")}` : " · siempre"}{m.notas && ` · ${m.notas}`}</div>
+                {hijos.length > 0 && <><Tag tone={m.para ? "celeste" : "menta"}>{quien(m)}</Tag> </>}<b>{m.nombre}</b>{m.dosis && ` · ${m.dosis}`}
+                <div className="text-sm text-slate-500">{horariosDe(m).join(", ")} · {dias.length === 7 ? "todos los días" : dias.map((d) => DIAS[d]).join(", ")}{m.hasta ? ` · hasta ${m.hasta.split("-").reverse().join("/")}` : " · siempre"}{m.notas && ` · ${m.notas}`}{m.pesoIndicado ? ` · indicado con ${m.pesoIndicado} kg` : ""}</div>
+                {aviso && <p className="mt-1 text-sm font-bold text-amber-800 bg-amber-50 dark:bg-amber-900/30 dark:text-amber-200 rounded-lg px-2 py-1">⚠ {aviso}</p>}
               </div>
               <div className="flex items-center gap-3">
                 {r !== null && <Tag tone={r <= 5 ? "red" : "menta"}>{r <= 0 ? "Se terminó: reponer" : `Te quedan ~${r} días`}</Tag>}

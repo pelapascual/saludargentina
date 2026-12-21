@@ -4,6 +4,7 @@
 import { useEffect } from "react";
 import { getRemedios, tomasDeHoy, avisar, diasRestantes, fechaKey } from "../lib/remedios";
 import { sincronizarPush } from "../lib/push";
+import { getHijos } from "../lib/familia";
 
 const K = "salud_argentina_avisos_remedios";
 
@@ -17,16 +18,18 @@ export default function RemediosAviso() {
       const ahora = new Date();
       const min = ahora.getHours() * 60 + ahora.getMinutes();
       const lista = getRemedios();
+      const hijos = getHijos();
+      const para = (m) => { const h = m.para && hijos.find((x) => x.id === m.para); return h ? ` para ${h.nombre}` : ""; };
       tomasDeHoy(lista).forEach(({ m, h, clave, tomada }) => {
         if (tomada) return;
         const [hh, mm] = h.split(":").map(Number);
         const atraso = min - (hh * 60 + mm);
         if (atraso >= 0 && atraso < 60 && !hechos[`${clave} ${m.id}`]) {
           hechos[`${clave} ${m.id}`] = 1;
-          avisar(`Hora de tu remedio · ${h}`, `${m.nombre}${m.dosis ? ` · ${m.dosis}` : ""}`);
+          avisar(`Hora del remedio${para(m)} · ${h}`, `${m.nombre}${m.dosis ? ` · ${m.dosis}` : ""}`);
         } else if (atraso >= 15 && atraso < 60 && hechos[`${clave} ${m.id}`] === 1) {
           hechos[`${clave} ${m.id}`] = 2;
-          avisar(`¿Ya tomaste ${m.nombre}?`, `Era a las ${h}. Marcalo como tomado en Mis remedios.`);
+          avisar(para(m) ? `¿Ya le diste ${m.nombre}${para(m)}?` : `¿Ya tomaste ${m.nombre}?`, `Era a las ${h}. Marcalo como tomado en Mis remedios.`);
         }
       });
       lista.forEach((m) => {
