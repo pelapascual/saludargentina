@@ -10,7 +10,6 @@ import { getPerfil, savePerfil, borrarTodo, indiceSalud, PREGUNTAS } from "../..
 const inp = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
 const btn = (on = true) => `h-10 px-4 rounded-xl text-sm font-bold ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`;
 const hoy = () => new Date().toISOString().slice(0, 10);
-const RELOJES = ["Apple Salud (iPhone)", "Google Fit / Health Connect (Android)", "Garmin", "Fitbit", "Samsung Health"];
 const HITOS = [["10.000 pasos en un día", (a) => a.some((x) => Number(x.pasos) >= 10000)], ["150 minutos en una semana", (a) => a.filter((x) => (Date.now() - new Date(x.fecha)) / 864e5 <= 7).reduce((s, x) => s + Number(x.minutos || 0), 0) >= 150], ["5 días seguidos con actividad", (a) => { const d = new Set(a.map((x) => x.fecha)); for (let i = 0; i < 5; i++) if (!d.has(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10))) return false; return true; }]];
 
 export default function Perfil() {
@@ -18,7 +17,6 @@ export default function Perfil() {
   const [act, setAct] = useState({ fecha: hoy(), tipo: "Caminata", minutos: 30, pasos: "" });
   const [kg, setKg] = useState("");
   const [hijo, setHijo] = useState({ nombre: "", nacimiento: "" });
-  const [consent, setConsent] = useState("");
   const [comida, setComida] = useState({ momento: "Almuerzo", texto: "" });
   useEffect(() => setP(getPerfil()), []);
   const upd = (k, v) => { const n = { ...p }; if (v === undefined) delete n[k]; else n[k] = v; savePerfil(n); setP(n); };
@@ -102,26 +100,6 @@ export default function Perfil() {
         <a href="/panel/paciente/remedios" className={btn() + " inline-flex items-center w-fit"}>Ir a Mis remedios →</a>
       </Card>
 
-      <Card title="Conectar reloj o app de salud">
-        <p className="text-sm text-slate-500">Así los pasos y la actividad se cargan solos. Elegís qué compartir y lo podés desconectar cuando quieras.</p>
-        {RELOJES.map((r) => (
-          <div key={r} className="py-2 border-b border-slate-100 dark:border-slate-800 last:border-0 text-sm">
-            <div className="flex justify-between items-center"><b>{r}</b>
-              {(p.relojes || []).includes(r)
-                ? <button className={btn(false)} onClick={() => upd("relojes", p.relojes.filter((x) => x !== r))}>Desconectar</button>
-                : <button className={btn(false)} onClick={() => setConsent(consent === r ? "" : r)}>Conectar</button>}
-            </div>
-            {consent === r && (
-              <div className="mt-2 bg-slate-50 dark:bg-slate-800 rounded-xl p-3 grid gap-2">
-                <p>Salud Argentina va a leer <b>solo pasos y minutos de actividad</b> de {r}. No lee ubicación, ritmo cardíaco ni otros datos. Podés desconectarlo y borrar lo importado cuando quieras.</p>
-                <div className="flex gap-2"><button className={btn()} onClick={() => { upd("relojes", [...(p.relojes || []), r]); setConsent(""); }}>Acepto y conecto</button><button className={btn(false)} onClick={() => setConsent("")}>Cancelar</button></div>
-                <p className="text-xs text-slate-500">Maqueta: la conexión real se activa con la app instalada y la base de datos.</p>
-              </div>
-            )}
-          </div>
-        ))}
-      </Card>
-
       <div className="grid lg:grid-cols-2 gap-5">
         <Card title="Sobre vos">
           <label className="grid gap-1 text-sm">Nombre<div className="flex gap-2"><input value={p.nombre || ""} onChange={(e) => upd("nombre", e.target.value || undefined)} className={inp + " flex-1"} /><Borrar k="nombre" /></div></label>
@@ -136,8 +114,7 @@ export default function Perfil() {
             </label>
           ))}
         </Card>
-        <Card title="Tu familia">
-          <span id="familia" />
+        <Card title="Tu familia" id="familia">
           <p className="text-sm text-slate-500">Para avisarte de vacunas y controles de tus hijos. <a href="/panel/paciente/hijos" className="font-bold text-celeste-600">Ver sus vacunas</a></p>
           {(p.hijos || []).map((h, i) => <div key={i} className="flex justify-between text-sm py-1"><span><b>{h.nombre}</b>{h.nacimiento && ` · ${edadTexto(h.nacimiento)}`}</span><button className="text-xs font-bold text-red-700" onClick={() => upd("hijos", p.hijos.filter((_, j) => j !== i))}>Borrar</button></div>)}
           <form onSubmit={(e) => { e.preventDefault(); if (hijo.nombre) { upd("hijos", [...(p.hijos || []), { ...hijo, id: `h${Date.now()}` }]); setHijo({ nombre: "", nacimiento: "" }); } }} className="flex flex-wrap gap-2">

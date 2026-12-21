@@ -16,7 +16,7 @@ export function TarjetaPopup({ p, onCerrar, onClic, previa = false }) {
       <div className="p-6 flex flex-col gap-3">
         <p className="text-2xl font-extrabold leading-tight pr-8">{p.titulo || "Título del pop-up"}</p>
         {p.texto && <p className="text-[15px] opacity-90 whitespace-pre-line">{p.texto}</p>}
-        {p.boton && (
+        {p.boton && (p.link || previa) && (
           <a href={p.link || "#"} onClick={onClic} className="self-start h-11 px-5 rounded-xl font-extrabold flex items-center" style={{ background: c.bt, color: c.btx }}>{p.boton}</a>
         )}
       </div>

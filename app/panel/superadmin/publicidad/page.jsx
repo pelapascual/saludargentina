@@ -76,7 +76,6 @@ export default function Publicidad() {
               </div>
             );
           })}
-          <p className="text-xs text-slate-500 pt-2">Los negocios también pueden comprarlos solos desde su panel, en "Publicitar".</p>
         </Card>
       </div>
 

@@ -40,7 +40,6 @@ export default function PanelPaciente() {
         <Card title="Próximo turno">
           <p className="font-bold">Dra. Lucía Benítez · Pediatría</p>
           <p className="text-sm text-slate-500">Mañana 10:15 · Sáenz Peña 410, Luján · OSEP</p>
-          <div className="flex gap-2"><Btn>Cómo llegar</Btn><Btn ghost>Reprogramar</Btn></div>
         </Card>
         <Card title="Mi cobertura">
           <Row a="Obra social" b="OSEP" />
@@ -64,9 +63,9 @@ export default function PanelPaciente() {
                   <td className="py-3 pr-3 whitespace-nowrap">{e.fecha}</td>
                   <td className="py-3 pr-3 font-bold">{e.tipo}</td>
                   <td className="py-3 pr-3">{e.valor}</td>
-                  <td className="py-3 pr-3 text-celeste-600 font-semibold">{e.quien}</td>
-                  <td className="py-3 pr-3 text-celeste-600 font-semibold">{e.donde}</td>
-                  <td className="py-3">{e.link ? <a href="#" className="font-bold text-menta-700">Ver link →</a> : <span className="text-slate-400">Sin link</span>}</td>
+                  <td className="py-3 pr-3">{e.quien}</td>
+                  <td className="py-3 pr-3">{e.donde}</td>
+                  <td className="py-3"><span className="text-slate-500">{e.link ? "Con link" : "Sin link"}</span></td>
                 </tr>
               ))}
             </tbody>
@@ -95,15 +94,11 @@ export default function PanelPaciente() {
           <a href="/panel/paciente/remedios" className="h-10 px-4 rounded-xl text-sm font-bold bg-noche text-white dark:bg-menta dark:text-noche inline-flex items-center w-fit">{meds.length ? "Ver y editar mis remedios" : "Cargar mis remedios"}</a>
         </Card>
       </div>
-      <div className="grid md:grid-cols-2 gap-5">
-        <Card title="Puntuá tus últimas atenciones">
-          <Row a="Clínica Chacras Salud · Guardia 14/12" b={<span className="text-xl text-slate-300">★★★★★</span>} />
-          <Row a="Farmacia Chacras Centro · 10/12" b={<span className="text-xl text-amber-500">★★★★<span className="text-slate-300">★</span></span>} />
-        </Card>
+      <div className="grid gap-5">
         <Card title="Market: cerca tuyo">
           <Row a="Silla de ruedas plegable · usada" b="$180.000" />
           <Row a="Tensiómetro digital · Ortopedia Cuyo" b="$48.500" />
-          <Btn ghost>Publicar algo que ya no uso</Btn>
+          <Btn ghost href="/mercado/">Ver todo el Market</Btn>
         </Card>
       </div>
     </PanelLayout>

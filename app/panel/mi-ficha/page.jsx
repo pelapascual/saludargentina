@@ -56,6 +56,9 @@ export default function MiFicha() {
   }, []);
   const cargar = (fid) => api(`mi/ficha&id=${fid}`, { admin }).then((r) => { setF({ horarios: {}, servicios: [], insurances: [], sedes: [], tags: [], ...r.ficha }); setProds(r.productos); setLim(r.limites); }).catch((x) => setErr(x.message));
   useEffect(() => { if (id) cargar(id); }, [id, admin]);
+  // La ficha aparece después de cargar: recién ahí se puede bajar a #datos, #donde o #productos.
+  const lista = !!f;
+  useEffect(() => { if (lista && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, [lista]);
 
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const guardar = async () => {
@@ -356,7 +359,6 @@ function Productos({ id, admin, lista, max, onChange }) {
       </details>
     </div>
   );
-  useEffect(() => { if (window.location.hash === "#productos") document.getElementById("productos")?.scrollIntoView({ behavior: "smooth" }); }, []);
   return (
     <section id="productos" className={`${card} scroll-mt-20`}>
       <h2 className="font-extrabold">Productos y servicios <span className="text-slate-400 font-medium">{lista.length}{ilim ? "" : ` de ${max}`}</span></h2>
@@ -372,7 +374,7 @@ function Productos({ id, admin, lista, max, onChange }) {
           ))}
           {(ilim || lista.length < max) ? (
             <div className="flex flex-col gap-2"><b className="text-sm">Sumar</b>{fila(n, setN)}<button disabled={ocupado || !n.name.trim()} onClick={() => guardar(n)} className={`${btn} self-start`}>{ocupado ? "Guardando..." : "Agregar"}</button></div>
-          ) : <p className="text-sm text-slate-500">Llegaste al máximo de tu plan. Mejoralo para sumar más.</p>}
+          ) : <p className="text-sm text-slate-500">Llegaste al máximo de tu plan.</p>}
         </>
       )}
       {err && <p className="text-sm font-bold text-red-600">{err}</p>}
