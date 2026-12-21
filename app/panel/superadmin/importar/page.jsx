@@ -1,5 +1,6 @@
 "use client";
 import Deslizar from "../../../../components/Deslizar";
+import AltaRapida from "./AltaRapida";
 
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
@@ -12,15 +13,17 @@ import { DEFAULT_SALUD_DATA } from "../../../../data/seedData";
 // cada sitio tiene sus permisos y términos, así que se carga lo que el equipo exporta o arma.
 const TIPOS = {
   especialidades: { label: "Especialidades", cols: ["nombre", "rubro"], ejemplo: "nombre,rubro\nCardiología,Médicos\nOrtodoncia,Odontología" },
-  profesionales: { label: "Profesionales", cols: ["nombre", "especialidad", "matricula", "telefono", "direccion", "zona", "obras_sociales"], ejemplo: "nombre,especialidad,matricula,telefono,direccion,zona,obras_sociales\nDra. Ana Ruiz,Pediatría,MP 1234,261 555 0000,San Martín 100,Godoy Cruz,OSEP;OSDE" },
-  lugares: { label: "Clínicas, hospitales, salitas", cols: ["nombre", "tipo", "especialidades", "telefono", "direccion", "zona", "localidad", "provincia", "guardia", "financiamiento", "web", "refes_id"], ejemplo: "nombre,tipo,especialidades,telefono,direccion,zona,localidad,provincia,guardia\nCAPS 12,salita,Clínica médica;Vacunación,261 555 0001,Belgrano 50,Maipú,Maipú,Mendoza,no" },
-  negocios: { label: "Negocios (ortopedias, ópticas, etc.)", cols: ["nombre", "rubro", "telefono", "direccion", "zona", "web", "plan"], ejemplo: "nombre,rubro,telefono,direccion,zona,web,plan\nOrtopedia Andes,Ortopedia,261 555 0002,Mitre 900,Ciudad,,Básico" }
+  profesionales: { label: "Profesionales", cols: ["nombre", "especialidad", "matricula", "telefono", "whatsapp", "email", "direccion", "zona", "localidad", "provincia", "obras_sociales", "instagram", "etiquetas"], ejemplo: "nombre,especialidad,matricula,telefono,whatsapp,email,direccion,zona,localidad,provincia,obras_sociales,instagram,etiquetas\nDra. Ana Ruiz,Pediatría,MP 1234,261 555 0000,2615550000,ana@mail.com,San Martín 100,Godoy Cruz,Godoy Cruz,Mendoza,OSEP;OSDE,@draanaruiz,\"niños, vacunas\"" },
+  lugares: { label: "Clínicas, hospitales, salitas", cols: ["nombre", "tipo", "especialidades", "telefono", "whatsapp", "email", "direccion", "zona", "localidad", "provincia", "guardia", "financiamiento", "web", "instagram", "etiquetas", "refes_id"], ejemplo: "nombre,tipo,especialidades,telefono,whatsapp,email,direccion,zona,localidad,provincia,guardia,web,instagram,etiquetas\nCAPS 12,salita,Clínica médica;Vacunación,261 555 0001,,,Belgrano 50,Maipú,Maipú,Mendoza,no,,,\"vacunas, control de niños\"" },
+  negocios: { label: "Negocios (ortopedias, ópticas, etc.)", cols: ["nombre", "rubro", "telefono", "whatsapp", "email", "direccion", "zona", "localidad", "provincia", "web", "instagram", "etiquetas", "plan"], ejemplo: "nombre,rubro,telefono,whatsapp,email,direccion,zona,localidad,provincia,web,instagram,etiquetas,plan\nOrtopedia Andes,Ortopedia,261 555 0002,2615550002,ventas@ortopediaandes.com,Av. San Martín 1200,Ciudad,Mendoza,Mendoza,www.ortopediaandes.com.ar,@ortopediaandes,\"sillas de ruedas, alquiler, plantillas\",Básico" },
 };
 const norm = (t) => (t || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+const lista = (t) => { const l = (t || "").split(/[,;|]/).map((x) => x.trim()).filter(Boolean); return l.length ? l : undefined; };
 const key = (k) => norm(k).replace(/s$/, "");
 
 export default function Importar() {
-  const [tipo, setTipo] = useState("profesionales");
+  const [modo, setModo] = useState("rapida");
+  const [tipo, setTipo] = useState("negocios");
   const [filas, setFilas] = useState(null);
   const [prov, setProv] = useState("");
   const [archivo, setArchivo] = useState("");
@@ -65,7 +68,8 @@ export default function Importar() {
         const filasApi = nuevas.map((f) => ({ nombre: f.nombre, rubro: f.rubro, subtipo: tipo === "lugares" ? f.tipo || undefined : undefined,
           category: f.especialidad || f.especialidades || f.rubro || "", matricula: f.matricula, phone: f.telefono, address: f.direccion, zone: f.zona,
           insurances: (f.obras_sociales || "").split(/[;|]/).map((s) => s.trim()).filter(Boolean), web: f.web, plan: f.plan || "Básico",
-          provincia: f.provincia, localidad: f.localidad, financiamiento: f.financiamiento, refes_id: f.refes_id }));
+          provincia: f.provincia, localidad: f.localidad, financiamiento: f.financiamiento, refes_id: f.refes_id,
+          whatsapp: f.whatsapp || undefined, email: f.email || undefined, instagram: f.instagram || undefined, tags: lista(f.etiquetas) }));
         const r = await api("admin/importar", { method: "POST", admin: true, body: { tipo, filas: filasApi } });
         await syncDirectorio(); setData(loadAppData());
         setHecho(`Se guardaron ${r.cargados} en la base de datos.`); setFilas(null); return;
@@ -80,7 +84,8 @@ export default function Importar() {
         category: f.especialidad || f.especialidades || f.rubro || "", matricula: f.matricula || "",
         phone: f.telefono || "", address: f.direccion || "", zone: f.zona || "",
         insurances: (f.obras_sociales || "").split(/[;|]/).map((s) => s.trim()).filter(Boolean),
-        web: f.web || "", plan: f.plan || "Básico", importado: true
+        web: f.web || "", whatsapp: f.whatsapp || "", email: f.email || "", instagram: f.instagram || "", tags: lista(f.etiquetas) || [],
+        localidad: f.localidad || "", provincia: f.provincia || "", plan: f.plan || "Básico", importado: true
       }));
       const next = { ...data, entities: [...(data.entities || []), ...ents] };
       saveAppData(next); setData(next);
@@ -105,6 +110,12 @@ export default function Importar() {
 
   return (
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Importar">
+      <div className="flex flex-wrap gap-2">
+        {[["rapida", "Alta rápida (de a uno)"], ["planilla", "Desde planilla (muchos)"]].map(([k, t]) => (
+          <button key={k} onClick={() => setModo(k)} className={`h-11 px-5 rounded-xl text-sm font-extrabold ${modo === k ? "bg-celeste text-[#0B1A30]" : "border border-slate-300 dark:border-slate-700"}`}>{t}</button>
+        ))}
+      </div>
+      {modo === "rapida" ? <AltaRapida /> : <>
       <Card title="1. ¿Qué vas a importar?">
         <div className="flex flex-wrap gap-2">
           {Object.entries(TIPOS).map(([k, t]) => (
@@ -112,7 +123,7 @@ export default function Importar() {
               className={`px-4 py-2 rounded-xl text-sm font-bold ${tipo === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-slate-100 dark:bg-slate-800"}`}>{t.label}</button>
           ))}
         </div>
-        <p className="text-sm text-slate-500">Columnas: {T.cols.join(", ")}. Varias obras sociales o especialidades van separadas con punto y coma.</p>
+        <p className="text-sm text-slate-500">Columnas: {T.cols.join(", ")}. Varias obras sociales o especialidades van separadas con punto y coma; las etiquetas, con comas (en la planilla, entre comillas). Las columnas que no uses podés dejarlas vacías o borrarlas.</p>
       </Card>
 
       <Card title="2. Subí el archivo">
@@ -164,6 +175,7 @@ export default function Importar() {
           <p className="text-xs text-slate-500">{visibles.length > 300 && `Se muestran las primeras 300 de ${visibles.length}; se cargan todas las tildadas. `}Los lugares sin coordenadas aparecen en el buscador y en su ficha; en el mapa, cuando se geolocalicen. Los duplicados vienen destildados; podés tildarlos si son otro lugar con el mismo nombre.</p>
         </Card>
       )}
+      </>}
     </PanelLayout>
   );
 }
