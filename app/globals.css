@@ -32,3 +32,18 @@ body {
 .dark .glass {
   background: rgba(15, 23, 42, 0.94);
 }
+
+/* Mapa de borde a borde: la tarjeta y el zoom siguen el margen del contenido centrado (max-w-7xl) */
+.mapa-ancho {
+  container-type: inline-size;
+}
+
+@media (min-width: 640px) {
+  .mapa-ancho .mapa-tarjeta {
+    left: max(1.5rem, calc((100cqw - 80rem) / 2 + 2rem));
+  }
+
+  .mapa-ancho .leaflet-right .leaflet-control-zoom {
+    margin-right: max(1.5rem, calc((100cqw - 80rem) / 2 + 2rem));
+  }
+}
