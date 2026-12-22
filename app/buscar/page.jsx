@@ -83,14 +83,16 @@ export default function Buscar() {
   const verFarmacias = !chicos && tipo !== "maternidades" && (tipo === "farmacias" || deTurno || (tipo === "todo" && (!words.length || words.some((w) => "farmacia turno".includes(w)))));
 
   const Estado = ({ x }) => { const e = estadoAhora(x); return e ? <div className={`text-xs font-bold mt-1 ${e.abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}`}>● {e.texto}</div> : null; };
-  const Tarjeta = ({ href, titulo, sub, extra, demo, dist }) => (
-    <Link href={href} className="relative block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 pb-12 hover:border-celeste-600">
-      <b>{titulo}</b>{demo && <span className="ml-2 text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}<div className="text-sm text-slate-500">{sub}{dist != null && <span className="text-celeste-600 dark:text-celeste font-semibold"> · {t("a {k}", { k: kmTexto(dist) })}</span>}</div>{extra}
+  // En el celular con 3 o 4 columnas no entra «Avisarme» con texto al lado de compartir: queda el ícono (con 4, encima)
+  const angosta = colsOk && cols > 2;
+  const Tarjeta = ({ href, titulo, sub, extra, demo, dist, conAviso }) => (
+    <Link href={href} className={`relative block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 pb-12 hover:border-celeste-600 max-sm:h-full max-sm:break-words ${angosta ? "max-sm:px-2 max-sm:pt-3 max-sm:text-sm" : "max-sm:px-3"} ${conAviso && angosta && cols > 3 ? "max-sm:pb-24" : ""}`}>
+      <b>{titulo}</b>{demo && <span className="sm:hidden"> </span>}{demo && <span className="ml-2 max-sm:ml-0 max-sm:inline-block max-sm:whitespace-nowrap text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}<div className="text-sm text-slate-500">{sub}{dist != null && <span className="text-celeste-600 dark:text-celeste font-semibold"> · {t("a {k}", { k: kmTexto(dist) })}</span>}</div>{extra}
       <span className="absolute bottom-3 right-3"><Compartir titulo={titulo} url={href} /></span>
     </Link>
   );
   const Grupo = ({ titulo, vacio, children, n }) => (
-    <section className="grid gap-3">
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <div className="flex items-center justify-between gap-3 flex-wrap"><h2 className="text-xl font-extrabold">{titulo} <span className="text-slate-400 font-medium">({n})</span></h2>{n > 1 && <Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} />}</div>
       {n ? <div className={`${gridCols(cols, "grid-cols-[minmax(0,1fr)] sm:grid-cols-[repeat(2,minmax(0,1fr))]", colsOk)} gap-3`}>{children}</div> : <p className="text-sm text-slate-500">{vacio}</p>}
     </section>
@@ -99,7 +101,8 @@ export default function Buscar() {
   return (
     <div className="min-h-screen bg-[#F6F8F7] dark:bg-noche text-noche dark:text-white">
       <SiteHeader />
-      <main className="max-w-5xl mx-auto px-4 py-6 grid gap-7">
+      {/* minmax(0,1fr): sin esto, un contenido ancho estira toda la página y en el celular se corta a la derecha */}
+      <main className="max-w-5xl mx-auto px-4 py-6 grid grid-cols-[minmax(0,1fr)] gap-7">
         <form onSubmit={(e) => { e.preventDefault(); window.history.replaceState(null, "", `/buscar?q=${encodeURIComponent(q)}${donde ? "&donde=" + encodeURIComponent(donde) : ""}`); }} className="flex flex-wrap gap-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Profesional, especialidad, clínica, farmacia o producto")} className="flex-[1_1_260px] h-12 px-4 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900" />
           <select value={donde} onChange={(e) => setDonde(e.target.value)} aria-label={t("¿Dónde?")} className="flex-[0_1_180px] h-12 px-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="">{t("Dónde: cualquier zona")}</option>{zonasTodas.map((z) => <option key={z} value={z}>{z}</option>)}</select>
@@ -114,7 +117,7 @@ export default function Buscar() {
             <button key={l} type="button" onClick={fn} aria-pressed={on} className={`h-10 px-3.5 rounded-full text-sm font-bold border ${on ? "bg-celeste border-celeste text-[#0B1A30]" : "border-celeste-600 text-celeste-600 dark:text-celeste"}`}>{on ? "✓ " : ""}{l}</button>
           ))}
           <select value={rubro} onChange={(e) => setRubro(e.target.value)} aria-label={t("Rubro")} className="h-10 px-2 max-w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="">{t("Todos los rubros")}</option>{rubros.map((r) => <option key={r}>{r}</option>)}</select>
-          {marcas.length > 0 && <select value={marcaSel} onChange={(e) => setMarcaSel(e.target.value)} aria-label={t("Marca")} className="h-10 px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"><option value="">{t("Todas las marcas")}</option>{marcas.map((m) => <option key={m} value={m}>{m}</option>)}</select>}
+          {marcas.length > 0 && <select value={marcaSel} onChange={(e) => setMarcaSel(e.target.value)} aria-label={t("Marca")} className="h-10 px-2 max-w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"><option value="">{t("Todas las marcas")}</option>{marcas.map((m) => <option key={m} value={m}>{m}</option>)}</select>}
           <select value={zonaSel} onChange={(e) => setZonaSel(e.target.value)} aria-label={t("Zona")} className="h-10 px-2 max-w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="">{t("Todas las zonas")}</option>{zonasLista.map((r) => <option key={r}>{r}</option>)}</select>
           <select value={orden} onChange={(e) => cambiarOrden(e.target.value)} aria-label={t("Ordenar")} className="h-10 px-2 max-w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="relevancia">{t("Más relevantes")}</option><option value="cerca">{t("Más cerca primero")}</option><option value="puntuacion">{t("Mejor puntuados")}</option><option value="menor">{t("Menor precio")}</option><option value="mayor">{t("Mayor precio")}</option><option value="zona">{t("Por zona")}</option><option value="az">{t("Por nombre (A-Z)")}</option></select>
         </div>
@@ -129,8 +132,8 @@ export default function Buscar() {
         {ver("profesionales") && <Grupo titulo={t("Profesionales")} n={especialistas.length} vacio={t("No hay especialistas cargados con eso todavía. Mirá los lugares de abajo.")}>
           {especialistas.map((e) => (
             <div key={e.id} className="relative">
-              <Tarjeta dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={`${e.category} · ${e.zone}`} extra={<>{e.nextSlot && <div className="text-xs text-menta-700 font-bold mt-1">{t("Próximo turno: {s}", { s: e.nextSlot })}</div>}<Estado x={e} /></>} />
-              <div className="absolute bottom-3 left-3"><Avisarme objetoTipo="profesional" objetoId={`e${e.id}`} nombre={e.name} link={`/ficha/e${e.id}`} className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" /></div>
+              <Tarjeta conAviso dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={`${e.category} · ${e.zone}`} extra={<>{e.nextSlot && <div className="text-xs text-menta-700 font-bold mt-1">{t("Próximo turno: {s}", { s: e.nextSlot })}</div>}<Estado x={e} /></>} />
+              <div className={`absolute bottom-3 left-3 ${angosta ? (cols > 3 ? "max-sm:left-auto max-sm:right-3 max-sm:bottom-14" : "max-sm:left-2") : "max-sm:left-2 max-sm:right-14"}`}><Avisarme objetoTipo="profesional" objetoId={`e${e.id}`} nombre={e.name} link={`/ficha/e${e.id}`} className={`h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1 ${angosta ? "max-sm:w-8 max-sm:px-0 max-sm:justify-center max-sm:gap-0 max-sm:text-[0px]" : "max-sm:max-w-full max-sm:px-2 max-sm:[.font-xlarge_&]:px-1.5 max-sm:[.font-xlarge_&]:text-[13px] max-sm:overflow-hidden max-sm:whitespace-nowrap max-sm:[&_svg]:hidden"}`} wrapClass={angosta ? "" : "max-sm:max-w-full"} /></div>
             </div>
           ))}
         </Grupo>}
@@ -161,7 +164,8 @@ export default function Buscar() {
           <p className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 font-bold">No encontramos «{q}». Probá con otra palabra, o sin zona y filtros.</p>
         )}
       </main>
-      <HealthSearchBot data={data} lang="es" />
+      {/* En el celular tapaba las tarjetas: acá se abre con «Buscalo por mí» */}
+      <HealthSearchBot data={data} lang="es" ocultarBotonEnCelular />
     </div>
   );
 }
