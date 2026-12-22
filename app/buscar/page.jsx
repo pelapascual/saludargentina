@@ -130,7 +130,7 @@ export default function Buscar() {
           {especialistas.map((e) => (
             <div key={e.id} className="relative">
               <Tarjeta dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={`${e.category} · ${e.zone}`} extra={<>{e.nextSlot && <div className="text-xs text-menta-700 font-bold mt-1">{t("Próximo turno: {s}", { s: e.nextSlot })}</div>}<Estado x={e} /></>} />
-              <div className="absolute top-3 right-3"><Avisarme objetoTipo="profesional" objetoId={`e${e.id}`} nombre={e.name} link={`/ficha/e${e.id}`} className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" /></div>
+              <div className="absolute bottom-3 left-3"><Avisarme objetoTipo="profesional" objetoId={`e${e.id}`} nombre={e.name} link={`/ficha/e${e.id}`} className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1" /></div>
             </div>
           ))}
         </Grupo>}

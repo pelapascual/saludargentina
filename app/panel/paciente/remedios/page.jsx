@@ -131,7 +131,7 @@ export default function Remedios() {
         </Card>
 
         <Card title="Avisarme a la hora">
-          {(push.on || permiso === "granted")
+          {(push.on || (permiso === "granted" && !push.ok))
             ? <><p className="text-base"><Tag tone="menta">Avisos activados</Tag> Te avisamos a la hora de cada remedio.</p>
               <button className={btn(false) + " w-full sm:w-fit"} onClick={probarTodo}>Probar los avisos ahora</button></>
             : permiso === "denied"
