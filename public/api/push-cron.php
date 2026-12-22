@@ -7,5 +7,5 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 require __DIR__ . '/db.php';
 require __DIR__ . '/push.php';
 $r = push_ronda();
-file_put_contents(__DIR__ . '/push-estado.json', json_encode(['ultimo' => date('c')] + $r));
+file_put_contents(__DIR__ . "/push-estado.json", json_encode(["ultimo" => date("c"), "via" => "cron"] + $r));
 echo json_encode($r), "\n";

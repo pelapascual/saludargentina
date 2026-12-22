@@ -22,9 +22,12 @@ export default function Notificaciones() {
           {rem?.error && <p className="text-sm text-red-700">{rem.error}</p>}
           {rem?.ok && <div className="grid gap-2 text-sm">
             <p><b>{rem.dispositivos}</b> dispositivos con avisos activados. Solo se guardan horarios, nunca nombres de remedios.</p>
-            <p>Último envío automático: {rem.ultimo ? new Date(rem.ultimo).toLocaleString("es-AR") : <Tag tone="celeste">todavía no corrió</Tag>}</p>
-            <p className="text-xs text-slate-500">Para que salgan, en cPanel → Cron Jobs agregá esta línea con frecuencia «Una vez por minuto» (* * * * *):</p>
+            <p>Avisos al celular, última revisión: {rem.ultimo ? <>{new Date(rem.ultimo).toLocaleString("es-AR")} {rem.ultimo_via === "web" ? <Tag tone="celeste">por una visita, falta el cron</Tag> : <Tag tone="menta">por el cron</Tag>}</> : <Tag tone="red">todavía no corrió</Tag>}</p>
+            <p>Avisos por mail, última revisión: {rem.mail ? <>{rem.mail.ultimo} {rem.mail.via === "web" ? <Tag tone="celeste">por una visita, falta el cron</Tag> : <Tag tone="menta">por el cron</Tag>} · {rem.mail.pendientes_hoy} horarios guardados</> : <Tag tone="red">todavía no corrió</Tag>}</p>
+            <p className="text-xs text-slate-500">Mientras alguien use el sitio, la web revisa los avisos una vez por minuto. Para que salgan a horario aunque nadie entre, en cPanel → Cron Jobs agregá estas dos líneas con frecuencia «Una vez por minuto» (* * * * *):</p>
             <code className="block text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 break-all select-all">{rem.cron}</code>
+            <code className="block text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 break-all select-all">{rem.cron_mail}</code>
+            <a href="/panel/paciente/remedios/" className="font-bold text-celeste-600">Cargar un remedio de prueba y probar los avisos →</a>
           </div>}
         </Card>
         <Card title="Probar envío de mails">
