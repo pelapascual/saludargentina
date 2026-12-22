@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Deslizar from "./Deslizar";
 import { Bot, X, Send, MapPin, Calendar, Sparkles, Mic } from "lucide-react";
 
-export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, lang }) {
+export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, lang, ocultarBotonEnCelular = false }) {
   const [open, setOpen] = useState(false);
   // En el celular aparece recién al bajar un poco, para no tapar los botones del inicio.
   const [visible, setVisible] = useState(false);
@@ -280,7 +280,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label="Abrir Dr. Sal"
-        className="relative flex group items-center gap-3 p-1.5 sm:pl-4 sm:pr-3 sm:py-3 rounded-full bg-gradient-to-r from-noche to-celeste-600 text-white shadow-xl shadow-sky-900/25 transition"
+        className={`relative ${ocultarBotonEnCelular ? "hidden sm:flex" : "flex"} group items-center gap-3 p-1.5 sm:pl-4 sm:pr-3 sm:py-3 rounded-full bg-gradient-to-r from-noche to-celeste-600 text-white shadow-xl shadow-sky-900/25 transition`}
       >
         {!open && <span aria-hidden className="absolute inset-0 rounded-full bg-celeste/60 animate-ping motion-reduce:hidden" />}
         <div className="relative text-left hidden sm:block">

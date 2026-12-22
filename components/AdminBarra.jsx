@@ -36,8 +36,9 @@ export default function AdminBarra() {
   }, [path]);
 
   if (!admin || oculta || path.startsWith("/panel") || path.startsWith("/admin")) return null;
+  // En Buscar, en el celular, no queda fija: tapaba los filtros al bajar
   return (
-    <div className="sticky top-0 z-[55] bg-menta text-noche text-sm font-bold">
+    <div className={`${path.startsWith("/buscar") ? "sm:sticky" : "sticky"} top-0 z-[55] bg-menta text-noche text-sm font-bold`}>
       <div className="max-w-6xl mx-auto px-4 h-11 flex items-center gap-2">
         <span className="hidden sm:inline">Superadmin</span>
         {editar && !editar.demo && <a href={editar.href} className="h-8 px-3 rounded-lg bg-noche text-white flex items-center gap-1.5"><Pencil className="w-4 h-4" /> Editar {editar.que}</a>}

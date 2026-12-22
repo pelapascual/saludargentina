@@ -28,7 +28,7 @@ export default function Avisarme({ objetoTipo, objetoId, nombre, link, precio, c
         <Icon className="w-4 h-4" /> {activa ? "Aviso activo" : "Avisarme"}
       </button>
       {open && (
-        <div className="absolute z-50 mt-2 right-0 w-72 max-w-[calc(100vw-2rem)] bg-white dark:bg-slate-900 text-noche dark:text-white border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-4 text-sm grid gap-3">
+        <div className="absolute z-50 mt-2 right-0 w-72 max-w-[calc(100vw-2rem)] max-sm:fixed max-sm:inset-x-4 max-sm:bottom-20 max-sm:w-auto bg-white dark:bg-slate-900 text-noche dark:text-white border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-4 text-sm grid gap-3">
           <b>Avisarme sobre {nombre}</b>
           <div className="grid gap-1.5">
             {TIPOS[objetoTipo].map(([k, l]) => (
