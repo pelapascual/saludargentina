@@ -28,7 +28,7 @@ export default function SolicitudesTurno() {
           ) : <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${TONO[x.estado]}`}>{x.estado === "aceptado" ? "Aceptado" : "Rechazado"}</span>}
         </div>
       ))}
-      <p className="text-xs text-slate-500">Vista de ejemplo: los turnos por la web todavía no funcionan. Por ahora, los pacientes te llaman o te escriben desde tu ficha.</p>
+      <p className="text-xs text-slate-500">Vista de ejemplo: los turnos por la web todavía no funcionan. Por ahora, los pacientes te contactan desde tu ficha. Tu WhatsApp se ve solo si lo aceptás en «Mi ficha».</p>
     </section>
   );
 }
