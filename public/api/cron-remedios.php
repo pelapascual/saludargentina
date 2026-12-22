@@ -11,7 +11,9 @@ db()->exec("CREATE TABLE IF NOT EXISTS recordatorios_mail (id INT UNSIGNED AUTO_
 
 $hoy = date('Y-m-d'); $dia = (int)date('w');
 $ahora = date('H:i'); $desde = date('H:i', time() - 20 * 60); // 20 min de margen por si el cron se atrasa
-$sql = 'SELECT r.id, r.hora, r.dias, r.baja, u.email, u.nombre FROM recordatorios_mail r JOIN usuarios u ON u.id = r.usuario_id
+$c = db()->query("SHOW COLUMNS FROM recordatorios_mail LIKE 'email'")->fetch();
+if (!$c) db()->exec("ALTER TABLE recordatorios_mail ADD COLUMN email VARCHAR(190) NULL AFTER usuario_id");
+$sql = 'SELECT r.id, r.hora, r.dias, r.baja, COALESCE(r.email, u.email) AS email, u.nombre FROM recordatorios_mail r LEFT JOIN usuarios u ON u.id = r.usuario_id
         WHERE r.hora <= ? AND (r.ultimo IS NULL OR r.ultimo < ?) AND (r.hasta IS NULL OR r.hasta >= ?)';
 $args = [$ahora, $hoy, $hoy];
 if ($desde < $ahora) { $sql .= ' AND r.hora > ?'; $args[] = $desde; } // pasada la medianoche no filtramos el inicio
@@ -19,6 +21,7 @@ $q = db()->prepare($sql); $q->execute($args);
 $marcar = db()->prepare('UPDATE recordatorios_mail SET ultimo = ? WHERE id = ?');
 $n = 0; $fallos = 0;
 foreach ($q->fetchAll() as $r) {
+  if (empty($r['email'])) continue;
   if (!in_array($dia, array_map('intval', explode(',', $r['dias'])), true)) continue;
   $marcar->execute([$hoy, (int)$r['id']]); // primero marcamos: nunca dos mails por la misma toma
   $nombre = trim((string)$r['nombre']) ?: 'Hola';

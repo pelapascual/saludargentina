@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import { pushSoportado, pushActivo, activarPush, desactivarPush, probarPush } from "../../../../lib/push";
-import { api } from "../../../../lib/api";
+import { api, hasAdminToken } from "../../../../lib/api";
 import { DIAS, getRemedios, saveRemedios, horariosDe, diasDe, diasRestantes, tomasDeHoy, marcarToma, icsDe, avisar, fechaKey, historial, avisoPeso } from "../../../../lib/remedios";
 import { getHijos, actualizarHijo, edadTexto, ultimoPeso } from "../../../../lib/familia";
 
@@ -26,9 +26,16 @@ export default function Remedios() {
   const [conStock, setConStock] = useState(false);
   const [mail, setMail] = useState({ estado: "cargando" }); // sin-cuenta | off | on | error | baja
   const horariosParaMail = (l) => l.flatMap((m) => horariosDe(m).map((h) => ({ h, dias: diasDe(m), hasta: m.hasta || "" })));
+  // Con cuenta de usuario usa su mail; con la sesión de superadmin elige a qué mail mandarlos (para probar)
+  const comoAdmin = () => typeof window !== "undefined" && !localStorage.getItem("salud_argentina_token_v1") && hasAdminToken();
   const enviarMail = async (activo, l = lista) => {
-    try { const r = await api("mi/recordatorios-mail", { method: "POST", body: { activo, horarios: horariosParaMail(l) } }); setMail({ estado: r.activo ? "on" : "off", email: r.email || mail.email }); }
-    catch (e) { setMail({ ...mail, estado: "error", error: e.message }); }
+    try { const r = await api("mi/recordatorios-mail", { method: "POST", admin: comoAdmin(), body: { activo, horarios: horariosParaMail(l), email: mail.admin ? mail.email : undefined } }); setMail({ ...mail, estado: r.activo ? "on" : "off", email: r.email || mail.email, msg: "" }); }
+    catch (e) { setMail({ ...mail, msg: e.message }); }
+  };
+  const probarMail = async () => {
+    setMail({ ...mail, msg: "Enviando…" });
+    try { const r = await api("mi/recordatorios-mail-probar", { method: "POST", admin: comoAdmin(), body: { email: mail.admin ? mail.email : undefined } }); setMail({ ...mail, email: r.email, msg: `Listo, te mandamos un aviso de prueba a ${r.email}. Si no llega en 5 minutos, mirá en spam.` }); }
+    catch (e) { setMail({ ...mail, msg: e.message }); }
   };
   const [, tick] = useState(0);
   const [push, setPush] = useState({ ok: false, on: false, msg: "", cargando: false });
@@ -42,8 +49,8 @@ export default function Remedios() {
     const t = setInterval(() => tick((x) => x + 1), 60000);
     const baja = new URLSearchParams(location.search).get("baja");
     if (baja) api("recordatorios-baja", { method: "POST", body: { t: baja } }).then(() => setMail({ estado: "baja" })).catch(() => setMail({ estado: "error", error: "No pudimos dar de baja los avisos. Probá desde acá abajo." }));
-    else if (!localStorage.getItem("salud_argentina_token_v1")) setMail({ estado: "sin-cuenta" });
-    else api("mi/recordatorios-mail").then((r) => setMail({ estado: r.activo ? "on" : "off", email: r.email })).catch((e) => setMail({ estado: /cuenta|Sin sesi/.test(e.message) ? "sin-cuenta" : "error", error: e.message }));
+    else if (!localStorage.getItem("salud_argentina_token_v1") && !hasAdminToken()) setMail({ estado: "sin-cuenta" });
+    else api("mi/recordatorios-mail", { admin: comoAdmin() }).then((r) => setMail({ estado: r.activo ? "on" : "off", email: r.email || "", admin: !!r.admin })).catch((e) => setMail({ estado: /cuenta|Sin sesi/.test(e.message) ? "sin-cuenta" : "error", error: e.message }));
     return () => { window.removeEventListener("perfil:cambio", cargar); clearInterval(t); };
   }, []);
 
@@ -115,8 +122,9 @@ export default function Remedios() {
         </Card>
 
         <Card title="Avisarme a la hora">
-          {(push.on || permiso === "granted")
-            ? <p className="text-base"><Tag tone="menta">Avisos activados</Tag> Te avisamos a la hora de cada remedio.</p>
+          {(push.on || (permiso === "granted" && !push.ok))
+            ? <><p className="text-base"><Tag tone="menta">Avisos activados</Tag> {push.on ? "Te avisamos a la hora de cada remedio, aunque la app esté cerrada." : "Te avisamos mientras la web o la app estén abiertas."}</p>
+              {push.on && <button className={btn(false)} onClick={probar}>Probar un aviso ahora</button>}</>
             : permiso === "denied"
               ? <p className="text-base text-red-700">Los avisos están bloqueados en este teléfono. Tocá el candado junto a la dirección y permití las notificaciones.</p>
               : <><p className="text-base">Te avisamos con un mensaje en el teléfono a la hora de cada remedio.</p>
@@ -135,8 +143,11 @@ export default function Remedios() {
           <div className="border-t border-slate-100 dark:border-slate-800 pt-3 text-sm">
             <b>Avisos por mail</b>
             {mail.estado === "sin-cuenta" && <p>Para recibirlos por mail, <a href="/registro/" className="font-bold text-celeste-600">creá una cuenta o ingresá</a>.</p>}
-            {mail.estado === "off" && <><p>Te mandamos un mail a la hora de cada toma{mail.email ? ` a ${mail.email}` : ""}. El mail no dice qué remedio es: al servidor solo llegan tus horarios, nunca los nombres.</p><button className={btn() + " mt-2"} disabled={!lista.length} onClick={() => enviarMail(true)}>Activar avisos por mail</button></>}
+            {mail.admin && (mail.estado === "off" || mail.estado === "on") && <label className="grid gap-1 mt-1">Estás como superadmin: ¿a qué mail te los mandamos?<input type="email" value={mail.email || ""} onChange={(e) => setMail({ ...mail, email: e.target.value })} placeholder="tu mail" className={inp} /></label>}
+            {mail.estado === "off" && <><p>Te mandamos un mail a la hora de cada toma{mail.email && !mail.admin ? ` a ${mail.email}` : ""}. El mail no dice qué remedio es: al servidor solo llegan tus horarios, nunca los nombres.</p><button className={btn() + " mt-2"} disabled={!lista.length || !mail.email} onClick={() => enviarMail(true)}>Activar avisos por mail</button></>}
             {mail.estado === "on" && <><p><Tag tone="menta">Activados</Tag> Te llegan a {mail.email}. Si cambiás un horario se actualiza solo.</p><button className={btn(false) + " mt-2"} onClick={() => enviarMail(false)}>Desactivar y borrar mis horarios del servidor</button></>}
+            {(mail.estado === "off" || mail.estado === "on") && <button className={btn(false) + " mt-2 ml-2"} disabled={!mail.email} onClick={probarMail}>Mandarme un mail de prueba ahora</button>}
+            {mail.msg && <p className="mt-1">{mail.msg}</p>}
             {mail.estado === "baja" && <p><Tag tone="celeste">Listo</Tag> Ya no te vamos a mandar avisos por mail.</p>}
             {mail.estado === "error" && <p className="text-red-700">{mail.error}</p>}
           </div>
