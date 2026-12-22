@@ -4,6 +4,8 @@ declare(strict_types=1);
 require __DIR__ . '/db.php';
 require __DIR__ . '/planes.php';
 require __DIR__ . '/push.php';
+require __DIR__ . '/avisos.php';
+register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de remedios
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
 const ADMIN_EMAIL_SHA256 = '53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962';
@@ -470,7 +472,8 @@ switch ("$m $r") {
     solo_admin(); push_tablas();
     $est = json_decode((string)@file_get_contents(__DIR__ . '/push-estado.json'), true) ?: [];
     out(['ok' => true, 'dispositivos' => (int)db()->query('SELECT COUNT(*) FROM push_subs')->fetchColumn(),
-      'cron' => 'php -q ' . __DIR__ . '/push-cron.php', 'ultimo' => $est['ultimo'] ?? null]);
+      'cron' => 'php -q ' . __DIR__ . '/push-cron.php', 'ultimo' => $est['ultimo'] ?? null, 'ultimo_via' => $est['via'] ?? null,
+      'cron_mail' => 'php -q ' . __DIR__ . '/cron-remedios.php', 'mail' => @json_decode((string)@file_get_contents(__DIR__ . '/cron-estado.json'), true) ?: null]);
 
   case 'POST reclamo':
     $b = body();
@@ -837,21 +840,24 @@ switch ("$m $r") {
     out(['ok' => true, 'enviado' => $ok, 'mail_habilitado' => function_exists('mail') && !in_array('mail', $deshab, true), 'sendmail' => (string)ini_get('sendmail_path'), 'cron' => $cron]);
 
   // Avisos de remedios por mail. Guarda SOLO el mail (de la cuenta) y los horarios: nunca el nombre del remedio.
+  // El superadmin no tiene cuenta de usuario: guarda sus avisos con usuario_id 0 y su propio mail (solo el mail del dueño).
   case 'GET mi/recordatorios-mail':
-    $s = sesion(); if (!$s || !$s['usuario_id']) fail('Ingresá con tu cuenta', 401);
+    [$uid, $email] = quien_recordatorios(false);
     tabla_recordatorios();
-    $q = db()->prepare('SELECT hora, dias, hasta FROM recordatorios_mail WHERE usuario_id = ? ORDER BY hora'); $q->execute([(int)$s['usuario_id']]);
+    $q = db()->prepare('SELECT hora, dias, hasta, email FROM recordatorios_mail WHERE usuario_id = ? AND (? > 0 OR email IS NOT NULL) ORDER BY hora'); $q->execute([$uid, $uid]);
     $filas = $q->fetchAll();
-    out(['ok' => true, 'activo' => count($filas) > 0, 'email' => $s['email'], 'horarios' => $filas]);
+    out(['ok' => true, 'activo' => count($filas) > 0, 'email' => $email ?: ($filas[0]['email'] ?? null), 'superadmin' => $uid === 0, 'horarios' => $filas]);
 
   case 'POST mi/recordatorios-mail':
-    $s = sesion(); if (!$s || !$s['usuario_id']) fail('Ingresá con tu cuenta', 401);
+    [$uid, $email] = quien_recordatorios(true);
     tabla_recordatorios();
-    $uid = (int)$s['usuario_id']; $b = body();
-    db()->prepare('DELETE FROM recordatorios_mail WHERE usuario_id = ?')->execute([$uid]);
+    $b = body();
+    if ($uid === 0) db()->prepare('DELETE FROM recordatorios_mail WHERE usuario_id = 0')->execute();
+    else db()->prepare('DELETE FROM recordatorios_mail WHERE usuario_id = ?')->execute([$uid]);
     if (empty($b['activo'])) out(['ok' => true, 'activo' => false]);
+    if ($uid === 0 && !$email) fail('Escribí tu mail para recibir los avisos');
     $vistos = []; $baja = bin2hex(random_bytes(16));
-    $ins = db()->prepare('INSERT INTO recordatorios_mail (usuario_id, hora, dias, hasta, baja) VALUES (?,?,?,?,?)');
+    $ins = db()->prepare('INSERT INTO recordatorios_mail (usuario_id, email, hora, dias, hasta, baja) VALUES (?,?,?,?,?,?)');
     foreach (array_slice((array)($b['horarios'] ?? []), 0, 40) as $h) {
       $hora = (string)($h['h'] ?? '');
       if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora)) continue;
@@ -859,9 +865,18 @@ switch ("$m $r") {
       sort($dias); $dias = $dias ? implode(',', $dias) : '0,1,2,3,4,5,6';
       $hasta = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($h['hasta'] ?? '')) ? $h['hasta'] : null;
       $k = "$hora|$dias|$hasta"; if (isset($vistos[$k])) continue; $vistos[$k] = 1;
-      $ins->execute([$uid, $hora, $dias, $hasta, $baja]);
+      $ins->execute([$uid, $uid === 0 ? $email : null, $hora, $dias, $hasta, $baja]);
     }
-    out(['ok' => true, 'activo' => count($vistos) > 0, 'email' => $s['email']]);
+    out(['ok' => true, 'activo' => count($vistos) > 0, 'email' => $email]);
+
+  // Manda ya mismo un aviso de prueba, igual al de verdad, al mail de la cuenta
+  case 'POST mi/recordatorios-mail/probar':
+    [$uid, $email] = quien_recordatorios(true);
+    if (!$email) { tabla_recordatorios(); $q = db()->prepare('SELECT email FROM recordatorios_mail WHERE usuario_id = 0 AND email IS NOT NULL LIMIT 1'); $q->execute(); $email = (string)$q->fetchColumn(); }
+    if (!$email) fail('Escribí tu mail para la prueba');
+    $s = sesion();
+    $ok = mail_recordatorio($email, (string)($s['nombre'] ?? ''), date('H:i'), '', true);
+    out(['ok' => true, 'enviado' => $ok, 'email' => $email]);
 
   case 'POST recordatorios-baja':
     // Link "dejar de recibir" del mail: funciona sin iniciar sesión
@@ -915,9 +930,6 @@ switch ("$m $r") {
     fail('Ruta desconocida', 404);
 }
 
-function tabla_recordatorios(): void {
-  db()->exec("CREATE TABLE IF NOT EXISTS recordatorios_mail (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, usuario_id INT UNSIGNED NOT NULL, hora CHAR(5) NOT NULL, dias VARCHAR(20) NOT NULL, hasta DATE NULL, ultimo DATE NULL, baja CHAR(32) NOT NULL, INDEX (usuario_id), INDEX (hora), INDEX (baja)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-}
 function mandar_codigo_admin(string $email): void {
   $codigo = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
   db()->prepare('UPDATE claves_codigos SET usado = 1 WHERE email = ? AND usado = 0')->execute(["admin:$email"]);
@@ -927,6 +939,16 @@ function mandar_codigo_admin(string $email): void {
   $enviado = enviar_mail($email, $asunto, $texto);
   db()->exec('CREATE TABLE IF NOT EXISTS ajustes_privados (k VARCHAR(40) PRIMARY KEY, v TEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
   db()->prepare('REPLACE INTO ajustes_privados (k, v) VALUES (?, ?)')->execute(['ultimo_mail_admin', date('Y-m-d H:i') . ($enviado ? ' enviado' : ' falló')]);
+}
+// Quién pide los avisos por mail: [usuario_id, mail]. El superadmin usa 0 y su mail (que tiene que ser el del dueño).
+function quien_recordatorios(bool $pideMail): array {
+  $s = sesion(); if (!$s) fail('Ingresá con tu cuenta', 401);
+  if ($s['usuario_id']) return [(int)$s['usuario_id'], (string)$s['email']];
+  if ($s['rol'] !== 'superadmin') fail('Ingresá con tu cuenta', 401);
+  $email = strtolower(trim((string)(body()['email'] ?? '')));
+  if ($email === '') return [0, null];
+  if (!es_mail_admin($email)) fail('Ese no es el mail del superadmin');
+  return [0, $email];
 }
 function es_mail_admin(string $email): bool { return hash_equals(ADMIN_EMAIL_SHA256, hash('sha256', strtolower(trim($email)))); }
 // Pone la contraseña nueva del superadmin con el código del mail y devuelve una sesión.
