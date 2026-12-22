@@ -9,7 +9,7 @@ const INICIAL = [
 ];
 const TONO = { pendiente: "bg-amber-50 text-amber-800", aceptado: "bg-menta-50 text-menta-700", rechazado: "bg-red-50 text-red-700" };
 
-// Solicitudes que llegan desde "Pedir turno"; el profesional recibe un mail y acepta o rechaza acá
+// Ejemplo de cómo van a llegar las solicitudes de turno. Hoy la ficha pública solo ofrece llamar o escribir por WhatsApp.
 export default function SolicitudesTurno() {
   const [items, setItems] = useState(INICIAL);
   const set = (id, estado) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, estado } : x)));
@@ -28,7 +28,7 @@ export default function SolicitudesTurno() {
           ) : <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${TONO[x.estado]}`}>{x.estado === "aceptado" ? "Aceptado" : "Rechazado"}</span>}
         </div>
       ))}
-      <p className="text-xs text-slate-500">Te avisamos por mail cada vez que llega una solicitud. Tu WhatsApp no se muestra a los pacientes. Vista de ejemplo: todavía no se guarda.</p>
+      <p className="text-xs text-slate-500">Vista de ejemplo: los turnos por la web todavía no funcionan. Por ahora, los pacientes te llaman o te escriben desde tu ficha.</p>
     </section>
   );
 }

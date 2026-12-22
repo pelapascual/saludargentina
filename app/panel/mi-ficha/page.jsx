@@ -95,7 +95,7 @@ export default function MiFicha() {
           <L t="Nombre"><input className={inp} value={f.name || ""} onChange={(e) => set("name", e.target.value)} /></L>
           {esPro ? <L t="Especialidades"><EspecialidadesSelect valor={f.category || ""} onChange={(v) => set("category", v)} className={inp} /></L> : <L t="Rubro o especialidades"><CategoriaSelect tipo={f.type === "centro" ? "centro" : "comerciante"} valor={f.category || ""} onChange={(v) => set("category", v)} className={inp} label={false} /></L>}
           <L t="Teléfono"><input className={inp} value={f.phone || ""} onChange={(e) => set("phone", e.target.value)} placeholder="Ej: 261 555 0000" /></L>
-          <L t="WhatsApp"><input className={inp} value={f.whatsapp || ""} onChange={(e) => set("whatsapp", e.target.value)} placeholder="Ej: 2615550000" /></L>
+          <L t="WhatsApp (se ve en tu ficha)"><input className={inp} value={f.whatsapp || ""} onChange={(e) => set("whatsapp", e.target.value)} placeholder="Ej: 2615550000" /></L>
           <L t="Mail"><input type="email" className={inp} value={f.email || ""} onChange={(e) => set("email", e.target.value)} placeholder="contacto@..." /></L>
           <L t="Web"><input className={inp} value={f.web || ""} onChange={(e) => set("web", e.target.value)} placeholder="www.tusitio.com.ar" /></L>
           <L t="Instagram"><input className={inp} value={f.instagram || ""} onChange={(e) => set("instagram", e.target.value)} placeholder="@tucuenta" /></L>

@@ -56,7 +56,6 @@ export default function MapaPage() {
         selectedZone={zona}
         busqueda={q}
         onSelectEntity={ficha}
-        onBookEntity={ficha}
         userCoords={userCoords}
         onRequestGeolocation={geolocate}
         locating={locating}

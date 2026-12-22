@@ -132,7 +132,7 @@ export default function Buscar() {
         {ver("profesionales") && <Grupo titulo={t("Profesionales")} n={especialistas.length} vacio={t("No hay especialistas cargados con eso todavía. Mirá los lugares de abajo.")}>
           {especialistas.map((e) => (
             <div key={e.id} className="relative">
-              <Tarjeta conAviso dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={`${e.category} · ${e.zone}`} extra={<>{e.nextSlot && <div className="text-xs text-menta-700 font-bold mt-1">{t("Próximo turno: {s}", { s: e.nextSlot })}</div>}<Estado x={e} /></>} />
+              <Tarjeta conAviso dist={km(ubic.yo, e)} demo={e.demo} href={`/ficha/e${e.id}`} titulo={e.name} sub={`${e.category} · ${e.zone}`} extra={<><Estado x={e} /></>} />
               <div className={`absolute bottom-3 left-3 ${angosta ? (cols > 3 ? "max-sm:left-auto max-sm:right-3 max-sm:bottom-14" : "max-sm:left-2") : "max-sm:left-2 max-sm:right-14"}`}><Avisarme objetoTipo="profesional" objetoId={`e${e.id}`} nombre={e.name} link={`/ficha/e${e.id}`} className={`h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center gap-1 ${angosta ? "max-sm:w-8 max-sm:px-0 max-sm:justify-center max-sm:gap-0 max-sm:text-[0px]" : "max-sm:max-w-full max-sm:px-2 max-sm:[.font-xlarge_&]:px-1.5 max-sm:[.font-xlarge_&]:text-[13px] max-sm:overflow-hidden max-sm:whitespace-nowrap max-sm:[&_svg]:hidden"}`} wrapClass={angosta ? "" : "max-sm:max-w-full"} /></div>
             </div>
           ))}

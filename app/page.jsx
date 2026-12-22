@@ -4,7 +4,7 @@ import useAppData from "../lib/useAppData";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Mic, MapPin, Phone, ShoppingBag } from "lucide-react";
+import { Mic, MapPin, ShoppingBag } from "lucide-react";
 import { useRouter } from "next/navigation";
 import InteractiveMapSection from "../components/InteractiveMapSection";
 import SiteHeader from "../components/SiteHeader";
@@ -135,7 +135,6 @@ export default function HomePage() {
         pharmacies={data.pharmacies}
         selectedZone="todas"
         onSelectEntity={(e) => router.push(`/ficha/${(data.pharmacies || []).includes(e) ? "f" : "e"}${e.id}`)}
-        onBookEntity={(e) => router.push(`/ficha/${(data.pharmacies || []).includes(e) ? "f" : "e"}${e.id}`)}
         userCoords={coords}
         onRequestGeolocation={() => navigator.geolocation && navigator.geolocation.getCurrentPosition((p) => setCoords({ lat: p.coords.latitude, lng: p.coords.longitude }))}
         locating={false}
@@ -163,7 +162,6 @@ export default function HomePage() {
               <Link href={`/ficha/e${e.id}`} key={e.id} className="text-noche dark:text-slate-100 bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 flex flex-col">
                 <div className={`h-32 ${TINTS[i % TINTS.length]} flex items-end p-3 gap-1.5`}>
                   {i === 0 && <span className="text-xs font-bold px-2 py-1 rounded-lg bg-noche text-white">{t("Destacado")}</span>}
-                  {e.nextSlot && <span className="text-xs font-bold px-2 py-1 rounded-lg bg-menta text-[#0B1A30]">{e.nextSlot}</span>}
                   <span className="ml-auto"><Compartir titulo={e.name} url={`/ficha/e${e.id}`} /></span>
                 </div>
                 <div className="p-4 flex flex-col gap-1.5 flex-1">
@@ -214,21 +212,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section className="grid gap-5">
-          <div className="bg-noche text-white rounded-3xl p-6 flex flex-col">
-            <p className="text-xs font-extrabold text-menta tracking-wider">{t("HOY")}</p>
-            <h2 className="text-2xl font-extrabold mt-1 mb-2">{t("Farmacias de turno")}</h2>
-            {(data.pharmacies || []).map((p) => (
-              <div key={p.id} className="flex justify-between items-center gap-3 py-3 border-b border-noche-3">
-                <Link href={`/ficha/f${p.id}`} className="text-white"><div className="font-bold">{p.name}</div><div className="text-sm text-slate-400">{p.address} · {p.hours}</div></Link>
-                <div className="flex gap-2 shrink-0"><Compartir titulo={p.name} url={`/ficha/f${p.id}`} className="w-10 h-10 rounded-xl bg-noche-2 flex items-center justify-center text-celeste" />
-                <a href={`tel:${(p.phone || "").replace(/\s/g, "")}`} aria-label={t("Llamar a {n}", { n: p.name })} className="w-10 h-10 rounded-xl bg-noche-2 flex items-center justify-center text-menta"><Phone className="w-4 h-4" /></a></div>
-              </div>
-            ))}
-            <a href={`https://wa.me/?text=${encodeURIComponent("Farmacias de turno hoy en Salud Argentina: https://saludargentina.com.ar")}`} className="text-menta font-bold mt-4">{t("Compartir por WhatsApp →")}</a>
-          </div>
-        </section>
-
         <section className="flex flex-col gap-4">
           <SectionTitle t={t} k="Buscá por|especialidad" href="/buscar" link={t("Ver todas")} cols={<Columnas value={colEsp} onChange={setColEsp} opciones={[2, 3, 4, 6]} />} />
           <div className={`${gridCols(colEsp, "grid-cols-2", colEspOk)} gap-3`}>
@@ -273,7 +256,7 @@ export default function HomePage() {
       </footer>
 
       <PedirNombre onNombre={setNombre} />
-      <HealthSearchBot data={data} lang="es" onSelectEntity={() => {}} onBookEntity={() => {}} />
+      <HealthSearchBot data={data} lang="es" onSelectEntity={() => {}} />
     </div>
   );
 }
