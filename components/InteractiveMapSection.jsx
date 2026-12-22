@@ -330,12 +330,13 @@ export default function InteractiveMapSection({
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8 py-0 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-6">
-        <div className="lg:col-span-12 relative sm:rounded-3xl overflow-hidden sm:border border-slate-200 dark:border-slate-700 shadow-sm bg-slate-100">
+      {/* El mapa va de borde a borde; la tarjeta y el zoom quedan alineados con el contenido centrado (.mapa-ancho en globals.css) */}
+      <div className="mapa-ancho sm:pt-6">
+        <div className="relative overflow-hidden sm:border-y border-slate-200 dark:border-slate-700 shadow-sm bg-slate-100">
           <div ref={mapContainerRef} className="w-full h-[58vh] sm:h-[490px] z-10" />
 
           {activePoint && (
-            <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-auto sm:max-w-md z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-slate-200 dark:border-slate-700">
+            <div className="mapa-tarjeta absolute bottom-3 left-3 right-3 sm:bottom-4 sm:right-auto sm:max-w-md z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-4 shadow-xl border border-slate-200 dark:border-slate-700">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <span className="text-xs font-extrabold uppercase tracking-wider text-menta-700 dark:text-menta">
@@ -394,8 +395,10 @@ export default function InteractiveMapSection({
             </div>
           )}
         </div>
+      </div>
 
-        <div className="lg:col-span-12 flex flex-col px-4 sm:px-0 pb-4">
+      <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8 pt-3 sm:py-6">
+        <div className="flex flex-col px-4 sm:px-0 pb-4">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2"><div>
             <h3 className="text-lg font-extrabold text-slate-900 dark:text-white">
               {selectedZone && selectedZone !== "todas" ? `En ${selectedZone}` : "Cerca"} ({filteredPoints.length})
