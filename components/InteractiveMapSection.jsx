@@ -4,11 +4,14 @@ import { TILE_URL, TILE_ATTR } from "../lib/leaflet";
 import Deslizar from "./Deslizar";
 import Columnas, { useColumnas, gridCols } from "./Columnas";
 import { esInfantil, esMaternidad } from "../lib/infantil";
-import { enZona, zonaCanonica } from "../lib/zonas";
+import { zonaCanonica } from "../lib/zonas";
 import { agruparPines, ZOOM_SIN_GRUPOS } from "../lib/agruparPines";
+import { entender, enZona } from "../lib/busqueda";
+import { URL_TURNOS } from "../lib/turnos";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapPin, Navigation, Phone, Calendar, ExternalLink, Baby } from "lucide-react";
+import { linkLlamar } from "../lib/contacto";
+import { MapPin, Navigation, Phone, ExternalLink, Baby } from "lucide-react";
 
 const ZONE_CENTERS = {
   todas: { lat: -32.93, lng: -68.84, zoom: 12, label: "Gran Mendoza" },
@@ -29,7 +32,6 @@ export const CAPAS = [
   ["vacunatorio", "Vacunatorios", "#6B4FC8", "V"],
   ["geriatrico", "Geriátricos", "#8A6D1F", "G"],
   ["farmacia", "Farmacias", "#0E7A55", "F"],
-  ["farmacia_turno", "Farmacias de turno", "#0B5E43", "F"],
   ["comercio", "Negocios", "#A15C00", "$"]
 ];
 export function capaDe(e) {
@@ -48,7 +50,6 @@ export function capaDe(e) {
   if (/cl[ií]nica|sanatorio/.test(t)) return "clinica";
   return "centro";
 }
-const esDeTurno = (p) => p.deTurno ?? /turno/i.test(p.hours || "");
 
 // Pin tipo gota, con color por rubro y letra adentro
 export function pinIcon(L, color, glyph, selected) {
@@ -95,7 +96,6 @@ export default function InteractiveMapSection({
   selectedZone,
   busqueda = "",
   onSelectEntity,
-  onBookEntity,
   userCoords,
   onRequestGeolocation,
   locating,
@@ -106,7 +106,7 @@ export default function InteractiveMapSection({
   useEffect(() => { if (capaInicial) setMapFilter(capaInicial); }, [capaInicial]);
   const [esp, setEsp] = useState(""); // especialidad, solo para profesionales
   const [radio, setRadio] = useState(5); // km alrededor tuyo cuando usás "Cerca mío"
-  const [cercaTipo, setCercaTipo] = useState("farmacia_turno");
+  const [cercaTipo, setCercaTipo] = useState("hospital");
   const [activePinId, setActivePinId] = useState(null);
   const [cols, setCols, colsOk] = useColumnas("inicio_cerca", 3);
   const [mostrar, setMostrar] = useState(previa || 12); // tarjetas visibles en la lista; "Mostrar más" suma 12
@@ -119,14 +119,12 @@ export default function InteractiveMapSection({
     const entPoints = (entities || []).map((e, idx) => ({
       id: e.id,
       kind: capaDe(e),
-      turno: capaDe(e) === "farmacia" && esDeTurno(e),
       title: e.name,
       subtitle: `${e.category}${e.matricula ? " • " + e.matricula : ""}`,
       zone: e.zone,
       address: e.address,
       lat: Number(e.lat) || null,
       lng: Number(e.lng) || null,
-      nextSlot: e.nextSlot,
       insurances: e.insurances || [],
       rating: e.rating || "4.9",
       phone: e.phone,
@@ -137,14 +135,12 @@ export default function InteractiveMapSection({
       id: p.id,
       kind: "farmacia",
       tabla: "f",
-      turno: esDeTurno(p),
       title: p.name,
-      subtitle: p.hours || "Farmacia de Turno 24 hs",
+      subtitle: p.hours || "Farmacia",
       zone: p.zone || p.area,
       address: p.address,
       lat: Number(p.lat) || null,
       lng: Number(p.lng) || null,
-      nextSlot: "Abierta 24 hs",
       insurances: [],
       rating: "4.9",
       phone: p.phone,
@@ -158,18 +154,18 @@ export default function InteractiveMapSection({
   }, [entities, pharmacies]);
 
   const filteredPoints = useMemo(() => {
+    const b = entender(busqueda, { entities, pharmacies });
     return allPoints
       .filter((pt) => {
         const matchCat =
           mapFilter === "todos" ||
           (mapFilter === "chicos" && pt.tabla !== "f" && esInfantil(pt.raw)) ||
           (mapFilter === "maternidad" && pt.tabla !== "f" && esMaternidad(pt.raw)) ||
-          (mapFilter === "farmacia_turno" ? pt.kind === "farmacia" && pt.turno : pt.kind === mapFilter);
+          pt.kind === mapFilter;
         const matchZone =
-          enZona(pt.raw, selectedZone);
+          !selectedZone || selectedZone === "todas" || enZona(pt.raw, selectedZone, pt.tabla === "f" ? "farmacia" : "ficha");
         const matchEsp = !esp || (pt.kind === "profesional" && (pt.raw.category || "") === esp);
-        const sinTilde = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        const matchQ = !busqueda || sinTilde(busqueda).split(/\s+/).filter(Boolean).every((w) => sinTilde(`${pt.title} ${pt.subtitle} ${pt.raw.category || ""} ${pt.raw.subtipo || ""} ${(pt.raw.tags || []).join(" ")}`).includes(w));
+        const matchQ = b.vacia || b.puntos(pt.raw, pt.tabla === "f" ? "farmacia" : "ficha") > 0;
         return matchCat && matchZone && matchEsp && matchQ;
       })
       .map((pt) => ({
@@ -240,7 +236,7 @@ export default function InteractiveMapSection({
     const layer = markersLayerRef.current;
     if (!L || !map || !layer) return;
 
-    const capa = (pt) => CAPAS.find((c) => c[0] === (pt.kind === "farmacia" && pt.turno ? "farmacia_turno" : pt.kind)) || CAPAS[0];
+    const capa = (pt) => CAPAS.find((c) => c[0] === pt.kind) || CAPAS[0];
 
     const dibujar = () => {
       layer.clearLayers();
@@ -306,14 +302,14 @@ export default function InteractiveMapSection({
 
   const counts = useMemo(() => {
     const c = {};
-    allPoints.forEach((p) => { c[p.kind] = (c[p.kind] || 0) + 1; if (p.turno) c.farmacia_turno = (c.farmacia_turno || 0) + 1; if (p.tabla !== "f" && esInfantil(p.raw)) c.chicos = (c.chicos || 0) + 1; if (p.tabla !== "f" && esMaternidad(p.raw)) c.maternidad = (c.maternidad || 0) + 1; });
+    allPoints.forEach((p) => { c[p.kind] = (c[p.kind] || 0) + 1; if (p.tabla !== "f" && esInfantil(p.raw)) c.chicos = (c.chicos || 0) + 1; if (p.tabla !== "f" && esMaternidad(p.raw)) c.maternidad = (c.maternidad || 0) + 1; });
     return c;
   }, [allPoints]);
   const [cercaOpen, setCercaOpen] = useState(false);
   const especialidades = useMemo(() => [...new Set(allPoints.filter((p) => p.kind === "profesional").map((p) => p.raw.category).filter(Boolean))].sort(), [allPoints]);
   const chip = (on) => `shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[13px] sm:text-sm font-bold transition ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200"}`;
 
-  // Botones por tipo de lugar: arriba del mapa y también abajo de «Cerca»
+  // Botones por tipo de lugar: arriba del mapa y, en /mapa, también abajo de «Cerca» (en el inicio van una sola vez)
   const tipos = (
     <>
           <button onClick={() => { setMapFilter("todos"); setEsp(""); setRadio(0); }} className={chip(mapFilter === "todos")}>Todo ({allPoints.length})</button>
@@ -322,6 +318,8 @@ export default function InteractiveMapSection({
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: color }} /> {label} ({counts[k]})
             </button>
           ))}
+          {/* Los turnos cambian cada día y van en su propio listado por fecha */}
+          <a href={URL_TURNOS} className={chip(false)}>🌙 Farmacias de turno</a>
           {/* Sección Infantil: juntan pediatras, odontopediatras, vacunatorios y lugares que atienden chicos, y las maternidades */}
           {[["chicos", "Para chicos"], ["maternidad", "Maternidades"]].filter(([k]) => counts[k]).map(([k, label]) => (
             <button key={k} onClick={() => { setMapFilter(k); setEsp(""); }} className={chip(mapFilter === k)}>
@@ -430,12 +428,11 @@ export default function InteractiveMapSection({
                     >
                       Ver ficha
                     </button>
-                    <button
-                      onClick={() => onBookEntity(activePoint.raw)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-noche hover:bg-menta-700 text-white text-xs font-bold transition"
-                    >
-                      <Calendar className="w-3.5 h-3.5" /> Pedir turno
-                    </button>
+                    {linkLlamar(activePoint.phone) && (
+                      <a href={linkLlamar(activePoint.phone)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-noche hover:bg-menta-700 text-white text-xs font-bold transition">
+                        <Phone className="w-3.5 h-3.5" /> Llamar
+                      </a>
+                    )}
                   </>
                 )}
               </div>
@@ -454,7 +451,7 @@ export default function InteractiveMapSection({
               Tocá una tarjeta para ver la ficha del lugar{!previa && sinPin > 0 && `. ${sinPin.toLocaleString("es-AR")} todavía no ${sinPin === 1 ? "tiene" : "tienen"} el punto en el mapa: ${sinPin === 1 ? "está" : "están"} al final de la lista`}
             </p>
           </div><Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} /></div>
-          <Deslizar fuera="mb-3" className="flex items-center gap-1.5 sm:gap-2 -mx-1 px-1 pb-1">{tipos}</Deslizar>
+          {!previa && <Deslizar fuera="mb-3" className="flex items-center gap-1.5 sm:gap-2 -mx-1 px-1 pb-1">{tipos}</Deslizar>}
 
           <div className={`${gridCols(cols, "grid-cols-1", colsOk)} gap-3 content-start`}>
             {filteredPoints.slice(0, mostrar).map((pt) => {
@@ -484,22 +481,7 @@ export default function InteractiveMapSection({
                   </div>
                   <p className="text-xs font-semibold text-menta-700 dark:text-menta mt-0.5">{pt.subtitle}</p>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{pt.address}{!(pt.lat && pt.lng) && <span className="text-slate-400"> · sin punto en el mapa</span>}</p>
-                  <div className="mt-2.5 flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-menta-700 dark:text-menta">{pt.nextSlot}</span>
-                    {pt.kind === "farmacia" ? (
-                      <span className="text-xs font-bold text-menta-700 dark:text-menta">Ver ficha →</span>
-                    ) : (
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault(); e.stopPropagation();
-                          onBookEntity(pt.raw);
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-noche hover:bg-menta-700 text-white text-xs font-bold transition"
-                      >
-                        Pedir turno
-                      </button>
-                    )}
-                  </div>
+                  <div className="mt-2.5 flex justify-end"><span className="text-xs font-bold text-menta-700 dark:text-menta">Ver ficha →</span></div>
                   </div>
                 </a>
               );

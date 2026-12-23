@@ -4,7 +4,7 @@ import useAppData from "../../lib/useAppData";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Search, MapPin, ShieldCheck, Star, Video, Phone } from "lucide-react";
+import { Search, MapPin, ShieldCheck, Star, Video } from "lucide-react";
 import { MEDIOS } from "../../components/MediosPago";
 import { linkMatricula } from "../../lib/matricula";
 import Avisarme from "../../components/Avisarme";
@@ -12,8 +12,9 @@ import Compartir from "../../components/Compartir";
 import { useUbicacion, ordenar, km, kmTexto } from "../../lib/cerca";
 import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
 import SiteHeader from "../../components/SiteHeader";
-import PedirTurno, { DISPONIBLE } from "../../components/PedirTurno";
+import Contacto from "../../components/Contacto";
 import { loadAppData } from "../../lib/store";
+import { entender, ordenados } from "../../lib/busqueda";
 import { DEFAULT_SALUD_DATA } from "../../data/seedData";
 
 import { OBRAS_SOCIALES as OBRAS } from "../../lib/obrasSociales";
@@ -35,7 +36,6 @@ export default function Profesionales() {
   const [esp, setEsp] = useState([]);
   const [tele, setTele] = useState(false);
   const [presencial, setPresencial] = useState(false);
-  const [hoy, setHoy] = useState(false);
   const [pagos, setPagos] = useState([]);
   const [orden, setOrden] = useState("relevancia");
   const ubic = useUbicacion();
@@ -45,17 +45,15 @@ export default function Profesionales() {
   const especialidades = [...new Set(pros.map((p) => p.category))];
   const zonas = [...new Set(pros.map((p) => p.zone))];
 
-  const lista = useMemo(() => ordenar(pros.filter((p) => {
-    const txt = `${p.name} ${p.category} ${(p.expertoEn || []).join(" ")}`.toLowerCase();
-    if (q && !txt.includes(q.toLowerCase())) return false;
+  const b = useMemo(() => entender(q, data), [q, data]);
+  const lista = useMemo(() => ordenar(ordenados(pros, (p) => (b.vacia ? 1 : b.puntos(p))).filter((p) => {
     if (zona && p.zone !== zona) return false;
     if (obra && !(p.insurances || []).includes(obra)) return false;
     if (esp.length && !esp.includes(p.category)) return false;
     if (tele && !p.telemedicina) return false;
-    if (hoy && !/hoy/i.test(p.nextSlot || "")) return false;
     if (pagos.length && !pagos.every((m) => (p.mediosPago || []).includes(m))) return false;
     return true;
-  }), orden, ubic.yo), [pros, q, zona, obra, esp, tele, hoy, pagos, orden, ubic.yo]);
+  }), orden, ubic.yo), [pros, q, zona, obra, esp, tele, pagos, orden, ubic.yo]);
 
   const cerca = () => { setZona(""); cambiarOrden("cerca"); };
   const field = "h-12 bg-white rounded-xl flex items-center gap-2 px-3 text-noche";
@@ -81,7 +79,6 @@ export default function Profesionales() {
 
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-wrap gap-6">
         <aside className="flex-[1_1_220px] max-w-[260px] flex flex-col gap-5 self-start bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5">
-          <div><h2 className="font-extrabold text-sm mb-1">Disponibilidad</h2><Check label="Turno hoy" on={hoy} set={setHoy} /></div>
           <div><h2 className="font-extrabold text-sm mb-1">Especialidad</h2>
             {especialidades.map((e) => <Check key={e} label={e} on={esp.includes(e)} set={(v) => setEsp((xs) => v ? [...xs, e] : xs.filter((x) => x !== e))} />)}</div>
           <div><h2 className="font-extrabold text-sm mb-1">Canal</h2>
@@ -123,23 +120,10 @@ export default function Profesionales() {
                   <span className="text-xs font-bold text-slate-500">{p.modalidad}</span>
                 </div>
                 <div className="text-xs text-slate-500">{p.address}</div>
-                <div className="text-xs font-bold text-slate-500 mt-1">Turnos disponibles · confirmación del profesional</div>
-                <div className="grid grid-cols-3 gap-2">
-                  {DISPONIBLE.map((d, di) => (
-                    <div key={d.dia} className="flex flex-col gap-1.5">
-                      <span className="text-xs font-bold text-center">{d.dia}</span>
-                      {d.horas.slice(0, 3).map((h) => (
-                        <PedirTurno key={h} nombre={p.name} obrasSociales={p.insurances || []} lugares={(p.sedes || []).map((sd) => ({ nombre: sd.nombre || "Lugar", direccion: sd.direccion }))} presetDia={di} presetHora={h} label={h}
-                          className={`h-9 rounded-lg bg-celeste-50 text-celeste-600 ${cols > 2 ? "text-xs" : cols > 1 ? "text-xs" : "text-sm"} font-bold hover:bg-celeste hover:text-noche`} />
-                      ))}
-                    </div>
-                  ))}
-                </div>
                 <div className="flex flex-wrap gap-2 mt-1">
-                  {p.showWhatsapp && p.phone && <a href={`tel:${p.phone}`} className="flex-1 h-10 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center justify-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
+                  <Contacto item={p} sedes={p.sedes || []} className="flex-1 basis-[7rem] h-10 rounded-xl text-sm" />
                   <Compartir titulo={p.name} url={`/ficha/e${p.id}`} className="h-10 w-10 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center" />
                   <Avisarme objetoTipo="profesional" objetoId={`e${p.id}`} nombre={p.name} link={`/ficha/e${p.id}`} className="h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center gap-1.5" />
-                  <PedirTurno nombre={p.name} obrasSociales={p.insurances || []} lugares={(p.sedes || []).map((sd) => ({ nombre: sd.nombre || "Lugar", direccion: sd.direccion }))} label="Reservar" className="flex-1 basis-[7rem] h-10 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm" />
                 </div>
               </div>
             </article>

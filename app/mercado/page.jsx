@@ -11,10 +11,10 @@ import Compartir from "../../components/Compartir";
 import { km as kmLib, kmTexto } from "../../lib/cerca";
 import { vendedorDe } from "../../lib/productoCampos";
 import { estadoAhora } from "../../lib/horarios";
+import { entender, ordenados } from "../../lib/busqueda";
 import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
 
 // Mercado: productos de los comercios de salud, con filtros y "Avisarme" por precio o stock.
-const norm = (t) => (t || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const pesos = (n) => "$" + Number(n || 0).toLocaleString("es-AR");
 const campo = "h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
 
@@ -50,9 +50,8 @@ export default function Mercado() {
   const zonas = useMemo(() => [...new Set(tiendas.map((c) => c.zone).filter(Boolean))].sort(), [tiendas]);
   const dist = (p) => { const c = vendedorDe(p, data); return yo && c && c.lat && c.lng ? kmLib(yo, c) : null; };
   const lista = useMemo(() => {
-    const ws = norm(q).split(/\s+/).filter(Boolean);
-    const r = productos.filter((p) =>
-      (!ws.length || ws.every((w) => norm(`${p.name} ${p.category} ${p.descripcion || ""} ${vendedorDe(p, data)?.name || ""}`).includes(w))) &&
+    const b = entender(q, data);
+    const r = ordenados(productos, (p) => (b.vacia ? 1 : b.puntos(p, "producto", vendedorDe(p, data)?.name))).filter((p) =>
       (!cat || p.category === cat) && (!negocio || vendedorDe(p, data)?.href === negocio) && (!rubro || vendedorDe(p, data)?.category === rubro) && (!zona || vendedorDe(p, data)?.zone === zona) && (!marca || p.marca === marca) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto) && (!max || Number(p.price) <= Number(max)) && (!stock || p.tipo === "servicio" || Number(p.stock) > 0));
     if (orden === "menor") r.sort((a, b) => a.price - b.price);
     if (orden === "mayor") r.sort((a, b) => b.price - a.price);

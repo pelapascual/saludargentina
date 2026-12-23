@@ -4,6 +4,8 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+  schedule:
+    - cron: '0 8 * * *' # todos los días a las 5 (Mendoza): farmacias de turno al día
 
 # Un solo deploy a la vez: dos subidas juntas por FTP se pisan y el hosting corta
 concurrency:
@@ -24,6 +26,13 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+
+      # Si la fuente no responde, el sitio sale igual con los turnos que ya tenía
+      - name: Actualizar farmacias de turno
+        continue-on-error: true
+        run: |
+          pip install --quiet pdfplumber
+          python scripts/turnos.py
 
       - name: Build static site
         run: npm run build

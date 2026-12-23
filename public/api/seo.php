@@ -150,6 +150,16 @@ function migas(array $m): array {
 // ---------- Guías: /guia/{categoria}/{provincia}/{zona}/ ----------
 const SUBTIPOS = ['hospital' => ['Hospitales', 'Hospital'], 'clinica' => ['Clínicas', 'Clínica'], 'salita' => ['Salitas y centros de salud', 'Centro de salud'],
   'centro' => ['Centros médicos', 'Centro médico'], 'vacunatorio' => ['Vacunatorios', 'Vacunatorio'], 'geriatrico' => ['Geriátricos y residencias', 'Geriátrico'], 'maternidad' => ['Maternidades', 'Maternidad'], 'consultorio' => ['Consultorios', 'Consultorio'], 'guardia' => ['Guardias', 'Guardia']];
+// Farmacias de turno de hoy por zona, del cronograma oficial (turnos.json, lo arma scripts/turnos.py)
+function turnos_de_hoy(): array {
+  static $t = null; if ($t !== null) return $t;
+  $hoy = new DateTime('now', new DateTimeZone('America/Argentina/Buenos_Aires'));
+  $j = json_decode((string)@file_get_contents(__DIR__ . '/../turnos.json'), true) ?: [];
+  $t = [];
+  foreach ($j['meses'][$hoy->format('Y-m')] ?? [] as $z)
+    if ($f = $z['dias'][$hoy->format('j')] ?? []) $t[] = ['zona' => $z['departamento'], 'lugar' => $z['zona'], 'nota' => $z['nota'], 'farmacias' => $f];
+  return $t;
+}
 function grupos(): array {
   static $g = null; if ($g !== null) return $g;
   $pdo = db(); if (!$pdo) return $g = [];
@@ -161,8 +171,8 @@ function grupos(): array {
     if (isset(SUBTIPOS[$r['subtipo']])) $g[] = ['categoria' => SUBTIPOS[$r['subtipo']][0], 'provincia' => $r['provincia'], 'zona' => $r['zona'], 'n' => $r['n'], 'prof' => 0, 'sub' => $r['subtipo']];
   // Farmacias (y las de turno) también tienen su guía por zona
   $prov = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(datos, '$.provincia')), 'Mendoza')";
-  foreach ($pdo->query("SELECT 'Farmacias' categoria, $prov provincia, zona, COUNT(*) n, 0 prof FROM farmacias WHERE zona <> '' GROUP BY 2, zona
-    UNION ALL SELECT 'Farmacias de turno', $prov, zona, COUNT(*), 0 FROM farmacias WHERE zona <> '' GROUP BY 2, zona") as $r) $g[] = $r;
+  foreach ($pdo->query("SELECT 'Farmacias' categoria, $prov provincia, zona, COUNT(*) n, 0 prof FROM farmacias WHERE zona <> '' GROUP BY 2, zona") as $r) $g[] = $r;
+  foreach (turnos_de_hoy() as $z) $g[] = ['categoria' => 'Farmacias de turno', 'provincia' => 'Mendoza', 'zona' => $z['zona'], 'n' => count($z['farmacias']), 'prof' => 0];
   return $g;
 }
 // Cómo lo busca la gente: «Cardiología» → «Cardiólogos», «Pediatría» → «Pediatras»
@@ -193,6 +203,8 @@ function guia(string $ruta): void {
     pagina_guia('Guía de salud de Argentina: especialidades y lugares', 'Todas las especialidades, clínicas, hospitales, centros de salud y farmacias, ordenados por provincia y zona.',
       'Guía de salud', '/guia/', [['Inicio', '/'], ['Guía', '/guia/']], [], ['Especialidades y tipos de lugar' => $links], count($cats) > 0);
   }
+  if (!$sel && ($p[0] ?? '') === 'farmacias-de-turno') pagina_guia('Farmacias de turno en Mendoza', 'Elegí el día y tu zona en el buscador para ver las farmacias de turno.', 'Farmacias de turno', '/guia/farmacias-de-turno/',
+    [['Inicio', '/'], ['Guía', '/guia/'], ['Farmacias de turno', '/guia/farmacias-de-turno/']], [], [], false);
   if (!$sel) pagina_guia('No encontramos esta guía', 'Probá con el buscador.', 'No encontramos esta guía', '/guia/', [['Inicio', '/'], ['Guía', '/guia/']], [], [], false, 404);
   $cat = $sel[0]['categoria']; $prov = isset($p[1]) ? $sel[0]['provincia'] : null; $zona = isset($p[2]) ? $sel[0]['zona'] : null;
   $donde = $zona ? "$zona, $prov" : ($prov ?: 'Argentina');
@@ -213,12 +225,17 @@ function guia(string $ruta): void {
   }
   // Fichas del lugar (hasta 60, primero las verificadas y con más datos)
   $farm = in_array($cat, ['Farmacias', 'Farmacias de turno'], true);
-  if ($farm) {
-    $w = $cat === 'Farmacias de turno' ? ['de_turno = 1'] : ['1'];
+  $items = [];
+  if ($cat === 'Farmacias de turno') {
+    $q = null;
+    foreach (turnos_de_hoy() as $z) if (!$zona || $z['zona'] === $zona) foreach ($z['farmacias'] as $f)
+      $items[] = ['pre' => '', 'id' => 0, 'nombre' => "Farmacia {$f['n']}", 'direccion' => ['noche' => 'Día y noche', '24' => 'Hasta las 24 hs', '22' => 'Hasta las 22 hs'][$f['h']] ?? $z['nota'], 'zona' => $z['lugar'], 'telefono' => '', 'verificado' => 1];
+  } elseif ($farm) {
+    $w = ['1'];
     $a = [];
     if ($prov) { $w[] = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(datos, '$.provincia')), 'Mendoza') = ?"; $a[] = $prov; }
     if ($zona) { $w[] = 'zona = ?'; $a[] = $zona; }
-    $q = db()->prepare("SELECT 'f' pre, id, nombre, direccion, zona, telefono, de_turno verificado FROM farmacias WHERE " . SIN_DEMO . ' AND ' . implode(' AND ', $w) . ' ORDER BY de_turno DESC, nombre LIMIT 60');
+    $q = db()->prepare("SELECT 'f' pre, id, nombre, direccion, zona, telefono, 0 verificado FROM farmacias WHERE " . SIN_DEMO . ' AND ' . implode(' AND ', $w) . ' ORDER BY nombre LIMIT 60');
   } else {
     // Una categoría general («Cardiología y vascular») incluye sus subcategorías («Cardiología / …») y las fichas con varias especialidades («… · …»)
     $w = !empty($sel[0]['sub']) ? ['subtipo = ?'] : ['(categoria = ? OR categoria LIKE ? OR categoria LIKE ?)']; $a = !empty($sel[0]['sub']) ? [$sel[0]['sub']] : [$cat, $cat . ' / %', '% · ' . $cat . '%'];
@@ -227,7 +244,7 @@ function guia(string $ruta): void {
     $q = db()->prepare("SELECT 'e' pre, id, nombre, direccion, zona, telefono, verificado FROM entidades WHERE " . SIN_DEMO . ' AND ' . implode(' AND ', $w)
       . ' ORDER BY verificado DESC, (telefono IS NOT NULL AND telefono <> \'\') DESC, nombre LIMIT 60');
   }
-  $q->execute($a); $items = $q->fetchAll();
+  if ($q) { $q->execute($a); $items = $q->fetchAll(); }
   if ($zona) { // otras especialidades en la misma zona
     $otras = [];
     foreach (grupos() as $g) if ($g['zona'] === $zona && $g['provincia'] === $prov && $g['categoria'] !== $cat)
@@ -238,17 +255,16 @@ function guia(string $ruta): void {
   $prof = array_sum(array_column($sel, 'prof')) > 0;
   $busca = como_se_busca($cat, $prof);
   $titulo = "$busca en $donde";
-  if ($cat === 'Farmacias de turno') $desc = corto("Farmacias de turno hoy en $donde: dirección, teléfono y mapa para llegar. Abiertas ahora, actualizado todos los días en Salud Argentina.", 155);
-  elseif ($farm) $desc = corto("$total farmacias en $donde con dirección, teléfono, horarios y mapa. Mirá cuáles están de turno y abiertas ahora en Salud Argentina.", 155);
+  if ($cat === 'Farmacias de turno') $desc = corto("Farmacias de turno hoy en $donde, por zona, según el cronograma del Ministerio de Salud de Mendoza.", 155);
+  elseif ($farm) $desc = corto("$total farmacias en $donde con dirección, teléfono, horarios y mapa en Salud Argentina.", 155);
   else $desc = corto("$total " . ($prof ? ($total === 1 ? 'profesional' : 'profesionales') : ($total === 1 ? 'lugar' : 'lugares')) . " de " . mb_strtolower($cat)
     . " en $donde: " . ($prof ? 'matrícula, obras sociales, horarios, dónde atiende' : 'dirección, teléfono, horarios, obras sociales') . ' y mapa. Encontrá el más cerca tuyo.', 155);
-  if ($cat === 'Farmacias de turno' && !$items) $listas = ['Hoy todavía no hay farmacias de turno cargadas acá. Mirá todas las farmacias de la zona:' => [['/guia/farmacias/' . implode('/', array_slice($p, 1)) . '/', 'Farmacias en ' . $donde, $total]]] + $listas;
   pagina_guia($titulo, $desc, $titulo, end($migas)[1], $migas, $items, $listas, $total >= 2 || !$zona || $farm);
 }
 function pagina_guia(string $titulo, string $desc, string $h1, string $ruta, array $migas, array $items, array $listas, bool $indexar, int $code = 200): void {
   $s = S(); $canon = base() . $ruta;
   $ld = [migas(array_map(fn($m) => [$m[0], base() . $m[1]], $migas))];
-  if ($items) $ld[] = ['@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $h1, 'numberOfItems' => count($items),
+  if ($items && $items[0]['id']) $ld[] = ['@context' => 'https://schema.org', '@type' => 'ItemList', 'name' => $h1, 'numberOfItems' => count($items),
     'itemListElement' => array_map(fn($it, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'url' => base() . '/ficha/' . $it['pre'] . $it['id'] . '/', 'name' => $it['nombre']], $items, array_keys($items))];
   $robots = (!principal() || !$indexar) ? 'noindex, follow' : 'index, follow';
   ob_start(); ?>
@@ -284,10 +300,10 @@ footer{margin-top:40px;border-top:1px solid var(--bd);color:var(--mu);font-size:
 <nav class="m" aria-label="Migas"><?= implode(' › ', array_map(fn($m) => '<a href="' . e($m[1]) . '">' . e($m[0]) . '</a>', $migas)) ?></nav>
 <h1><?= e($h1) ?></h1>
 <p class="lead"><?= e($desc) ?></p>
-<a class="cta" href="/mapa/?q=<?= rawurlencode($migas[2][0] ?? '') ?>">Ver en el mapa cerca mío</a><a class="cta s" href="/buscar/?q=<?= rawurlencode($migas[2][0] ?? '') ?>">Buscar y filtrar</a>
+<?php if (str_starts_with($ruta, '/guia/farmacias-de-turno/')): ?><a class="cta" href="/buscar/?tipo=farmacias&amp;turno=1">Elegir día y zona</a><?php else: ?><a class="cta" href="/mapa/?q=<?= rawurlencode($migas[2][0] ?? '') ?>">Ver en el mapa cerca mío</a><a class="cta s" href="/buscar/?q=<?= rawurlencode($migas[2][0] ?? '') ?>">Buscar y filtrar</a><?php endif; ?>
 <?php if ($items): ?><div class="g">
-<?php foreach ($items as $it): ?><article class="it"><h3><a href="/ficha/<?= $it['pre'] . (int)$it['id'] ?>/"><?= e($it['nombre']) ?></a></h3>
-<?php if ($it['verificado']): ?><span class="ok"><?= $it['pre'] === 'f' ? '● De turno' : '✓ Verificado' ?></span><?php endif; ?>
+<?php foreach ($items as $it): ?><article class="it"><h3><?php if ($it['id']): ?><a href="/ficha/<?= $it['pre'] . (int)$it['id'] ?>/"><?= e($it['nombre']) ?></a><?php else: ?><a href="https://www.google.com/maps/search/?api=1&amp;query=<?= rawurlencode($it['nombre'] . ', ' . $it['zona'] . ', Mendoza') ?>" target="_blank" rel="noopener"><?= e($it['nombre']) ?></a><?php endif; ?></h3>
+<?php if ($it['verificado']): ?><span class="ok"><?= $it['id'] ? '✓ Verificado' : '● De turno hoy' ?></span><?php endif; ?>
 <p><?= e(implode(' · ', array_filter([$it['direccion'], $it['zona']]))) ?></p><?php if ($it['telefono']): ?><p>Tel. <?= e($it['telefono']) ?></p><?php endif; ?></article>
 <?php endforeach; ?></div><?php endif; ?>
 <?php foreach ($listas as $t => $ls): if (!$ls) continue; ?><h2><?= e($t) ?></h2><div class="ch">

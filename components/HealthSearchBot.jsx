@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { entender, ordenados } from "../lib/busqueda";
+import { vendedorDe } from "../lib/productoCampos";
+import { URL_TURNOS } from "../lib/turnos";
 import Deslizar from "./Deslizar";
-import { Bot, X, Send, MapPin, Calendar, Sparkles, Mic } from "lucide-react";
+import { Bot, X, Send, MapPin, Sparkles, Mic } from "lucide-react";
 
-export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, lang, ocultarBotonEnCelular = false }) {
+export default function HealthSearchBot({ data, onSelectEntity, lang, ocultarBotonEnCelular = false }) {
   const [open, setOpen] = useState(false);
   // En el celular aparece recién al bajar un poco, para no tapar los botones del inicio.
   const [visible, setVisible] = useState(false);
@@ -63,66 +66,48 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
   };
 
   const searchSite = (text) => {
-    const q = text.toLowerCase().trim();
-    const tokens = q
-      .split(/\s+/)
-      .filter((w) => w.length > 2 && !["con", "para", "los", "las", "una", "uno", "que", "hay", "cerca", "busco", "necesito"].includes(w));
-
-    const matchScore = (str) => {
-      const target = (str || "").toLowerCase();
-      if (!tokens.length) return 1;
-      return tokens.reduce((acc, t) => (target.includes(t) ? acc + 1 : acc), 0);
-    };
-
-    const matchedEntities = (data.entities || [])
-      .map((e) => ({
-        item: e,
-        kind: "entity",
-        score: matchScore(`${e.name} ${e.category} ${e.zone} ${e.address} ${(e.insurances || []).join(" ")}`)
-      }))
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score);
-
-    const matchedPharmacies = (data.pharmacies || [])
-      .map((p) => ({
-        item: p,
-        kind: "pharmacy",
-        score: matchScore(`farmacia turno guardia ${p.name} ${p.zone} ${p.area} ${p.address}`)
-      }))
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score);
-
-    const matchedProducts = (data.products || [])
-      .map((pr) => ({
-        item: pr,
-        kind: "product",
-        score: matchScore(`tienda insumo producto ${pr.name} ${pr.category} ${pr.tag}`)
-      }))
-      .filter((x) => x.score > 0)
-      .sort((a, b) => b.score - a.score);
-
+    const b = entender(text, data);
+    const buscar = (sinZona) => ({
+      entities: ordenados(data.entities || [], (e) => b.puntos(e, "ficha", "", { sinZona })),
+      pharmacies: ordenados(data.pharmacies || [], (p) => b.puntos(p, "farmacia", "", { sinZona }))
+    });
+    let r = buscar(false);
+    const amplio = b.hayZona && !r.entities.length && !r.pharmacies.length;
+    if (amplio) r = buscar(true);
+    const products = ordenados(data.products || [], (p) => b.puntos(p, "producto", vendedorDe(p, data)?.name));
+    // Un medicamento que nadie publicó: se ofrecen farmacias para consultar
+    const consultar = b.remedio && !products.length;
+    const pharmacies = consultar ? data.pharmacies || [] : r.pharmacies;
     return {
-      entities: matchedEntities.slice(0, 3).map((x) => x.item),
-      pharmacies: matchedPharmacies.slice(0, 2).map((x) => x.item),
-      products: matchedProducts.slice(0, 2).map((x) => x.item)
+      total: r.entities.length + pharmacies.length + products.length,
+      amplio: amplio && r.entities.length + r.pharmacies.length > 0,
+      consultar,
+      entities: r.entities.slice(0, 3),
+      pharmacies: pharmacies.slice(0, 2),
+      products: products.slice(0, 2)
     };
   };
 
   const sendQuery = (rawText) => {
     const text = (rawText ?? input).trim();
     if (!text) return;
+    // Las farmacias de turno cambian cada día: van al listado por fecha
+    if (entender(text, data).turno || (/farmacia/i.test(text) && /turno|guardia/i.test(text))) {
+      setMessages((prev) => [...prev, { role: "user", text }, { role: "bot", text: "Acá tenés las farmacias de turno de hoy, por zona:", link: [URL_TURNOS, "Ver farmacias de turno"] }]);
+      setInput("");
+      return;
+    }
     const found = searchSite(text);
-    const totalFound = found.entities.length + found.pharmacies.length + found.products.length;
-
-    const replyText =
-      totalFound > 0
-        ? `Encontré ${totalFound} coincidencia${totalFound === 1 ? "" : "s"} dentro de Salud Argentina:`
-        : "No encontré coincidencias exactas con esas palabras. Probá buscando por zona (ej: Chacras, Luján, Capital), especialidad (Clínica, Cardiología, Pediatría) o Farmacia.";
+    const replyText = !found.total
+      ? "Todavía no tenemos eso en la guía. Probá con una especialidad (pediatra, dentista), un lugar (hospital, clínica, farmacia) o una zona (Chacras, Luján, Capital)."
+      : found.consultar
+        ? "Todavía ninguna farmacia publicó ese medicamento. Podés consultar en estas:"
+        : `${found.amplio ? "En esa zona no hay, pero en toda la provincia encontré" : "Encontré"} ${found.total} resultado${found.total === 1 ? "" : "s"}:`;
 
     setMessages((prev) => [
       ...prev,
       { role: "user", text },
-      { role: "bot", text: replyText, results: found }
+      { role: "bot", text: replyText, results: found, busqueda: text }
     ]);
     setInput("");
   };
@@ -169,6 +154,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
                   }`}
                 >
                   {m.text}
+                  {m.link && <a href={m.link[0]} className="mt-2 block w-fit px-3 py-2 rounded-xl bg-teal-600 text-white font-bold">{m.link[1]}</a>}
                 </div>
 
                 {m.results && (
@@ -188,12 +174,6 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
                             className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100"
                           >
                             Ver ficha
-                          </button>
-                          <button
-                            onClick={() => (window.location.href = `/ficha/e${ent.id}`)}
-                            className="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold inline-flex items-center gap-1"
-                          >
-                            <Calendar className="w-3 h-3" /> Turno
                           </button>
                         </div>
                       </div>
@@ -226,6 +206,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
                         </span>
                       </div>
                     ))}
+                    {m.results.total > 3 && !m.results.consultar && <a href={`/buscar?q=${encodeURIComponent(m.busqueda)}`} className="block text-center text-xs font-bold py-2 text-teal-700 dark:text-teal-300 hover:underline">Ver todos los resultados →</a>}
                   </div>
                 )}
               </div>
