@@ -6,7 +6,8 @@ import Columnas, { useColumnas, gridCols } from "./Columnas";
 import { esInfantil, esMaternidad } from "../lib/infantil";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MapPin, Navigation, Phone, Calendar, ExternalLink, Baby } from "lucide-react";
+import { linkLlamar } from "../lib/contacto";
+import { MapPin, Navigation, Phone, ExternalLink, Baby } from "lucide-react";
 
 const ZONE_CENTERS = {
   todas: { lat: -32.9805, lng: -68.8755, zoom: 13, label: "Luján de Cuyo / Chacras de Coria" },
@@ -82,7 +83,6 @@ export default function InteractiveMapSection({
   selectedZone,
   busqueda = "",
   onSelectEntity,
-  onBookEntity,
   userCoords,
   onRequestGeolocation,
   locating,
@@ -112,7 +112,6 @@ export default function InteractiveMapSection({
       address: e.address,
       lat: Number(e.lat) || null,
       lng: Number(e.lng) || null,
-      nextSlot: e.nextSlot,
       insurances: e.insurances || [],
       rating: e.rating || "4.9",
       phone: e.phone,
@@ -125,12 +124,11 @@ export default function InteractiveMapSection({
       tabla: "f",
       turno: esDeTurno(p),
       title: p.name,
-      subtitle: p.hours || "Farmacia de Turno 24 hs",
+      subtitle: p.hours || "Farmacia",
       zone: p.zone || p.area,
       address: p.address,
       lat: Number(p.lat) || null,
       lng: Number(p.lng) || null,
-      nextSlot: "Abierta 24 hs",
       insurances: [],
       rating: "4.9",
       phone: p.phone,
@@ -383,12 +381,11 @@ export default function InteractiveMapSection({
                     >
                       Ver ficha
                     </button>
-                    <button
-                      onClick={() => onBookEntity(activePoint.raw)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-noche hover:bg-menta-700 text-white text-xs font-bold transition"
-                    >
-                      <Calendar className="w-3.5 h-3.5" /> Pedir turno
-                    </button>
+                    {linkLlamar(activePoint.phone) && (
+                      <a href={linkLlamar(activePoint.phone)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-noche hover:bg-menta-700 text-white text-xs font-bold transition">
+                        <Phone className="w-3.5 h-3.5" /> Llamar
+                      </a>
+                    )}
                   </>
                 )}
               </div>
@@ -437,22 +434,7 @@ export default function InteractiveMapSection({
                   </div>
                   <p className="text-xs font-semibold text-menta-700 dark:text-menta mt-0.5">{pt.subtitle}</p>
                   <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{pt.address}</p>
-                  <div className="mt-2.5 flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-menta-700 dark:text-menta">{pt.nextSlot}</span>
-                    {pt.kind === "farmacia" ? (
-                      <span className="text-xs font-bold text-menta-700 dark:text-menta">Ver ficha →</span>
-                    ) : (
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault(); e.stopPropagation();
-                          onBookEntity(pt.raw);
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-noche hover:bg-menta-700 text-white text-xs font-bold transition"
-                      >
-                        Pedir turno
-                      </button>
-                    )}
-                  </div>
+                  <div className="mt-2.5 flex justify-end"><span className="text-xs font-bold text-menta-700 dark:text-menta">Ver ficha →</span></div>
                   </div>
                 </a>
               );

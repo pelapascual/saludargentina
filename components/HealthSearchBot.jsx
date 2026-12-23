@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Deslizar from "./Deslizar";
-import { Bot, X, Send, MapPin, Calendar, Sparkles, Mic } from "lucide-react";
+import { Bot, X, Send, MapPin, Sparkles, Mic } from "lucide-react";
 
-export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, lang, ocultarBotonEnCelular = false }) {
+export default function HealthSearchBot({ data, onSelectEntity, lang, ocultarBotonEnCelular = false }) {
   const [open, setOpen] = useState(false);
   // En el celular aparece recién al bajar un poco, para no tapar los botones del inicio.
   const [visible, setVisible] = useState(false);
@@ -188,12 +188,6 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
                             className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100"
                           >
                             Ver ficha
-                          </button>
-                          <button
-                            onClick={() => (window.location.href = `/ficha/e${ent.id}`)}
-                            className="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold inline-flex items-center gap-1"
-                          >
-                            <Calendar className="w-3 h-3" /> Turno
                           </button>
                         </div>
                       </div>

@@ -116,7 +116,6 @@ export default function HomePage() {
         pharmacies={data.pharmacies}
         selectedZone="todas"
         onSelectEntity={(e) => router.push(`/ficha/${(data.pharmacies || []).includes(e) ? "f" : "e"}${e.id}`)}
-        onBookEntity={(e) => router.push(`/ficha/${(data.pharmacies || []).includes(e) ? "f" : "e"}${e.id}`)}
         userCoords={coords}
         onRequestGeolocation={() => navigator.geolocation && navigator.geolocation.getCurrentPosition((p) => setCoords({ lat: p.coords.latitude, lng: p.coords.longitude }))}
         locating={false}
@@ -173,7 +172,7 @@ export default function HomePage() {
       </footer>
 
       <PedirNombre onNombre={setNombre} />
-      <HealthSearchBot data={data} lang="es" onSelectEntity={() => {}} onBookEntity={() => {}} />
+      <HealthSearchBot data={data} lang="es" onSelectEntity={() => {}} />
     </div>
   );
 }
