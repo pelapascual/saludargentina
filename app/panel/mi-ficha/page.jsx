@@ -15,6 +15,8 @@ import useAppData from "../../../lib/useAppData";
 import { loadAppData } from "../../../lib/store";
 import { syncDirectorio } from "../../../lib/api";
 import { ATRIBUTOS, CONDICIONES, MARCAS } from "../../../lib/producto";
+import { DEPARTAMENTOS } from "../../../lib/departamentos";
+import { soloOnline, ventaDe } from "../../../lib/venta";
 import { PROVINCIAS } from "../../../lib/provincia";
 import { SERVICIOS_INFANTIL } from "../../../lib/infantil";
 
@@ -65,6 +67,7 @@ export default function MiFicha() {
   const guardar = async () => {
     setGuardando(true); setMsg("");
     const campos = {}; ["name", "category", "phone", "address", "zone", "provincia", "lat", "lng", "bio", "web", "instagram", "linkedin", "email", "whatsapp", "facebook", ...(admin ? ["subtipo", "matricula"] : []), "servicios", "tags", "insurances", "horarios", "sedes"].forEach((k) => (campos[k] = f[k] ?? (["servicios", "tags", "insurances", "sedes"].includes(k) ? [] : k === "horarios" ? {} : "")));
+    if (!esPro && f.venta) campos.venta = f.venta;
     if (esPro && !admin) campos.waPublico = f.waPublico === true;
     try { await api("mi/ficha", { method: "POST", admin, body: { id, campos } }); setMsg("✓ Cambios guardados. Ya se ven en tu ficha."); }
     catch (x) { setMsg(x.message); }
@@ -112,7 +115,9 @@ export default function MiFicha() {
         <L t="Etiquetas (palabras con las que te buscan)"><Etiquetas valor={f.tags || []} onChange={(v) => set("tags", v)} sugerencias={(data.entities || []).flatMap((e) => e.tags || [])} /></L>
       </section>
 
-      {!esPro && (
+      {!esPro && <Venta value={f.venta} onChange={(v) => set("venta", v)} />}
+
+      {!esPro && !soloOnline(f) && (
         <section className={card}>
           <h2 className="font-extrabold">Ubicación</h2>
           <div className="grid sm:grid-cols-2 gap-2">
@@ -170,6 +175,35 @@ function Chips({ opciones, value, onChange }) {
         <input value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="Agregar otra" className={`${inp} max-w-xs`} /><button className={btn2}><Plus className="w-4 h-4" /> Sumar</button>
       </form>
     </div>
+  );
+}
+
+// Cómo vende el negocio: local, envíos y tienda online. De acá sale lo que ve la gente en cada producto.
+function Venta({ value, onChange }) {
+  const v = ventaDe({ venta: value });
+  const set = (k, x) => onChange({ ...v, [k]: x });
+  const op = "flex items-start gap-3 text-sm font-bold cursor-pointer";
+  return (
+    <section id="venta" className={`${card} scroll-mt-20`}>
+      <h2 className="font-extrabold">Cómo vendés</h2>
+      <p className="text-sm text-slate-500 -mt-2">Así la gente encuentra tus productos aunque no tengas un local cerca.</p>
+      <label className={op}><input type="checkbox" checked={v.local} onChange={(e) => set("local", e.target.checked)} className="w-5 h-5 mt-0.5 shrink-0 accent-[#0E7A55]" /><span>Tengo un local para ir a comprar<span className="block font-normal text-slate-500">Si vendés solo por internet, desmarcalo: no vas a salir en el mapa y tus productos van a «Envío a domicilio».</span></span></label>
+      <L t="Envíos a domicilio"><select className={inp} value={v.envio} onChange={(e) => set("envio", e.target.value)}><option value="">No hago envíos, o solo en algunos productos</option><option value="zonas">Envío a algunas zonas de Mendoza</option><option value="pais">Envío a todo el país</option></select></L>
+      {!v.local && !v.envio && <p className="text-sm font-bold text-amber-800 bg-amber-50 rounded-xl p-3">Elegí a dónde enviás. Sin local ni envíos, nadie va a saber cómo recibir tus productos.</p>}
+      {v.envio === "zonas" && (
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-bold text-slate-500">¿A qué zonas?</span>
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => set("zonas", v.zonas.length === DEPARTAMENTOS.length ? [] : [...DEPARTAMENTOS])} aria-pressed={v.zonas.length === DEPARTAMENTOS.length} className={`px-3 py-1.5 rounded-full text-sm font-bold ${v.zonas.length === DEPARTAMENTOS.length ? "bg-menta text-noche" : "border border-slate-300 dark:border-slate-700"}`}>Toda Mendoza</button>
+            {DEPARTAMENTOS.map((z) => <button key={z} type="button" aria-pressed={v.zonas.includes(z)} onClick={() => set("zonas", v.zonas.includes(z) ? v.zonas.filter((x) => x !== z) : [...v.zonas, z])} className={`px-3 py-1.5 rounded-full text-sm font-semibold ${v.zonas.includes(z) ? "bg-menta text-noche" : "bg-slate-100 dark:bg-slate-800"}`}>{v.zonas.includes(z) ? "✓ " : ""}{z}</button>)}
+          </div>
+        </div>
+      )}
+      <div className="grid sm:grid-cols-2 gap-2">
+        {v.envio && <L t="Costo del envío (opcional)"><input className={inp} value={v.costo} onChange={(e) => set("costo", e.target.value)} placeholder="Ej: gratis desde $30.000" /></L>}
+        <L t="Tienda online (opcional)"><input className={inp} value={v.tienda} onChange={(e) => set("tienda", e.target.value)} placeholder="www.tutienda.com.ar" /></L>
+      </div>
+    </section>
   );
 }
 
@@ -358,6 +392,7 @@ function Productos({ id, admin, lista, max, onChange }) {
           {p.tipo === "producto" && <select value={p.condicion || ""} onChange={(e) => set({ ...p, condicion: e.target.value })} aria-label="Condición" className={t}><option value="">Condición</option>{CONDICIONES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
           {p.condicion === "alquiler" && <select value={p.alquilerPeriodo || ""} onChange={(e) => set({ ...p, alquilerPeriodo: e.target.value })} aria-label="Precio por" className={t}><option value="">Precio por...</option>{["día", "semana", "mes"].map((x) => <option key={x}>{x}</option>)}</select>}
           <input type="number" min="0" value={p.precioAnterior || ""} onChange={(e) => set({ ...p, precioAnterior: e.target.value })} placeholder="Precio anterior (si está en oferta)" className={t} />
+          <input value={p.link || ""} onChange={(e) => set({ ...p, link: e.target.value })} placeholder="Link para comprarlo online" aria-label="Link para comprarlo online" className={t} />
           <div className="sm:col-span-2 flex flex-wrap gap-3">{MARCAS.map(([k, l]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={!!p[k]} onChange={(e) => set({ ...p, [k]: e.target.checked })} /> {l}</label>)}</div>
         </div>
       </details>

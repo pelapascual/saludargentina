@@ -11,7 +11,7 @@ import { api, hasAdminToken, pedirIngreso } from "../../../../lib/api";
 const campo = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
 const btn = "h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center gap-1.5";
 const pesos = (n) => `$ ${Number(n || 0).toLocaleString("es-AR")}`;
-const COLUMNAS = ["ficha", "nombre", "tipo", "categoria", "precio", "stock", "descripcion", "marca", "presentacion", "foto"];
+const COLUMNAS = ["ficha", "nombre", "tipo", "categoria", "precio", "stock", "descripcion", "marca", "presentacion", "foto", "envio", "link"];
 
 // Lee un CSV (separado por coma o punto y coma, con comillas) y devuelve objetos por encabezado.
 function leerCSV(texto) {
@@ -159,7 +159,7 @@ function Importar({ onListo }) {
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const plantilla = () => {
-    const ej = [COLUMNAS.join(","), '123,Tensiómetro digital de brazo,producto,Tensiómetros,45000,10,"Con brazalete universal",Omron,Caja x 1,', "123,Control de presión,servicio,Enfermería,3000,,,,,"].join("\n");
+    const ej = [COLUMNAS.join(","), '123,Tensiómetro digital de brazo,producto,Tensiómetros,45000,10,"Con brazalete universal",Omron,Caja x 1,,si,https://tienda.com.ar/tensiometro', "123,Control de presión,servicio,Enfermería,3000,,,,,,,"].join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + ej], { type: "text/csv" })); a.download = "plantilla-productos.csv"; a.click();
   };
   const leer = async (e) => {
@@ -223,7 +223,7 @@ function ImportarLink({ onListo }) {
   };
   const cambiar = (i, k, v) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const guardar = async () => {
-    const filas = items.filter((x) => x.usar && !x.error).map(({ url, error, usar, ...x }) => ({ ...x, ficha: ficha.id }));
+    const filas = items.filter((x) => x.usar && !x.error).map(({ url, error, usar, ...x }) => ({ ...x, link: url, ficha: ficha.id }));
     if (!filas.length) { setMsg("Elegí al menos uno."); return; }
     setOcupado(true);
     try { const x = await api("admin/productos-importar", { method: "POST", admin: true, body: { filas } }); setMsg(`Guardamos ${x.cargados} en ${ficha.nombre}.${x.errores.length ? " Revisá: " + x.errores.join(" · ") : ""}`); setItems(null); setTexto(""); onListo(); }
@@ -234,7 +234,7 @@ function ImportarLink({ onListo }) {
   return (
     <Card>
       <h2 className="font-extrabold flex items-center gap-2"><Link2 className="w-4 h-4 text-celeste-600" /> Importar por link</h2>
-      <p className="text-sm text-slate-500 mt-1">Pegá uno o varios links de páginas de producto (uno por línea, hasta 20). Leemos el nombre, el precio, la foto y la descripción que la página muestra en público, y antes de guardar podés corregirlos. Usalo con webs del negocio o con su permiso.</p>
+      <p className="text-sm text-slate-500 mt-1">Pegá uno o varios links de páginas de producto (uno por línea, hasta 20). Leemos el nombre, el precio, la foto y la descripción que la página muestra en público, y antes de guardar podés corregirlos. El link queda en el producto, con el botón «Comprar online». Usalo con webs del negocio o con su permiso.</p>
       <div className="grid gap-2 mt-3">
         <ElegirFicha value={ficha} onChange={setFicha} />
         <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} placeholder={"https://tienda-del-negocio.com.ar/producto-1\nhttps://tienda-del-negocio.com.ar/producto-2"} className="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm" />

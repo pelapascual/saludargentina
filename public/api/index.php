@@ -297,6 +297,8 @@ switch ("$m $r") {
       $extra = ['tipo' => strtolower(trim((string)($p['tipo'] ?? ''))) === 'servicio' ? 'servicio' : 'producto'];
       foreach (ATRIBUTOS_PRODUCTO as $k => $n) if (isset($p[$k]) && is_scalar($p[$k]) && trim((string)$p[$k]) !== '') $extra[$k] = mb_substr(trim((string)$p[$k]), 0, $n);
       if (isset($extra['foto']) && !preg_match('#^https?://#', $extra['foto'])) unset($extra['foto']);
+      if (isset($extra['link']) && ($extra['link'] = link_web($extra['link'])) === '') unset($extra['link']);
+      if (preg_match('/^(s[ií]?|x|1|true)$/iu', trim((string)($p['envio'] ?? '')))) $extra['envio'] = true;
       $pr = preg_replace('/[^0-9,.]/', '', (string)($p['precio'] ?? '0'));
       // Formato argentino: "45.000" o "45.000,50" (punto de miles, coma decimal)
       if (str_contains($pr, ',')) $pr = str_replace(['.', ','], ['', '.'], $pr); elseif (preg_match('/^\d{1,3}(\.\d{3})+$/', $pr)) $pr = str_replace('.', '', $pr);
@@ -637,6 +639,10 @@ switch ("$m $r") {
     if (!$admin && isset($c['waPublico'])) $d['waPublico'] = $c['waPublico'] === true;
     if ($admin && (string)($d['whatsapp'] ?? '') !== $waAntes) $d['waPublico'] = false;
     foreach (['servicios', 'tags', 'insurances', 'mediosPago'] as $k) if (isset($c[$k]) && is_array($c[$k])) $d[$k] = array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter($c[$k], 'is_scalar')), 0, 60));
+    if (isset($c['venta']) && is_array($c['venta'])) {
+      if (trim((string)($c['venta']['tienda'] ?? '')) !== '' && link_web($c['venta']['tienda']) === '') fail('Revisá la dirección de tu tienda online');
+      $d['venta'] = venta_limpia($c['venta']);
+    }
     if (isset($c['horarios']) && is_array($c['horarios'])) {
       $h = [];
       foreach (['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as $dia) {
@@ -712,6 +718,7 @@ switch ("$m $r") {
     $extra = ['tipo' => ($p['tipo'] ?? '') === 'servicio' ? 'servicio' : 'producto'];
     foreach (ATRIBUTOS_PRODUCTO as $k => $n) if (isset($p[$k]) && is_scalar($p[$k]) && trim((string)$p[$k]) !== '') $extra[$k] = mb_substr(trim((string)$p[$k]), 0, $n);
     foreach (['cubreObraSocial', 'bajoReceta', 'envio', 'retiro'] as $k) if (!empty($p[$k])) $extra[$k] = true;
+    if (isset($extra['link']) && ($extra['link'] = link_web($extra['link'])) === '') fail('Revisá el link para comprar');
     if (isset($p['precioAnterior']) && is_numeric($p['precioAnterior']) && (float)$p['precioAnterior'] > 0) $extra['precioAnterior'] = (float)$p['precioAnterior'];
     $vals = [$nombre, mb_substr((string)($p['category'] ?? ''), 0, 120), max(0, (float)($p['price'] ?? 0)), max(0, (int)($p['stock'] ?? 0)),
       json_encode($extra, JSON_UNESCAPED_UNICODE)];

@@ -15,7 +15,9 @@ import { localidad, enLocalidad, listaLocalidades } from "../../lib/zonas";
 import { rubrosDe } from "../../lib/rubros";
 import BarraOrden, { claseChip, claseSelect } from "../../components/BarraOrden";
 import Deslizar from "../../components/Deslizar";
-import { vendedorDe } from "../../lib/productoCampos";
+import { estadoStock, vendedorDe } from "../../lib/productoCampos";
+import { entregaOk, localidadCercana, porCercania, seConsigueEn, segunLoEscrito } from "../../lib/venta";
+import Envio from "../../components/Envio";
 import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
 import { capaDe, CAPAS } from "../../components/InteractiveMapSection";
 import { loadAppData } from "../../lib/store";
@@ -44,6 +46,7 @@ export default function Buscar() {
   const [conStock, setConStock] = useState(false);
   const [chicos, setChicos] = useState(false);
   const [marcaSel, setMarcaSel] = useState("");
+  const [entrega, setEntrega] = useState("");
   const marcas = [...new Set((data.products || []).map((p) => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const { orden, cambiarOrden, cercaSiYaPuede, yo, aviso } = useOrden();
   const activos = [abiertos, turnoSel, chicos, conStock, marcaSel].filter(Boolean).length;
@@ -69,9 +72,9 @@ export default function Buscar() {
   const prods0 = hayTexto || tipo === "productos" ? ordenados(data.products || [], (p) => b.puntos(p, "producto", vendedorDe(p, data)?.name)).map((p) => ({ ...p, _v: vendedorDe(p, data) })) : [];
   // Si en esa zona no hay nada, se amplía a toda la provincia y se avisa
   const enEsaZona = buscarEn(false);
-  const amplio = hayTexto && !!(donde || b.hayZona) && !enEsaZona.ents0.length && !enEsaZona.farm0.length && !prods0.some((p) => enLocalidad(p._v, donde));
+  const amplio = hayTexto && !!(donde || b.hayZona) && !enEsaZona.ents0.length && !enEsaZona.farm0.length && !prods0.some((p) => seConsigueEn(p, p._v, donde));
   const { ents0, farm0 } = amplio ? buscarEn(true) : enEsaZona;
-  const prodsZona = amplio ? prods0 : prods0.filter((p) => enLocalidad(p._v, donde));
+  const prodsZona = amplio ? prods0 : donde ? prods0.filter((p) => seConsigueEn(p, p._v, donde)) : segunLoEscrito(prods0, b, (p) => p._v);
   const esComercio = (e) => e.type === "comerciante" || e.type === "servicio";
   // Lo que entra en cada pestaña; de ahí salen los rubros para elegir
   const enPestana = (e) => {
@@ -95,7 +98,13 @@ export default function Buscar() {
   const hospitales = tipo === "hospitales" ? lugaresTodos.filter((e) => capaDe(e) === "hospital") : [];
   const maternidades = tipo === "maternidades" ? lugaresTodos : [];
   const servicios = ver("servicios") ? ents.filter(esComercio) : [];
-  const productos = tipo === "productos" || (tipo === "todo" && hayTexto) ? ordenar(prodsZona.filter((p) => (!conStock || Number(p.stock) > 0) && (!marcaSel || p.marca === marcaSel) && (!rubro || p.category === rubro) && (!abiertos || estadoAhora(p._v)?.abierto)), orden, yo, (p) => p._v) : [];
+  const productos = tipo === "productos" || (tipo === "todo" && hayTexto) ? ordenar(prodsZona.filter((p) => (!conStock || Number(p.stock) > 0) && entregaOk(p, p._v, entrega) && (!marcaSel || p.marca === marcaSel) && (!rubro || p.category === rubro) && (!abiertos || estadoAhora(p._v)?.abierto)), orden, yo, (p) => p._v) : [];
+  // «Más cerca»: los locales por distancia y, aparte, lo que llega a domicilio a la zona de la persona
+  const miZona = useMemo(() => donde || localidadCercana(yo, data), [donde, yo, data]);
+  const pc = orden === "cerca" && yo && productos.length ? porCercania(productos, yo, miZona, (p) => p._v) : null;
+  const gruposProd = pc
+    ? [[t("Productos en un local, por cercanía"), pc.cerca], [miZona ? t("Envío a domicilio en {d}", { d: miZona }) : t("Envío a domicilio"), pc.envio], [t("Otros productos"), pc.resto]].filter(([, l]) => l.length)
+    : [[conStock ? t("Productos con stock") : t("Productos"), productos]];
   // Un medicamento que nadie publicó: se ofrecen las farmacias para consultar
   const consultar = b.remedio && !productos.length && (tipo === "todo" || tipo === "farmacias" || tipo === "productos");
   const farmacias = ordenar(consultar ? (data.pharmacies || []).filter((p) => (amplio || enLocalidad(p, donde)) && abiertoOk(p)) : farm0, orden, yo).filter(() => !rubro || rubro === "Farmacias");
@@ -133,10 +142,10 @@ export default function Buscar() {
           <Link href={`/mapa/?${new URLSearchParams({ ...(q && { q }), ...(donde && { zona: donde }) })}`} className="h-12 px-4 rounded-2xl bg-celeste text-noche font-bold flex items-center gap-2"><MapPin className="w-4 h-4" /> {q ? t("Ver en el mapa") : t("Mapa")}</Link>
         </form>
         <Deslizar className="flex gap-2 -mt-2 pb-1" role="tablist" aria-label={t("Qué buscás")}>
-          {TIPOS.map(([k, l]) => <button key={k} role="tab" aria-selected={tipo === k} onClick={() => { setTipo(k); setRubro(""); if (soloTurnos) setDeTurno(false); }} className={`shrink-0 h-10 px-4 rounded-full text-sm font-bold ${tipo === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{t(l)}</button>)}
+          {TIPOS.map(([k, l]) => <button key={k} role="tab" aria-selected={tipo === k} onClick={() => { setTipo(k); setRubro(""); setEntrega(""); if (soloTurnos) setDeTurno(false); }} className={`shrink-0 h-10 px-4 rounded-full text-sm font-bold ${tipo === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{t(l)}</button>)}
         </Deslizar>
         {!soloTurnos && (
-          <BarraOrden orden={orden} cambiarOrden={cambiarOrden} conPrecio={conPrecio} localidad={donde} setLocalidad={setDonde} localidades={localidades} rubro={rubro} setRubro={setRubro} rubros={rubros} aviso={aviso} activos={activos}>
+          <BarraOrden orden={orden} cambiarOrden={cambiarOrden} conPrecio={conPrecio} localidad={donde} setLocalidad={setDonde} localidades={localidades} rubro={rubro} setRubro={setRubro} rubros={rubros} entrega={entrega} setEntrega={tipo === "productos" ? setEntrega : undefined} aviso={aviso} activos={activos}>
             {[[t("Abierto ahora"), abiertos, () => setAbiertos(!abiertos)], [t("De turno / guardia"), deTurno, () => setDeTurno(!deTurno)], [t("Para chicos y maternidad"), chicos, () => setChicos(!chicos)], [t("Con stock"), conStock, () => { setConStock(!conStock); if (!conStock && tipo !== "productos") { setTipo("productos"); setRubro(""); } }]].map(([l, on, fn]) => (
               <button key={l} type="button" onClick={fn} aria-pressed={on} className={claseChip(on)}>{on ? "✓ " : ""}{l}</button>
             ))}
@@ -180,17 +189,17 @@ export default function Buscar() {
         {ver("servicios") && (servicios.length > 0 || tipo === "servicios") && <Grupo titulo={t("Comercios y servicios")} n={servicios.length} vacio={t("No encontramos negocios con esos filtros.")}>
           {servicios.map((e) => <Tarjeta key={e.id} item={e} href={`/ficha/e${e.id}`} titulo={e.name} sub={[e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
         </Grupo>}
-        {!soloFarm && (productos.length > 0 || tipo === "productos") && (
-          <Grupo titulo={conStock ? t("Productos con stock") : t("Productos")} n={productos.length} vacio={t(donde || rubro ? "No encontramos productos con esos filtros." : "No encontramos productos con eso. Probá en el Market.")}>
-            {productos.map((p) => (
+        {!soloFarm && (productos.length > 0 || tipo === "productos") && gruposProd.map(([titulo, l]) => (
+          <Grupo key={titulo} titulo={titulo} n={l.length} vacio={t(donde || rubro || entrega ? "No encontramos productos con esos filtros." : "No encontramos productos con eso. Probá en el Market.")}>
+            {l.map((p) => (
               <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
                 <div className="flex items-center gap-3 min-w-0 basis-[10rem] grow">{p.foto && <img src={p.foto} alt="" loading="lazy" className="w-14 h-14 rounded-xl object-cover shrink-0" />}<div className="min-w-0"><Link href={`/mercado/producto?id=${p.id}`} className="font-bold hover:underline">{p.name}</Link><div className="text-sm text-slate-500">{p.category} · {precioDe(p) ? <b className="text-noche dark:text-white">${Number(p.price).toLocaleString(locale)}</b> : t("Consultar precio")}</div>
-                  <div className="text-xs font-bold mt-1">{p._v && <Link href={p._v.href} className="text-celeste-600 dark:text-celeste hover:underline">{p._v.name}</Link>}{p._v && estadoAhora(p._v) && <span className={estadoAhora(p._v).abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}> · {estadoAhora(p._v).abierto ? t("Abierto") : t("Cerrado")}</span>}{km(yo, p._v) != null && <span className="text-slate-500"> · {distanciaTexto(t, p._v, km(yo, p._v))}</span>} · <span className={Number(p.stock) > 0 ? "text-menta-700 dark:text-menta" : "text-slate-400"}>{Number(p.stock) > 0 ? t("Hay stock") : t("Sin stock")}</span></div></div></div>
+                  <div className="text-xs font-bold mt-1">{p._v && <Link href={p._v.href} className="text-celeste-600 dark:text-celeste hover:underline">{p._v.name}</Link>}{p._v && estadoAhora(p._v) && <span className={estadoAhora(p._v).abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}> · {estadoAhora(p._v).abierto ? t("Abierto") : t("Cerrado")}</span>}{km(yo, p._v) != null && <span className="text-slate-500"> · {distanciaTexto(t, p._v, km(yo, p._v))}</span>} · <span className={Number(p.stock) > 0 ? "text-menta-700 dark:text-menta" : "text-slate-400"}>{t({ servicio: "Servicio", hay: "Hay stock", web: "Stock en su web", sin: "Sin stock" }[estadoStock(p)])}</span></div><Envio p={p} v={p._v} className="text-xs mt-1" /></div></div>
                 <div className="flex gap-1.5 grow sm:grow-0 min-w-0 max-w-full"><Compartir titulo={p.name} url={`/mercado/producto?id=${p.id}`} className="h-9 w-9 shrink-0 rounded-lg border border-slate-300 dark:border-slate-700 flex items-center justify-center" /><Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link={`/mercado/producto?id=${p.id}`} precio={p.price} wrapClass="grow min-w-0" className="w-full min-w-0 h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center justify-center gap-1 overflow-hidden" /></div>
               </div>
             ))}
           </Grupo>
-        )}
+        ))}
         {hayTexto && nada && (
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 grid gap-3">
             <p className="font-bold">{t("Todavía no tenemos «{q}» en la guía. Probá con otra palabra o mirá estos lugares, que pueden orientarte:", { q })}</p>

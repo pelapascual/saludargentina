@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ShoppingBag, Store, MapPin, ArrowLeft, AlertTriangle } from "lucide-react";
+import { ShoppingBag, Store, MapPin, ArrowLeft, AlertTriangle, ExternalLink, MessageCircle, Phone, Truck } from "lucide-react";
 import useAppData from "../../../lib/useAppData";
 import SiteHeader from "../../../components/SiteHeader";
 import Avisarme from "../../../components/Avisarme";
 import Compartir from "../../../components/Compartir";
 import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
-import { vendedorDe, caracteristicas, grupoDe, GRUPOS, necesitaReceta } from "../../../lib/productoCampos";
+import { useT } from "../../../lib/i18n";
+import { km, distanciaTexto, precioDe, ordenar, useOrden } from "../../../lib/cerca";
+import { linkLlamar } from "../../../lib/contacto";
+import { linkCompra, localidadCercana, mismoProducto, porCercania, soloOnline, textoEnvio, ventaDe, whatsappProducto } from "../../../lib/venta";
+import Envio from "../../../components/Envio";
+import { estadoStock, vendedorDe, caracteristicas, grupoDe, GRUPOS, necesitaReceta } from "../../../lib/productoCampos";
 
 // Ficha de un producto: /mercado/producto?id=1001
 const pesos = (n) => "$" + Number(n || 0).toLocaleString("es-AR");
@@ -16,23 +21,32 @@ const pesos = (n) => "$" + Number(n || 0).toLocaleString("es-AR");
 export default function Producto() {
   const [data] = useAppData();
   const [id, setId] = useState(null);
-  useEffect(() => { setId(new URLSearchParams(window.location.search).get("id")); }, []);
+  const { t } = useT();
+  const { cambiarOrden, cercaSiYaPuede, yo, aviso } = useOrden();
+  useEffect(() => { setId(new URLSearchParams(window.location.search).get("id")); cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const guardado = (data.products || []).find((p) => String(p.id) === String(id));
   const base = (DEFAULT_SALUD_DATA.products || []).find((p) => String(p.id) === String(id));
   const p = guardado || base ? { ...(base || {}), ...(guardado || {}) } : null; // completa con los datos de ejemplo si faltan
   const c = vendedorDe(p, data);
-  const sin = p && p.tipo !== "servicio" && Number(p.stock) <= 0;
+  const est = estadoStock(p), sin = est === "sin";
   const filas = p ? caracteristicas(p) : [];
   const mismo = (x) => (p.farmaciaId != null ? x.farmaciaId === p.farmaciaId : p.comercioId != null && x.comercioId === p.comercioId);
   const delMismo = p ? (data.products || []).filter((x) => x.id !== p.id && mismo(x)) : [];
-  const otros = p ? (data.products || []).filter((x) => x.id !== p.id && !mismo(x) && x.category === p.category).slice(0, 4) : [];
+  // El mismo producto en otros negocios: primero los que quedan cerca, después los que lo mandan
+  const lugarDe = (x) => vendedorDe(x, data);
+  const iguales = p ? (data.products || []).filter((x) => x.id !== p.id && !mismo(x) && lugarDe(x) && mismoProducto(p, x)) : [];
+  const g = porCercania(ordenar(iguales, yo ? "cerca" : "menor", yo, lugarDe), yo, localidadCercana(yo, data), lugarDe);
+  const ofertas = yo ? [...g.cerca, ...g.envio, ...g.resto] : ordenar(iguales, "menor");
+  const compra = p && linkCompra(p, c), wa = p && c && whatsappProducto(p, c), tel = linkLlamar(c?.phone), envio = p ? textoEnvio(t, p, c) : "", dist = km(yo, c);
+  const boton = "h-11 px-4 rounded-xl font-bold text-sm flex items-center gap-1.5";
+  const otros = p ? (data.products || []).filter((x) => x.id !== p.id && !mismo(x) && !iguales.includes(x) && x.category === p.category).slice(0, 4) : [];
   const quien = c ? (p.farmaciaId != null ? "Farmacia" : c.type === "profesional" ? "Profesional" : c.type === "centro" ? "Institución" : "Negocio") : "";
   const tarjeta = (o) => (
-    <Link key={o.id} href={`/mercado/producto?id=${o.id}`} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 hover:border-celeste-600">
+    <Link key={o.id} href={`/mercado/producto?id=${o.id}`} onClick={() => { setId(String(o.id)); window.scrollTo(0, 0); }} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 hover:border-celeste-600">
       <div className="text-xs font-bold text-celeste-600 dark:text-celeste">{o.tipo === "servicio" ? "Servicio" : o.category}</div>
       <div className="font-bold text-sm leading-snug">{o.name}</div>
-      <div className="font-extrabold mt-1">{pesos(o.price)}</div>
+      <div className="font-extrabold mt-1">{precioDe(o) ? pesos(o.price) : t("Consultar precio")}</div>
     </Link>
   );
 
@@ -55,27 +69,53 @@ export default function Producto() {
                 {p.demo && <span className="self-start text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}
                 <div className="flex items-baseline gap-3 flex-wrap">
                   {Number(p.precioAnterior) > Number(p.price) && <span className="text-lg text-slate-400 line-through">{pesos(p.precioAnterior)}</span>}
-                  <span className="text-3xl font-extrabold">{pesos(p.price)}</span>{p.condicion === "alquiler" && p.alquilerPeriodo && <span className="text-sm font-bold text-slate-500">por {p.alquilerPeriodo}</span>}
-                  <span className={`text-sm font-bold ${sin ? "text-slate-400" : "text-menta-700 dark:text-menta"}`}>{p.tipo === "servicio" ? "Servicio" : sin ? "Sin stock" : `Hay stock${Number(p.stock) ? ` (${p.stock})` : ""}`}</span>
-                  {(p.envio || p.retiro) && <span className="text-xs font-bold text-celeste-600 dark:text-celeste">{[p.envio && "Envío a domicilio", p.retiro && "Retiro en el local"].filter(Boolean).join(" · ")}</span>}
+                  <span className={precioDe(p) ? "text-3xl font-extrabold" : "text-xl font-extrabold"}>{precioDe(p) ? pesos(p.price) : t("Consultar precio")}</span>{p.condicion === "alquiler" && p.alquilerPeriodo && <span className="text-sm font-bold text-slate-500">por {p.alquilerPeriodo}</span>}
+                  <span className={`text-sm font-bold ${sin ? "text-slate-400" : "text-menta-700 dark:text-menta"}`}>{est === "servicio" ? "Servicio" : sin ? "Sin stock" : est === "web" ? "Stock en su web" : `Hay stock (${p.stock})`}</span>
                   {p.tag && <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-menta-50 text-menta-700">{p.tag}</span>}
                 </div>
+                {c && (envio || !soloOnline(c)) && (
+                  <ul className="grid gap-1.5 text-sm">
+                    {!soloOnline(c) && <li className="flex items-start gap-2"><MapPin className="w-4 h-4 shrink-0 mt-0.5 text-celeste-600 dark:text-celeste" /><span><b>{c.type === "profesional" ? "Dónde atiende" : "En el local"}</b>{[c.address, c.zone].filter(Boolean).length > 0 && ` · ${[c.address, c.zone].filter(Boolean).join(", ")}`}{dist != null && ` · ${distanciaTexto(t, c, dist)}`}</span></li>}
+                    {envio && <li className="flex items-start gap-2"><Truck className="w-4 h-4 shrink-0 mt-0.5 text-celeste-600 dark:text-celeste" /><span><b>{envio}</b>{ventaDe(c).costo && ` · ${ventaDe(c).costo}`}</span></li>}
+                  </ul>
+                )}
                 {necesitaReceta(p) && <p className="text-sm font-bold flex items-start gap-2 bg-amber-50 text-amber-800 rounded-xl p-3"><AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" /> Se vende con receta. Consultalo en la farmacia.</p>}
                 {p.descripcion && <p className="text-[15px] leading-relaxed text-slate-700 dark:text-slate-200">{p.descripcion}</p>}
                 {c && (
                   <Link href={c.href} className="flex items-center gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 hover:border-celeste-600">
                     <Store className="w-5 h-5 shrink-0 text-celeste-600 dark:text-celeste" />
-                    <div className="min-w-0 flex-1"><div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Publicado por · {quien}</div><div className="font-bold">{c.name}</div><div className="text-xs text-slate-500 flex items-center gap-1"><MapPin className="w-3 h-3" /> {[c.address, c.zone].filter(Boolean).join(" · ")}</div></div>
+                    <div className="min-w-0 flex-1"><div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">Publicado por · {quien}</div><div className="font-bold">{c.name}</div><div className="text-xs text-slate-500 flex items-center gap-1"><MapPin className="w-3 h-3" /> {soloOnline(c) ? "Tienda online" : [c.address, c.zone].filter(Boolean).join(" · ")}</div></div>
                     <span className="shrink-0 text-sm font-bold text-celeste-600 dark:text-celeste">Ver {quien === "Profesional" ? "perfil" : "ficha"} →</span>
                   </Link>
                 )}
+                {(compra || wa || tel || (c?.lat && c?.lng)) && <div className="flex gap-2 flex-wrap">
+                  {compra && <a href={compra} target="_blank" rel="noopener noreferrer nofollow" className={`${boton} bg-noche text-white dark:bg-menta dark:text-noche`}><ExternalLink className="w-4 h-4" /> Comprar online</a>}
+                  {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={`${boton} bg-menta text-[#0B1A30]`}><MessageCircle className="w-4 h-4" /> Consultar por WhatsApp</a>}
+                  {tel && <a href={tel} className={`${boton} border border-slate-300 dark:border-slate-700`}><Phone className="w-4 h-4" /> Llamar</a>}
+                  {c?.lat && c?.lng && <a href={`https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`} target="_blank" rel="noreferrer" className="h-11 px-4 rounded-xl bg-celeste text-[#0B1A30] font-bold text-sm flex items-center gap-1.5"><MapPin className="w-4 h-4" /> Cómo llegar</a>}
+                </div>}
                 <div className="flex gap-2 flex-wrap">
                   <Compartir titulo={p.name} url={`/mercado/producto?id=${p.id}`} conTexto className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center" />
                   <Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link={`/mercado/producto?id=${p.id}`} precio={p.price} className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold text-sm flex items-center gap-1.5" />
-                  {c?.lat && c?.lng && <a href={`https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}`} target="_blank" rel="noreferrer" className="h-11 px-4 rounded-xl bg-celeste text-[#0B1A30] font-bold text-sm flex items-center gap-1.5"><MapPin className="w-4 h-4" /> Cómo llegar</a>}
                 </div>
               </div>
             </div>
+
+            {ofertas.length > 0 && (
+              <section className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <h2 className="text-xl font-extrabold">También lo venden <span className="text-slate-400 font-medium">({ofertas.length})</span></h2>
+                  {!yo && <button type="button" onClick={() => cambiarOrden("cerca")} className={`${boton} border border-celeste-600 text-celeste-600 dark:text-celeste`}><MapPin className="w-4 h-4" /> Ver el más cercano</button>}
+                </div>
+                {aviso && <p role="status" className="text-sm font-bold text-celeste-600 dark:text-celeste">{t(aviso)}</p>}
+                <div className="grid gap-2">{ofertas.map((o) => { const v = lugarDe(o), d = km(yo, v); return (
+                  <Link key={o.id} href={`/mercado/producto?id=${o.id}`} onClick={() => { setId(String(o.id)); window.scrollTo(0, 0); }} className="flex items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 hover:border-celeste-600">
+                    <span className="min-w-0 grid gap-0.5"><b>{v.name}</b>{!soloOnline(v) && <span className="text-xs text-slate-500">{[v.zone, d != null && distanciaTexto(t, v, d)].filter(Boolean).join(" · ")}</span>}<Envio p={o} v={v} /></span>
+                    <span className="shrink-0 text-right"><b className="block">{precioDe(o) ? pesos(o.price) : t("Consultar precio")}</b>{estadoStock(o) === "sin" && <span className="text-xs font-bold text-slate-400">Sin stock</span>}</span>
+                  </Link>
+                ); })}</div>
+              </section>
+            )}
 
             <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6">
               <h2 className="text-xl font-extrabold mb-3">Características</h2>

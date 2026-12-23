@@ -9,10 +9,11 @@ import SiteHeader from "../../components/SiteHeader";
 import Avisarme from "../../components/Avisarme";
 import Compartir from "../../components/Compartir";
 import { km, distanciaTexto, ordenar, precioDe, useOrden } from "../../lib/cerca";
-import { enLocalidad, listaLocalidades } from "../../lib/zonas";
+import { entregaOk, localidadCercana, localidadesVenta, porCercania, seConsigueEn, segunLoEscrito } from "../../lib/venta";
+import Envio from "../../components/Envio";
 import BarraOrden, { claseChip, claseSelect } from "../../components/BarraOrden";
 import { useT } from "../../lib/i18n";
-import { vendedorDe } from "../../lib/productoCampos";
+import { estadoStock, vendedorDe } from "../../lib/productoCampos";
 import { estadoAhora } from "../../lib/horarios";
 import { entender, ordenados } from "../../lib/busqueda";
 import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
@@ -34,21 +35,27 @@ export default function Mercado() {
   const [abiertos, setAbiertos] = useState(false);
   const [zona, setZona] = useState("");
   const [marca, setMarca] = useState("");
+  const [entrega, setEntrega] = useState("");
   const { orden, cambiarOrden, cercaSiYaPuede, yo, aviso } = useOrden();
   const [cols, setCols, colsOk] = useColumnas("mercado", 3);
-  useEffect(() => { const sp = new URLSearchParams(window.location.search); setQ(sp.get("q") || ""); setCat(sp.get("categoria") || ""); if (!sp.get("q")) cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const sp = new URLSearchParams(window.location.search); setQ(sp.get("q") || ""); setCat(sp.get("categoria") || ""); if (["envio", "local"].includes(sp.get("entrega"))) setEntrega(sp.get("entrega")); if (!sp.get("q")) cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const productos = data.products || [];
   const categorias = useMemo(() => [...new Set(productos.map((p) => p.category).filter(Boolean))].sort(), [productos]);
   const tiendas = useMemo(() => { const m = new Map(); productos.forEach((p) => { const v = vendedorDe(p, data); if (v) m.set(v.href, v); }); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name)); }, [productos, data]);
   const marcas = useMemo(() => [...new Set(productos.map((p) => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [productos]);
-  const zonas = useMemo(() => listaLocalidades(tiendas), [tiendas]);
+  const zonas = useMemo(() => localidadesVenta(tiendas), [tiendas]);
   const lista = useMemo(() => {
     const b = entender(q, data);
-    const r = ordenados(productos, (p) => (b.vacia ? 1 : b.puntos(p, "producto", vendedorDe(p, data)?.name))).filter((p) =>
-      (!cat || p.category === cat) && (!negocio || vendedorDe(p, data)?.href === negocio) && enLocalidad(vendedorDe(p, data), zona) && (!marca || p.marca === marca) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto) && (!max || (precioDe(p) && precioDe(p) <= Number(max))) && (!stock || p.tipo === "servicio" || Number(p.stock) > 0));
+    const encontrados = ordenados(productos, (p) => (b.vacia ? 1 : b.puntos(p, "producto", vendedorDe(p, data)?.name)));
+    const r = (zona ? encontrados : segunLoEscrito(encontrados, b, (p) => vendedorDe(p, data))).filter((p) =>
+      (!cat || p.category === cat) && (!negocio || vendedorDe(p, data)?.href === negocio) && seConsigueEn(p, vendedorDe(p, data), zona) && entregaOk(p, vendedorDe(p, data), entrega) && (!marca || p.marca === marca) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto) && (!max || (precioDe(p) && precioDe(p) <= Number(max))) && (!stock || ["servicio", "hay"].includes(estadoStock(p))));
     return ordenar(r, orden, yo, (p) => vendedorDe(p, data));
-  }, [productos, q, cat, max, stock, orden, negocio, zona, yo, abiertos, data]);
+  }, [productos, q, cat, max, stock, orden, negocio, zona, entrega, yo, abiertos, data]);
+  // «Más cerca»: los locales por distancia y, aparte, lo que llega a domicilio a la zona de la persona
+  const miZona = useMemo(() => zona || localidadCercana(yo, data), [zona, yo, data]);
+  const g = orden === "cerca" && yo ? porCercania(lista, yo, miZona, (p) => vendedorDe(p, data)) : null;
+  const grupos = g ? [["En un local, por cercanía", g.cerca], [miZona ? t("Envío a domicilio en {d}", { d: miZona }) : "Envío a domicilio", g.envio], ["Otros productos", g.resto]].filter(([, l]) => l.length) : [["", lista]];
 
   return (
     <div className="min-h-screen bg-[#F6F8F7] dark:bg-noche text-noche dark:text-white pb-24">
@@ -56,7 +63,7 @@ export default function Mercado() {
       <main className="max-w-6xl mx-auto px-4 sm:px-8 py-5 sm:py-8 flex flex-col gap-5">
         <div>
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">Market <span className="font-serif italic font-medium text-menta-700 dark:text-menta">de salud</span></h1>
-          <p className="text-sm text-slate-500 dark:text-slate-300 mt-1">Ortopedia, insumos y bienestar de comercios cerca tuyo. Activá "Avisarme" y te contamos cuando baje el precio o vuelva el stock.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-300 mt-1">Ortopedia, insumos y bienestar en comercios cerca tuyo o con envío a tu casa. Activá "Avisarme" y te contamos cuando baje el precio o vuelva el stock.</p>
         </div>
         <Banner espacio="mercado" className="max-w-xs" />
         <div className="flex flex-wrap gap-2">
@@ -65,7 +72,7 @@ export default function Mercado() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto o comercio" className={`${campo} w-full pl-9`} />
           </label>
         </div>
-        <BarraOrden orden={orden} cambiarOrden={cambiarOrden} conPrecio localidad={zona} setLocalidad={setZona} localidades={zonas} rubro={cat} setRubro={setCat} rubros={categorias} aviso={aviso} otros={ORDENES} activos={[negocio, marca, max, abiertos, stock].filter(Boolean).length}>
+        <BarraOrden orden={orden} cambiarOrden={cambiarOrden} conPrecio localidad={zona} setLocalidad={setZona} localidades={zonas} rubro={cat} setRubro={setCat} rubros={categorias} entrega={entrega} setEntrega={setEntrega} aviso={aviso} otros={ORDENES} activos={[negocio, marca, max, abiertos, stock].filter(Boolean).length}>
           <select value={negocio} onChange={(e) => setNegocio(e.target.value)} aria-label="Negocio" className={claseSelect}>
             <option value="">Todos los negocios</option>
             {tiendas.map((c) => <option key={c.href} value={c.href}>{c.name}</option>)}
@@ -80,38 +87,44 @@ export default function Mercado() {
         </BarraOrden>
         <div className="flex items-center justify-between gap-3 flex-wrap"><p className="text-sm font-bold text-slate-500">{lista.length} {lista.length === 1 ? "producto" : "productos"}</p><Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} /></div>
         {lista.length === 0 && <p className="text-sm">No encontramos productos con esos filtros.</p>}
-        <div className={`${gridCols(cols, "grid-cols-1 sm:grid-cols-2", colsOk)} gap-3`}>
-          {lista.map((p) => {
-            const c = vendedorDe(p, data), d = km(yo, c);
-            const serv = p.tipo === "servicio"; const sin = !serv && Number(p.stock) <= 0;
-            return (
-              <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col gap-2">
-                <Link href={`/mercado/producto?id=${p.id}`} className="block aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800">
-                  {p.foto ? <img src={p.foto} alt={p.name} loading="lazy" className="w-full h-full object-cover" /> : <span className="w-full h-full grid place-items-center text-slate-400 text-xs font-bold">Sin foto</span>}
-                </Link>
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-500">{p.category}{d != null && <span className="text-celeste-600 dark:text-celeste">{p.category && " · "}{distanciaTexto(t, c, d)}</span>}</span>
-                  <div className="flex gap-1">
-                    {p.demo && <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}
-                    {p.tag && !sin && <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-menta-50 text-menta-700">{p.tag}</span>}
+        {grupos.map(([titulo, l]) => (
+          <section key={titulo} className="flex flex-col gap-3">
+            {titulo && <h2 className="text-xl font-extrabold">{t(titulo)} <span className="text-slate-400 font-medium">({l.length})</span></h2>}
+          <div className={`${gridCols(cols, "grid-cols-1 sm:grid-cols-2", colsOk)} gap-3`}>
+            {l.map((p) => {
+              const c = vendedorDe(p, data), d = km(yo, c);
+              const est = estadoStock(p), sin = est === "sin";
+              return (
+                <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col gap-2">
+                  <Link href={`/mercado/producto?id=${p.id}`} className="block aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800">
+                    {p.foto ? <img src={p.foto} alt={p.name} loading="lazy" className="w-full h-full object-cover" /> : <span className="w-full h-full grid place-items-center text-slate-400 text-xs font-bold">Sin foto</span>}
+                  </Link>
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500">{p.category}{d != null && <span className="text-celeste-600 dark:text-celeste">{p.category && " · "}{distanciaTexto(t, c, d)}</span>}</span>
+                    <div className="flex gap-1">
+                      {p.demo && <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}
+                      {p.tag && !sin && <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-menta-50 text-menta-700">{p.tag}</span>}
+                    </div>
+                  </div>
+                  <Link href={`/mercado/producto?id=${p.id}`} className="font-bold leading-snug hover:underline">{p.name}</Link>
+                  {p.descripcion && <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{p.descripcion}</p>}
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className={precioDe(p) ? "text-xl font-extrabold" : "text-sm font-bold text-slate-500"}>{precioDe(p) ? pesos(p.price) : t("Consultar precio")}</span>
+                    <span className={`text-xs font-bold ${sin ? "text-red-600" : "text-menta-700 dark:text-menta"}`}>{est === "servicio" ? "Servicio" : sin ? "Sin stock" : est === "web" ? "Stock en su web" : `${p.stock} disponibles`}</span>
+                  </div>
+                  {c && <Link href={c.href} className="text-sm text-slate-500 hover:underline flex items-center gap-1"><Store className="w-4 h-4" /> {c.name}{c.zone ? ` · ${c.zone}` : ""}{estadoAhora(c) && <span className={estadoAhora(c).abierto ? "text-menta-700 dark:text-menta font-bold" : "text-slate-400"}>· {estadoAhora(c).abierto ? "Abierto" : "Cerrado"}</span>}</Link>}
+                  <Envio p={p} v={c} />
+                  <div className="flex flex-wrap gap-2 mt-auto pt-1">
+                    <Link href={`/mercado/producto?id=${p.id}`} className="grow basis-[7.5rem] justify-center whitespace-nowrap h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center">Ver producto</Link>
+                    <Compartir titulo={p.name} url={`/mercado/producto?id=${p.id}`} className="h-10 w-10 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center hover:border-celeste-600" />
+                    <Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link={`/mercado/producto?id=${p.id}`} precio={p.price} wrapClass="grow" className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap" />
                   </div>
                 </div>
-                <Link href={`/mercado/producto?id=${p.id}`} className="font-bold leading-snug hover:underline">{p.name}</Link>
-                {p.descripcion && <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{p.descripcion}</p>}
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className={precioDe(p) ? "text-xl font-extrabold" : "text-sm font-bold text-slate-500"}>{precioDe(p) ? pesos(p.price) : t("Consultar precio")}</span>
-                  <span className={`text-xs font-bold ${sin ? "text-red-600" : "text-menta-700 dark:text-menta"}`}>{serv ? "Servicio" : sin ? "Sin stock" : `${p.stock} disponibles`}</span>
-                </div>
-                {c && <Link href={c.href} className="text-sm text-slate-500 hover:underline flex items-center gap-1"><Store className="w-4 h-4" /> {c.name}{c.zone ? ` · ${c.zone}` : ""}{estadoAhora(c) && <span className={estadoAhora(c).abierto ? "text-menta-700 dark:text-menta font-bold" : "text-slate-400"}>· {estadoAhora(c).abierto ? "Abierto" : "Cerrado"}</span>}</Link>}
-                <div className="flex flex-wrap gap-2 mt-auto pt-1">
-                  <Link href={`/mercado/producto?id=${p.id}`} className="grow basis-[7.5rem] justify-center whitespace-nowrap h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center">Ver producto</Link>
-                  <Compartir titulo={p.name} url={`/mercado/producto?id=${p.id}`} className="h-10 w-10 shrink-0 rounded-xl border border-slate-300 dark:border-slate-700 flex items-center justify-center hover:border-celeste-600" />
-                  <Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link={`/mercado/producto?id=${p.id}`} precio={p.price} wrapClass="grow" className="w-full h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap" />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+          </section>
+        ))}
       </main>
     </div>
   );

@@ -10,7 +10,7 @@ const OTROS = [["relevancia", "Más relevantes"], ["puntuacion", "Mejor puntuado
 export const claseChip = (on) => `h-11 px-4 rounded-full text-sm font-bold border inline-flex items-center gap-1.5 ${on ? "bg-celeste border-celeste text-[#0B1A30]" : "border-celeste-600 text-celeste-600 dark:text-celeste"}`;
 export const claseSelect = "h-11 px-3 w-full sm:w-auto max-w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold";
 
-export default function BarraOrden({ orden, cambiarOrden, conPrecio, localidad, setLocalidad, localidades, rubro = "", setRubro, rubros = [], aviso, activos = 0, otros = OTROS, children }) {
+export default function BarraOrden({ orden, cambiarOrden, conPrecio, localidad, setLocalidad, localidades, rubro = "", setRubro, rubros = [], entrega = "", setEntrega, aviso, activos = 0, otros = OTROS, children }) {
   const { t } = useT();
   const [abierta, setAbierta] = useState(false);
   const enOtros = otros.some(([k]) => k === orden) && orden !== "relevancia";
@@ -35,6 +35,13 @@ export default function BarraOrden({ orden, cambiarOrden, conPrecio, localidad, 
           <select value={rubro} onChange={(e) => setRubro(e.target.value)} aria-label={t("Rubro")} className={claseSelect}>
             <option value="">{t("Rubro: todos")}</option>
             {opciones(rubros, rubro).map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+        )}
+        {setEntrega && (
+          <select value={entrega} onChange={(e) => setEntrega(e.target.value)} aria-label={t("Cómo lo recibís")} className={claseSelect}>
+            <option value="">{t("Entrega: todas")}</option>
+            <option value="envio">{t("Envío a domicilio")}</option>
+            <option value="local">{t("En un local")}</option>
           </select>
         )}
         <button type="button" onClick={() => setAbierta(!abierta)} aria-expanded={abierta} aria-controls="mas-filtros" className="h-11 px-4 rounded-xl text-sm font-bold border border-slate-300 dark:border-slate-700 inline-flex items-center justify-center gap-2">
