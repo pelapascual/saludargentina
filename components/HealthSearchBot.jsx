@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Deslizar from "./Deslizar";
+import { URL_TURNOS } from "../lib/turnos";
 import { Bot, X, Send, MapPin, Calendar, Sparkles, Mic } from "lucide-react";
 
 export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, lang, ocultarBotonEnCelular = false }) {
@@ -87,7 +88,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
       .map((p) => ({
         item: p,
         kind: "pharmacy",
-        score: matchScore(`farmacia turno guardia ${p.name} ${p.zone} ${p.area} ${p.address}`)
+        score: matchScore(`farmacia ${p.name} ${p.zone} ${p.area} ${p.address}`)
       }))
       .filter((x) => x.score > 0)
       .sort((a, b) => b.score - a.score);
@@ -111,6 +112,12 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
   const sendQuery = (rawText) => {
     const text = (rawText ?? input).trim();
     if (!text) return;
+    // Las farmacias de turno cambian cada día: van al listado por fecha
+    if (/farmacia/i.test(text) && /turno|guardia/i.test(text)) {
+      setMessages((prev) => [...prev, { role: "user", text }, { role: "bot", text: "Acá tenés las farmacias de turno de hoy, por zona:", link: [URL_TURNOS, "Ver farmacias de turno"] }]);
+      setInput("");
+      return;
+    }
     const found = searchSite(text);
     const totalFound = found.entities.length + found.pharmacies.length + found.products.length;
 
@@ -169,6 +176,7 @@ export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, la
                   }`}
                 >
                   {m.text}
+                  {m.link && <a href={m.link[0]} className="mt-2 block w-fit px-3 py-2 rounded-xl bg-teal-600 text-white font-bold">{m.link[1]}</a>}
                 </div>
 
                 {m.results && (
