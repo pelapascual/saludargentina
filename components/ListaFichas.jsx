@@ -5,14 +5,10 @@ import PanelLayout, { Card, Tag } from "./PanelLayout";
 import { SUPERADMIN_NAV } from "../lib/superadminNav";
 import { api, hasAdminToken, pedirIngreso } from "../lib/api";
 import { PLANES } from "../lib/planes";
+import { NUEVAS } from "../lib/lugares";
+import CargarDesdeLink from "./CargarDesdeLink";
 
 const SUBTIPOS = { hospital: "Hospital", clinica: "Clínica", salita: "Salita / CAPS", centro: "Centro médico", vacunatorio: "Vacunatorio", geriatrico: "Geriátrico", maternidad: "Maternidad", consultorio: "Consultorio", guardia: "Guardia", laboratorio: "Laboratorio", farmacia: "Farmacia", optica: "Óptica", ortopedia: "Ortopedia", insumos: "Insumos médicos" };
-// Qué se puede crear desde cada lista: [tipo en la base, subtipo, etiqueta]
-const NUEVAS = {
-  profesionales: [["profesional", "", "Profesional"]],
-  instituciones: [["centro", "hospital", "Hospital"], ["centro", "clinica", "Clínica o sanatorio"], ["centro", "centro", "Centro médico"], ["centro", "salita", "Salita / CAPS"], ["centro", "vacunatorio", "Vacunatorio"], ["centro", "geriatrico", "Geriátrico / residencia"], ["centro", "maternidad", "Maternidad"], ["centro", "laboratorio", "Laboratorio"], ["centro", "consultorio", "Consultorio"], ["centro", "guardia", "Guardia"]],
-  comercios: [["comerciante", "farmacia", "Farmacia"], ["comerciante", "optica", "Óptica"], ["comerciante", "ortopedia", "Ortopedia"], ["comerciante", "insumos", "Insumos médicos"], ["servicio", "", "Otro comercio o servicio"]],
-};
 
 // Crear una ficha nueva y abrir el editor completo (ubicación, contactos, web, horarios, fotos, productos).
 function NuevaFicha({ lista }) {
@@ -81,6 +77,7 @@ export default function ListaFichas({ lista, titulo, texto }) {
   return (
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title={titulo}>
       <p className="text-sm text-slate-500 -mt-2">{texto}</p>
+      <CargarDesdeLink onGuardada={() => cargar()} />
       <NuevaFicha lista={lista} />
       <Card>
         <div className="flex flex-wrap gap-2">

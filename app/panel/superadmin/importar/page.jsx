@@ -1,6 +1,7 @@
 "use client";
 import Deslizar from "../../../../components/Deslizar";
 import AltaRapida from "./AltaRapida";
+import CargarDesdeLink from "../../../../components/CargarDesdeLink";
 
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
@@ -115,7 +116,7 @@ export default function Importar() {
           <button key={k} onClick={() => setModo(k)} className={`h-11 px-5 rounded-xl text-sm font-extrabold ${modo === k ? "bg-celeste text-[#0B1A30]" : "border border-slate-300 dark:border-slate-700"}`}>{t}</button>
         ))}
       </div>
-      {modo === "rapida" ? <AltaRapida /> : <>
+      {modo === "rapida" ? <><CargarDesdeLink /><AltaRapida /></> : <>
       <Card title="1. ¿Qué vas a importar?">
         <div className="flex flex-wrap gap-2">
           {Object.entries(TIPOS).map(([k, t]) => (
