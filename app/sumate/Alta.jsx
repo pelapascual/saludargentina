@@ -163,6 +163,7 @@ export default function Alta() {
                 </section>
               )}
               {err && <p role="alert" className="font-bold text-red-700 dark:text-red-400">{err}</p>}
+              <p className="text-sm text-slate-500 dark:text-slate-400">Al enviarla aceptás los <a href="/terminos/" target="_blank" className="underline font-bold">términos de uso</a> y la <a href="/privacidad/" target="_blank" className="underline font-bold">política de privacidad</a>.</p>
               <button disabled={enviando} className={`${btn} h-14 text-lg`}>{enviando ? "Enviando..." : "Enviar mi ficha"}</button>
             </form>
           </>

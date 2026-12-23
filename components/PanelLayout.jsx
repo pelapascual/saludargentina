@@ -36,7 +36,6 @@ export default function PanelLayout({ role, who, nav, title, action, children })
             {r.label}
           </Link>
         ))}
-        <span className="text-xs text-slate-500 self-center">Vista de ejemplo: los datos todavía no se guardan.</span>
       </div>}
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-wrap gap-6">
         {nav?.groups && <SideMenu groups={nav.groups} who={who} role={role} />}
