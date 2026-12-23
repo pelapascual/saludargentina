@@ -1,10 +1,12 @@
 "use client";
 
 import useAppData from "../../../lib/useAppData";
+import { linkWeb, soloOnline, textoEnvio, ventaDe } from "../../../lib/venta";
+import { useT } from "../../../lib/i18n";
 import Banner from "../../../components/Banner";
 
 import { useEffect, useState } from "react";
-import { Share2, Star, ArrowLeft, MapPin, ImagePlus, BadgeCheck, Globe, Flag } from "lucide-react";
+import { Share2, Star, ArrowLeft, MapPin, ImagePlus, BadgeCheck, Globe, Flag, Truck } from "lucide-react";
 import { api } from "../../../lib/api";
 import { capaDe, CAPAS } from "../../../components/InteractiveMapSection";
 import SiteHeader from "../../../components/SiteHeader";
@@ -49,6 +51,7 @@ export default function FichaView({ id: idBuild }) {
   const [id, setId] = useState(idBuild);
   useEffect(() => { const m = window.location.pathname.match(/\/ficha\/([ef]\d+)/); if (m) setId(m[1]); }, []);
   const [data] = useAppData();
+  const { t } = useT();
   const [copied, setCopied] = useState(false);
   
   const item = find(data, id);
@@ -89,6 +92,7 @@ export default function FichaView({ id: idBuild }) {
     .filter((x) => x.id !== item.id && (item.type === "farmacia" || capaDe(x) === capa) && (x.zone || "") === (item.zone || ""))
     .slice(0, 4);
   const suyos = (data.products || []).filter((p) => (item.type === "farmacia" ? p.farmaciaId === item.id : p.comercioId === item.id)).slice(0, 8);
+  const envio = ventaDe(item).envio ? textoEnvio(t, {}, item) : "", tienda = linkWeb(ventaDe(item).tienda);
   const fotos = item.fotos || [];
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([item.address, item.zone, item.provincia || "Mendoza"].filter(Boolean).join(", "))}`;
 
@@ -225,17 +229,25 @@ export default function FichaView({ id: idBuild }) {
                 {suyos.map((p) => (
                   <a key={p.id} href={`/mercado/producto?id=${p.id}`} className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100 dark:border-slate-800 last:border-0 hover:underline">
                     <span className="min-w-0">{p.name}{p.demo && <span className="ml-1.5 text-xs font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 no-underline">Demo</span>}</span>
-                    <span className="shrink-0 font-extrabold">${Number(p.price || 0).toLocaleString("es-AR")}</span>
+                    <span className="shrink-0 font-extrabold">{Number(p.price) > 0 ? `$${Number(p.price).toLocaleString("es-AR")}` : "Consultar"}</span>
                   </a>
                 ))}
               </div>
             )}
-            <div className={`${B} text-sm`}>
+            {(soloOnline(item) || envio || tienda) && (
+              <div className={`${B} text-sm`}>
+                <h2 className="font-extrabold text-base">{soloOnline(item) ? "Tienda online" : "Envíos y compra online"}</h2>
+                {envio && <p className="flex items-start gap-1.5"><Truck className="w-4 h-4 mt-0.5 shrink-0 text-menta-700" /> <span>{envio}{ventaDe(item).costo && ` · ${ventaDe(item).costo}`}</span></p>}
+                {soloOnline(item) && <p className="text-slate-500">No tiene un local para ir a comprar.</p>}
+                {tienda && <a href={tienda} target="_blank" rel="noopener noreferrer nofollow" className="self-start h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold flex items-center">Ir a la tienda</a>}
+              </div>
+            )}
+            {!soloOnline(item) && <div className={`${B} text-sm`}>
               <h2 className="font-extrabold text-base">Dónde queda</h2>
               {item.lat && <MiniMap lat={item.lat} lng={item.lng} color={st.color} glyph={st.glyph} label={item.name} address={item.address} height={220} />}
               <p className="flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-menta-700" /> {[item.address, ...[item.localidad, item.zone].filter((x, i, a) => x && a.indexOf(x) === i && !(item.address || "").includes(x))].filter(Boolean).join(", ") || "Dirección sin cargar"}</p>
               {item.address && !item.lat && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="self-start h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold flex items-center">Cómo llegar</a>}
-            </div>
+            </div>}
             {!item.demo && item.zone && guiaDe(item) && (
               <a href={`/guia/${slugGuia(guiaDe(item))}/${slugGuia(item.provincia || "Mendoza")}/${slugGuia(item.zone)}/`} className="text-sm font-bold text-menta-700 dark:text-menta hover:underline">
                 Más {guiaDe(item).toLowerCase()} en {item.zone} →
