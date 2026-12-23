@@ -9,6 +9,7 @@ import SiteHeader from "../../components/SiteHeader";
 import HealthSearchBot from "../../components/HealthSearchBot";
 import Avisarme from "../../components/Avisarme";
 import Compartir from "../../components/Compartir";
+import FarmaciasDeTurno from "../../components/FarmaciasDeTurno";
 import { useUbicacion, ordenar, km, kmTexto } from "../../lib/cerca";
 import Deslizar from "../../components/Deslizar";
 import { vendedorDe } from "../../lib/productoCampos";
@@ -57,7 +58,9 @@ export default function Buscar() {
   // Qué quiso buscar la persona: sinónimos, errores de tipeo, zona escrita en la frase (ver lib/busqueda.js)
   const b = useMemo(() => entender(q, data), [q, data]);
   const hayTexto = !b.vacia;
-  const deTurno = turnoSel || b.turno;
+  // Lo escrito («farmacia de turno») vale en «Todo» y «Farmacias»; las otras pestañas muestran lo suyo
+  const turnoEscrito = b.turno && (tipo === "todo" || tipo === "farmacias");
+  const deTurno = turnoSel || turnoEscrito;
   const abiertoOk = (x) => (abiertos ? estadoAhora(x)?.abierto : !b.abierto || estadoAhora(x)?.abierto !== false);
   const buscarEn = (sinZona) => ({
     ents0: ordenados((data.entities || []).filter((e) => (sinZona || enZona(e, donde)) && abiertoOk(e) && (!chicos || esInfantil(e)) && (tipo !== "maternidades" || esMaternidad(e))), (e) => b.puntos(e, "ficha", "", { sinZona })),
@@ -72,7 +75,7 @@ export default function Buscar() {
   const zonasLista = [...new Set(ents0.map((e) => e.zone).filter(Boolean))].sort();
   const ents = ordenar(ents0.filter((e) => (!rubro || e.category === rubro) && (!zonaSel || e.zone === zonaSel)), orden, ubic.yo);
   // Filtro de farmacias de turno (o tipo farmacias): solo farmacias, sin las secciones vacías de profesionales, clínicas, comercios y productos
-  const soloFarm = tipo === "farmacias" || b.turno || (deTurno && !hayTexto);
+  const soloFarm = tipo === "farmacias" || turnoEscrito || (deTurno && !hayTexto);
   const ver = (k) => !soloFarm && (tipo === "todo" || tipo === k);
   const esComercio = (e) => e.type === "comerciante" || e.type === "servicio";
   const especialistas = ver("profesionales") ? ents.filter((e) => e.type === "profesional") : [];
@@ -88,9 +91,11 @@ export default function Buscar() {
     .sort((a, b) => (orden === "cerca" && ubic.yo ? (a._d ?? 1e9) - (b._d ?? 1e9) : 0) || (orden === "menor" ? a.price - b.price : orden === "mayor" ? b.price - a.price : 0));
   // Un medicamento que nadie publicó: se ofrecen las farmacias para consultar
   const consultar = b.remedio && !productos.length && (tipo === "todo" || tipo === "farmacias" || tipo === "productos");
-  const farmacias = ordenar((consultar ? (data.pharmacies || []).filter((p) => (amplio || enZona(p, donde, "farmacia")) && abiertoOk(p)) : farm0).filter((p) => !deTurno || (p.deTurno ?? /turno/i.test(p.hours || ""))), orden, ubic.yo);
-  const verFarmacias = consultar || (!chicos && tipo !== "maternidades" && (tipo === "farmacias" || deTurno || (tipo === "todo" && (!hayTexto || farmacias.length > 0))));
-  const nada = !(productos.length || especialistas.length || lugares.length || hospitales.length || maternidades.length || servicios.length || (verFarmacias && farmacias.length));
+  const farmacias = ordenar(consultar ? (data.pharmacies || []).filter((p) => (amplio || enZona(p, donde, "farmacia")) && abiertoOk(p)) : farm0, orden, ubic.yo);
+  const verFarmacias = consultar || (!chicos && tipo !== "maternidades" && (tipo === "farmacias" || (tipo === "todo" && (deTurno || !hayTexto || farmacias.length > 0))));
+  // Quien busca «farmacia de turno» ve directo el listado por fecha, sin los filtros que ahí no sirven
+  const soloTurnos = verFarmacias && deTurno && soloFarm;
+  const nada = !(productos.length || especialistas.length || lugares.length || hospitales.length || maternidades.length || servicios.length || (verFarmacias && (deTurno || farmacias.length)));
   // Al buscar en «Todo» no se muestran los grupos sin resultados
   const sinVacios = hayTexto && tipo === "todo";
 
@@ -122,8 +127,9 @@ export default function Buscar() {
           <Link href={`/mapa/${q ? "?q=" + encodeURIComponent(q) : ""}`} className="h-12 px-4 rounded-2xl bg-celeste text-noche font-bold flex items-center gap-2"><MapPin className="w-4 h-4" /> {q ? t("Ver en el mapa") : t("Mapa")}</Link>
         </form>
         <Deslizar className="flex gap-2 -mt-2 pb-1" role="tablist" aria-label={t("Qué buscás")}>
-          {TIPOS.map(([k, l]) => <button key={k} role="tab" aria-selected={tipo === k} onClick={() => setTipo(k)} className={`shrink-0 h-10 px-4 rounded-full text-sm font-bold ${tipo === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{t(l)}</button>)}
+          {TIPOS.map(([k, l]) => <button key={k} role="tab" aria-selected={tipo === k} onClick={() => { setTipo(k); if (soloTurnos) setDeTurno(false); }} className={`shrink-0 h-10 px-4 rounded-full text-sm font-bold ${tipo === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{t(l)}</button>)}
         </Deslizar>
+        {!soloTurnos && <>
         <button type="button" onClick={() => setVerFiltros(!verFiltros)} aria-expanded={verFiltros} aria-controls="filtros" className="sm:hidden justify-self-start -mt-3 h-10 px-4 rounded-full border border-celeste-600 text-celeste-600 dark:text-celeste text-sm font-bold flex items-center gap-2"><SlidersHorizontal className="w-4 h-4" /> {verFiltros ? t("Ocultar filtros") : t("Filtros y orden")}{activos > 0 && ` (${activos})`}</button>
         <div id="filtros" className={`flex flex-wrap items-center gap-2 -mt-2 ${verFiltros ? "" : "max-sm:hidden"}`}>
           {[[t("Más cerca"), orden === "cerca", () => cambiarOrden(orden === "cerca" ? "relevancia" : "cerca")], [t("Abierto ahora"), abiertos, () => setAbiertos(!abiertos)], [t("De turno / guardia"), deTurno, () => setDeTurno(!deTurno)], [t("Para chicos"), chicos, () => setChicos(!chicos)], [t("Con stock"), conStock, () => { setConStock(!conStock); if (!conStock && tipo !== "productos") setTipo("productos"); }]].map(([l, on, fn]) => (
@@ -133,11 +139,11 @@ export default function Buscar() {
           {marcas.length > 0 && <select value={marcaSel} onChange={(e) => setMarcaSel(e.target.value)} aria-label={t("Marca")} className="h-10 px-2 max-w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm"><option value="">{t("Todas las marcas")}</option>{marcas.map((m) => <option key={m} value={m}>{m}</option>)}</select>}
           <select value={zonaSel} onChange={(e) => setZonaSel(e.target.value)} aria-label={t("Zona")} className="h-10 px-2 max-w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="">{t("Todas las zonas")}</option>{zonasLista.map((r) => <option key={r}>{r}</option>)}</select>
           <select value={orden} onChange={(e) => cambiarOrden(e.target.value)} aria-label={t("Ordenar")} className="h-10 px-2 max-w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="relevancia">{t("Más relevantes")}</option><option value="cerca">{t("Más cerca primero")}</option><option value="puntuacion">{t("Mejor puntuados")}</option><option value="menor">{t("Menor precio")}</option><option value="mayor">{t("Mayor precio")}</option><option value="zona">{t("Por zona")}</option><option value="az">{t("Por nombre (A-Z)")}</option></select>
-        </div>
+        </div></>}
         {ubic.aviso && <p role="status" className="text-sm font-bold text-celeste-600 dark:text-celeste -mt-4">{ubic.aviso}</p>}
-        <h1 className="text-3xl font-extrabold tracking-tight -mb-3">{q ? <>{t("Resultados para")} <span className="font-serif italic font-medium text-menta-700 dark:text-menta">{q}</span></> : t("Toda la guía")}{donde && t(" en {d}", { d: donde })}</h1>
+        {!soloTurnos && <h1 className="text-3xl font-extrabold tracking-tight -mb-3">{q ? <>{t("Resultados para")} <span className="font-serif italic font-medium text-menta-700 dark:text-menta">{q}</span></> : t("Toda la guía")}{donde && t(" en {d}", { d: donde })}</h1>}
 
-        {hayTexto && !nada && (b.corregida || b.sinEso.length > 0 || amplio || consultar) && (
+        {hayTexto && !nada && !soloTurnos && (b.corregida || b.sinEso.length > 0 || amplio || consultar) && (
           <div role="status" className="rounded-2xl border border-celeste-600 bg-white dark:bg-slate-900 px-4 py-3 text-sm font-bold grid gap-1">
             {b.corregida && <p>{t("Te mostramos resultados para «{q}».", { q: b.corregida })}</p>}
             {b.sinEso.length > 0 && <p>{t("No encontramos «{q}». Te mostramos lo más parecido.", { q: b.sinEso.join(" ") })}</p>}
@@ -146,8 +152,9 @@ export default function Buscar() {
           </div>
         )}
 
-        {verFarmacias && (
-          <Grupo titulo={deTurno ? t("Farmacias de turno") : t("Farmacias")} n={farmacias.length} vacio={t("No encontramos farmacias con esos filtros.")}>
+        {verFarmacias && deTurno && <FarmaciasDeTurno zonaInicial={donde || b.zona} principal={soloTurnos} />}
+        {verFarmacias && !deTurno && (
+          <Grupo titulo={t("Farmacias")} n={farmacias.length} vacio={t("No encontramos farmacias con esos filtros.")}>
             {farmacias.map((p) => <Tarjeta key={p.id} dist={km(ubic.yo, p)} demo={p.demo} href={`/ficha/f${p.id}`} titulo={p.name} sub={`${p.hours} · ${p.area}`} extra={<Estado x={p} />} />)}
           </Grupo>
         )}

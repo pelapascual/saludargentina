@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { entender, ordenados } from "../lib/busqueda";
 import { vendedorDe } from "../lib/productoCampos";
+import { URL_TURNOS } from "../lib/turnos";
 import Deslizar from "./Deslizar";
 import { Bot, X, Send, MapPin, Sparkles, Mic } from "lucide-react";
 
@@ -73,7 +74,6 @@ export default function HealthSearchBot({ data, onSelectEntity, lang, ocultarBot
     let r = buscar(false);
     const amplio = b.hayZona && !r.entities.length && !r.pharmacies.length;
     if (amplio) r = buscar(true);
-    if (b.turno) r = { entities: [], pharmacies: r.pharmacies.filter((p) => p.deTurno ?? /turno/i.test(p.hours || "")) };
     const products = ordenados(data.products || [], (p) => b.puntos(p, "producto", vendedorDe(p, data)?.name));
     // Un medicamento que nadie publicó: se ofrecen farmacias para consultar
     const consultar = b.remedio && !products.length;
@@ -91,6 +91,12 @@ export default function HealthSearchBot({ data, onSelectEntity, lang, ocultarBot
   const sendQuery = (rawText) => {
     const text = (rawText ?? input).trim();
     if (!text) return;
+    // Las farmacias de turno cambian cada día: van al listado por fecha
+    if (entender(text, data).turno || (/farmacia/i.test(text) && /turno|guardia/i.test(text))) {
+      setMessages((prev) => [...prev, { role: "user", text }, { role: "bot", text: "Acá tenés las farmacias de turno de hoy, por zona:", link: [URL_TURNOS, "Ver farmacias de turno"] }]);
+      setInput("");
+      return;
+    }
     const found = searchSite(text);
     const replyText = !found.total
       ? "Todavía no tenemos eso en la guía. Probá con una especialidad (pediatra, dentista), un lugar (hospital, clínica, farmacia) o una zona (Chacras, Luján, Capital)."
@@ -148,6 +154,7 @@ export default function HealthSearchBot({ data, onSelectEntity, lang, ocultarBot
                   }`}
                 >
                   {m.text}
+                  {m.link && <a href={m.link[0]} className="mt-2 block w-fit px-3 py-2 rounded-xl bg-teal-600 text-white font-bold">{m.link[1]}</a>}
                 </div>
 
                 {m.results && (

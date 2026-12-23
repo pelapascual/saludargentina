@@ -5,6 +5,7 @@ import Deslizar from "./Deslizar";
 import Columnas, { useColumnas, gridCols } from "./Columnas";
 import { esInfantil, esMaternidad } from "../lib/infantil";
 import { entender, enZona } from "../lib/busqueda";
+import { URL_TURNOS } from "../lib/turnos";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { linkLlamar } from "../lib/contacto";
@@ -29,7 +30,6 @@ export const CAPAS = [
   ["vacunatorio", "Vacunatorios", "#6B4FC8", "V"],
   ["geriatrico", "Geriátricos", "#8A6D1F", "G"],
   ["farmacia", "Farmacias", "#0E7A55", "F"],
-  ["farmacia_turno", "Farmacias de turno", "#0B5E43", "F"],
   ["comercio", "Negocios", "#A15C00", "$"]
 ];
 export function capaDe(e) {
@@ -48,7 +48,6 @@ export function capaDe(e) {
   if (/cl[ií]nica|sanatorio/.test(t)) return "clinica";
   return "centro";
 }
-const esDeTurno = (p) => p.deTurno ?? /turno/i.test(p.hours || "");
 
 // Pin tipo gota, con color por rubro y letra adentro
 export function pinIcon(L, color, glyph, selected) {
@@ -94,7 +93,7 @@ export default function InteractiveMapSection({
   useEffect(() => { if (capaInicial) setMapFilter(capaInicial); }, [capaInicial]);
   const [esp, setEsp] = useState(""); // especialidad, solo para profesionales
   const [radio, setRadio] = useState(5); // km alrededor tuyo cuando usás "Cerca mío"
-  const [cercaTipo, setCercaTipo] = useState("farmacia_turno");
+  const [cercaTipo, setCercaTipo] = useState("hospital");
   const [activePinId, setActivePinId] = useState(null);
   const [cols, setCols, colsOk] = useColumnas("inicio_cerca", 3);
   const [mostrar, setMostrar] = useState(previa || 12); // tarjetas visibles en la lista; "Mostrar más" suma 12
@@ -106,7 +105,6 @@ export default function InteractiveMapSection({
     const entPoints = (entities || []).map((e, idx) => ({
       id: e.id,
       kind: capaDe(e),
-      turno: capaDe(e) === "farmacia" && esDeTurno(e),
       title: e.name,
       subtitle: `${e.category}${e.matricula ? " • " + e.matricula : ""}`,
       zone: e.zone,
@@ -123,7 +121,6 @@ export default function InteractiveMapSection({
       id: p.id,
       kind: "farmacia",
       tabla: "f",
-      turno: esDeTurno(p),
       title: p.name,
       subtitle: p.hours || "Farmacia",
       zone: p.zone || p.area,
@@ -148,7 +145,7 @@ export default function InteractiveMapSection({
           mapFilter === "todos" ||
           (mapFilter === "chicos" && pt.tabla !== "f" && esInfantil(pt.raw)) ||
           (mapFilter === "maternidad" && pt.tabla !== "f" && esMaternidad(pt.raw)) ||
-          (mapFilter === "farmacia_turno" ? pt.kind === "farmacia" && pt.turno : pt.kind === mapFilter);
+          pt.kind === mapFilter;
         const matchZone =
           !selectedZone || selectedZone === "todas" || enZona(pt.raw, selectedZone, pt.tabla === "f" ? "farmacia" : "ficha");
         const matchEsp = !esp || (pt.kind === "profesional" && (pt.raw.category || "") === esp);
@@ -233,7 +230,7 @@ export default function InteractiveMapSection({
         .bindTooltip("Tu ubicación actual", { direction: "top" });
     }
 
-    const capa = (pt) => CAPAS.find((c) => c[0] === (pt.kind === "farmacia" && pt.turno ? "farmacia_turno" : pt.kind)) || CAPAS[0];
+    const capa = (pt) => CAPAS.find((c) => c[0] === pt.kind) || CAPAS[0];
 
     filteredPoints.forEach((pt) => {
       const isSelected = activePoint && activePoint.id === pt.id;
@@ -258,7 +255,7 @@ export default function InteractiveMapSection({
 
   const counts = useMemo(() => {
     const c = {};
-    allPoints.forEach((p) => { c[p.kind] = (c[p.kind] || 0) + 1; if (p.turno) c.farmacia_turno = (c.farmacia_turno || 0) + 1; if (p.tabla !== "f" && esInfantil(p.raw)) c.chicos = (c.chicos || 0) + 1; if (p.tabla !== "f" && esMaternidad(p.raw)) c.maternidad = (c.maternidad || 0) + 1; });
+    allPoints.forEach((p) => { c[p.kind] = (c[p.kind] || 0) + 1; if (p.tabla !== "f" && esInfantil(p.raw)) c.chicos = (c.chicos || 0) + 1; if (p.tabla !== "f" && esMaternidad(p.raw)) c.maternidad = (c.maternidad || 0) + 1; });
     return c;
   }, [allPoints]);
   const [cercaOpen, setCercaOpen] = useState(false);
@@ -274,6 +271,8 @@ export default function InteractiveMapSection({
               <span className="w-2.5 h-2.5 rounded-full" style={{ background: color }} /> {label} ({counts[k]})
             </button>
           ))}
+          {/* Los turnos cambian cada día y van en su propio listado por fecha */}
+          <a href={URL_TURNOS} className={chip(false)}>🌙 Farmacias de turno</a>
           {/* Sección Infantil: juntan pediatras, odontopediatras, vacunatorios y lugares que atienden chicos, y las maternidades */}
           {[["chicos", "Para chicos"], ["maternidad", "Maternidades"]].filter(([k]) => counts[k]).map(([k, label]) => (
             <button key={k} onClick={() => { setMapFilter(k); setEsp(""); }} className={chip(mapFilter === k)}>
