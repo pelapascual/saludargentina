@@ -145,7 +145,9 @@ export default function Profesionales() {
             </article>
           ))}
           </div>
-          {lista.length === 0 && <p className="text-slate-500">No hay profesionales con esos filtros. Probá sacar alguno.</p>}
+          {lista.length === 0 && ((data.entities || []).some((e) => e.type === "profesional")
+            ? <p className="text-slate-500">No hay profesionales con esos filtros. Probá sacar alguno.</p>
+            : <p className="text-slate-500">Todavía no hay profesionales cargados acá. ¿Sos uno? <a href="/registro/?rol=profesional" className="font-bold underline">Sumate gratis</a>.</p>)}
         </main>
       </div>
     </div>

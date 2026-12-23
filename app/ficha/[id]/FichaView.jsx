@@ -62,7 +62,16 @@ export default function FichaView({ id: idBuild }) {
       </main>
     </div>
   );
-  if (!item) return <div className="p-10">No encontramos esta ficha.</div>;
+  if (!item) return (
+    <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100">
+      <SiteHeader />
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 py-10 flex flex-col gap-3 items-start">
+        <h1 className="text-2xl font-extrabold">No encontramos esta ficha</h1>
+        <p>Puede que ya no esté publicada.</p>
+        <a href="/buscar/" className="h-11 px-5 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold inline-flex items-center">Buscar en el sitio</a>
+      </main>
+    </div>
+  );
   const st = STYLE[item.type] || STYLE.profesional;
   const url = typeof window !== "undefined" ? window.location.href : "";
   const phone = (item.whatsapp || item.phone || "").replace(/\D/g, "");

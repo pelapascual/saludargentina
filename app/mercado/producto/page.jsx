@@ -7,7 +7,6 @@ import useAppData from "../../../lib/useAppData";
 import SiteHeader from "../../../components/SiteHeader";
 import Avisarme from "../../../components/Avisarme";
 import Compartir from "../../../components/Compartir";
-import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
 import { vendedorDe, caracteristicas, grupoDe, GRUPOS, necesitaReceta } from "../../../lib/productoCampos";
 
 // Ficha de un producto: /mercado/producto?id=1001
@@ -18,9 +17,7 @@ export default function Producto() {
   const [id, setId] = useState(null);
   useEffect(() => { setId(new URLSearchParams(window.location.search).get("id")); }, []);
 
-  const guardado = (data.products || []).find((p) => String(p.id) === String(id));
-  const base = (DEFAULT_SALUD_DATA.products || []).find((p) => String(p.id) === String(id));
-  const p = guardado || base ? { ...(base || {}), ...(guardado || {}) } : null; // completa con los datos de ejemplo si faltan
+  const p = (data.products || []).find((x) => String(x.id) === String(id)) || null;
   const c = vendedorDe(p, data);
   const sin = p && p.tipo !== "servicio" && Number(p.stock) <= 0;
   const filas = p ? caracteristicas(p) : [];

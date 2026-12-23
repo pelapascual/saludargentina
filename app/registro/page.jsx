@@ -63,6 +63,7 @@ export default function Registro() {
           </label>
           {err && <p className="text-sm font-bold text-red-700">{err}</p>}
           {modo === "ingresar" && <button type="button" onClick={() => setModo("olvide")} className="text-sm font-bold text-celeste-600 dark:text-celeste hover:underline justify-self-start">¿No recordás tu contraseña?</button>}
+          {modo === "crear" && <p className="text-xs text-slate-500">Al crear tu cuenta aceptás los <a href="/terminos/" target="_blank" className="underline font-bold">términos de uso</a> y la <a href="/privacidad/" target="_blank" className="underline font-bold">política de privacidad</a>.</p>}
           <button disabled={cargando} className="h-12 rounded-xl bg-menta text-noche font-extrabold disabled:opacity-60">{cargando ? "Un momento..." : modo === "crear" ? "Crear mi cuenta" : "Ingresar"}</button>
         </form>
       </main>

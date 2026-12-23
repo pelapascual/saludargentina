@@ -3,6 +3,7 @@
 // Si algo falla (por ejemplo, la base no responde), sirve la página tal cual, sin romper el sitio.
 declare(strict_types=1);
 
+require __DIR__ . '/ejemplos.php';
 $RAIZ = dirname(__DIR__);
 $CFG = @include __DIR__ . '/config.php';
 
@@ -90,19 +91,18 @@ function ficha(string $id): ?array {
   $pdo = db(); if (!$pdo) return null;
   $n = (int)substr($id, 1);
   if ($id[0] === 'f') {
-    $q = $pdo->prepare('SELECT * FROM farmacias WHERE id = ?'); $q->execute([$n]); $f = $q->fetch(); if (!$f) return null;
+    $q = $pdo->prepare('SELECT * FROM farmacias WHERE id = ? AND ' . SIN_EJEMPLOS_F); $q->execute([$n]); $f = $q->fetch(); if (!$f) return null;
     $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];
     return $d + ['tipo' => 'farmacia', 'subtipo' => 'farmacia', 'nombre' => $f['nombre'], 'categoria' => 'Farmacia', 'telefono' => $f['telefono'],
       'direccion' => $f['direccion'], 'zona' => $f['zona'], 'provincia' => $d['provincia'] ?? null, 'lat' => $f['lat'], 'lng' => $f['lng'], 'hours' => $f['horario']];
   }
-  $q = $pdo->prepare('SELECT * FROM entidades WHERE id = ?'); $q->execute([$n]); $f = $q->fetch(); if (!$f) return null;
+  $q = $pdo->prepare('SELECT * FROM entidades WHERE id = ? AND ' . SIN_EJEMPLOS); $q->execute([$n]); $f = $q->fetch(); if (!$f) return null;
   $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];
   unset($f['datos']);
   return array_merge($d, $f);
 }
-// Datos de prueba (demo: true): se ven en el sitio pero Google no los indexa ni van al sitemap
-function es_demo(array $e): bool { return !empty($e['demo']) && $e['demo'] !== 'false'; }
-const SIN_DEMO = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(datos, '$.demo')), '') NOT IN ('true', '1')";
+const SIN_EJEMPLOS = 'NOT ' . EJEMPLOS['entidades'];
+const SIN_EJEMPLOS_F = 'NOT ' . EJEMPLOS['farmacias'];
 function ficha_meta(string $id, array $e): array {
   $url = base() . "/ficha/$id/";
   $lugar = implode(', ', array_filter([$e['zona'] ?? '', $e['provincia'] ?? '']));
@@ -151,16 +151,16 @@ const SUBTIPOS = ['hospital' => ['Hospitales', 'Hospital'], 'clinica' => ['Clín
 function grupos(): array {
   static $g = null; if ($g !== null) return $g;
   $pdo = db(); if (!$pdo) return $g = [];
-  $g = $pdo->query("SELECT categoria, provincia, zona, COUNT(*) n, SUM(tipo = 'profesional') prof FROM entidades WHERE categoria <> '' AND categoria IS NOT NULL GROUP BY categoria, provincia, zona")->fetchAll();
+  $g = $pdo->query("SELECT categoria, provincia, zona, COUNT(*) n, SUM(tipo = 'profesional') prof FROM entidades WHERE " . SIN_EJEMPLOS . " AND categoria <> '' AND categoria IS NOT NULL GROUP BY categoria, provincia, zona")->fetchAll();
   // Profesionales por especialidad general: «Cardiología y vascular» reúne a todos los cardiólogos (aunque su subcategoría sea otra)
-  foreach ($pdo->query("SELECT SUBSTRING_INDEX(categoria, ' / ', 1) categoria, provincia, zona, COUNT(*) n, COUNT(*) prof FROM entidades WHERE tipo = 'profesional' AND categoria <> '' AND categoria IS NOT NULL GROUP BY 1, provincia, zona") as $r) $g[] = $r;
+  foreach ($pdo->query("SELECT SUBSTRING_INDEX(categoria, ' / ', 1) categoria, provincia, zona, COUNT(*) n, COUNT(*) prof FROM entidades WHERE " . SIN_EJEMPLOS . " AND tipo = 'profesional' AND categoria <> '' AND categoria IS NOT NULL GROUP BY 1, provincia, zona") as $r) $g[] = $r;
   // Por tipo de lugar: «Hospitales en Maipú», «Clínicas en Godoy Cruz»
-  foreach ($pdo->query("SELECT subtipo, provincia, zona, COUNT(*) n FROM entidades WHERE subtipo IS NOT NULL AND subtipo <> '' GROUP BY subtipo, provincia, zona") as $r)
+  foreach ($pdo->query("SELECT subtipo, provincia, zona, COUNT(*) n FROM entidades WHERE " . SIN_EJEMPLOS . " AND subtipo IS NOT NULL AND subtipo <> '' GROUP BY subtipo, provincia, zona") as $r)
     if (isset(SUBTIPOS[$r['subtipo']])) $g[] = ['categoria' => SUBTIPOS[$r['subtipo']][0], 'provincia' => $r['provincia'], 'zona' => $r['zona'], 'n' => $r['n'], 'prof' => 0, 'sub' => $r['subtipo']];
   // Farmacias (y las de turno) también tienen su guía por zona
   $prov = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(datos, '$.provincia')), 'Mendoza')";
-  foreach ($pdo->query("SELECT 'Farmacias' categoria, $prov provincia, zona, COUNT(*) n, 0 prof FROM farmacias WHERE zona <> '' GROUP BY 2, zona
-    UNION ALL SELECT 'Farmacias de turno', $prov, zona, COUNT(*), 0 FROM farmacias WHERE zona <> '' GROUP BY 2, zona") as $r) $g[] = $r;
+  foreach ($pdo->query("SELECT 'Farmacias' categoria, $prov provincia, zona, COUNT(*) n, 0 prof FROM farmacias WHERE " . SIN_EJEMPLOS_F . " AND zona <> '' GROUP BY 2, zona
+    UNION ALL SELECT 'Farmacias de turno', $prov, zona, COUNT(*), 0 FROM farmacias WHERE " . SIN_EJEMPLOS_F . " AND zona <> '' GROUP BY 2, zona") as $r) $g[] = $r;
   return $g;
 }
 // Cómo lo busca la gente: «Cardiología» → «Cardiólogos», «Pediatría» → «Pediatras»
@@ -191,6 +191,7 @@ function guia(string $ruta): void {
     pagina_guia('Guía de salud de Argentina: especialidades y lugares', 'Todas las especialidades, clínicas, hospitales, centros de salud y farmacias, ordenados por provincia y zona.',
       'Guía de salud', '/guia/', [['Inicio', '/'], ['Guía', '/guia/']], [], ['Especialidades y tipos de lugar' => $links], count($cats) > 0);
   }
+  if (!$sel && in_array($p[0], ['farmacias', 'farmacias-de-turno'], true)) pagina_guia('Farmacias', 'Todavía no hay farmacias cargadas acá. Las estamos sumando.', 'Farmacias', '/guia/' . $p[0] . '/', [['Inicio', '/'], ['Guía', '/guia/']], [], [], false);
   if (!$sel) pagina_guia('No encontramos esta guía', 'Probá con el buscador.', 'No encontramos esta guía', '/guia/', [['Inicio', '/'], ['Guía', '/guia/']], [], [], false, 404);
   $cat = $sel[0]['categoria']; $prov = isset($p[1]) ? $sel[0]['provincia'] : null; $zona = isset($p[2]) ? $sel[0]['zona'] : null;
   $donde = $zona ? "$zona, $prov" : ($prov ?: 'Argentina');
@@ -216,13 +217,13 @@ function guia(string $ruta): void {
     $a = [];
     if ($prov) { $w[] = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(datos, '$.provincia')), 'Mendoza') = ?"; $a[] = $prov; }
     if ($zona) { $w[] = 'zona = ?'; $a[] = $zona; }
-    $q = db()->prepare("SELECT 'f' pre, id, nombre, direccion, zona, telefono, de_turno verificado FROM farmacias WHERE " . SIN_DEMO . ' AND ' . implode(' AND ', $w) . ' ORDER BY de_turno DESC, nombre LIMIT 60');
+    $q = db()->prepare("SELECT 'f' pre, id, nombre, direccion, zona, telefono, de_turno verificado FROM farmacias WHERE " . SIN_EJEMPLOS_F . ' AND ' . implode(' AND ', $w) . ' ORDER BY de_turno DESC, nombre LIMIT 60');
   } else {
     // Una categoría general («Cardiología y vascular») incluye sus subcategorías («Cardiología / …») y las fichas con varias especialidades («… · …»)
     $w = !empty($sel[0]['sub']) ? ['subtipo = ?'] : ['(categoria = ? OR categoria LIKE ? OR categoria LIKE ?)']; $a = !empty($sel[0]['sub']) ? [$sel[0]['sub']] : [$cat, $cat . ' / %', '% · ' . $cat . '%'];
     if ($prov) { $w[] = 'provincia = ?'; $a[] = $prov; }
     if ($zona) { $w[] = 'zona = ?'; $a[] = $zona; }
-    $q = db()->prepare("SELECT 'e' pre, id, nombre, direccion, zona, telefono, verificado FROM entidades WHERE " . SIN_DEMO . ' AND ' . implode(' AND ', $w)
+    $q = db()->prepare("SELECT 'e' pre, id, nombre, direccion, zona, telefono, verificado FROM entidades WHERE " . SIN_EJEMPLOS . ' AND ' . implode(' AND ', $w)
       . ' ORDER BY verificado DESC, (telefono IS NOT NULL AND telefono <> \'\') DESC, nombre LIMIT 60');
   }
   $q->execute($a); $items = $q->fetchAll();
@@ -291,7 +292,7 @@ footer{margin-top:40px;border-top:1px solid var(--bd);color:var(--mu);font-size:
 <?php foreach ($listas as $t => $ls): if (!$ls) continue; ?><h2><?= e($t) ?></h2><div class="ch">
 <?php foreach ($ls as $l): ?><a href="<?= e($l[0]) ?>"><?= e($l[1]) ?> <small><?= (int)$l[2] ?></small></a><?php endforeach; ?></div><?php endforeach; ?>
 </main>
-<footer><div class="w">Datos públicos del Ministerio de Salud (REFES) y de cada profesional o lugar. ¿Es tu lugar? Entrá a su ficha y tocá "Pedir administrar". · <a href="/">Salud Argentina</a></div></footer>
+<footer><div class="w">Datos públicos del Ministerio de Salud (REFES) y de cada profesional o lugar. ¿Es tu lugar? Entrá a su ficha y tocá "Pedir administrar". · <a href="/privacidad/">Privacidad</a> · <a href="/terminos/">Términos</a> · <a href="/">Salud Argentina</a></div></footer>
 <script>function aa(d){var r=document.documentElement,v=Math.min(22,Math.max(13,parseInt(r.style.fontSize||16)+d));r.style.fontSize=v+"px";try{localStorage.setItem("sa_guia_aa",v)}catch(e){}}
 function tema(){var r=document.documentElement;r.classList.toggle("dark");try{localStorage.setItem("sa_guia_dark",r.classList.contains("dark")?"1":"0")}catch(e){}}</script>
 </body></html>
@@ -316,16 +317,16 @@ function sitemap(string $cual, int $p): void {
     $n = $pdo ? (int)$pdo->query('SELECT COUNT(*) FROM entidades')->fetchColumn() : 0;
     $x = '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>' . $b . '/sitemap-paginas.xml</loc></sitemap><sitemap><loc>' . $b . '/sitemap-guias.xml</loc></sitemap>';
     for ($i = 1; $i <= max(1, (int)ceil($n / POR_MAPA)); $i++) $x .= "<sitemap><loc>$b/sitemap-fichas-$i.xml</loc></sitemap>";
-    if ($pdo && (int)$pdo->query('SELECT COUNT(*) FROM farmacias')->fetchColumn()) $x .= "<sitemap><loc>$b/sitemap-farmacias.xml</loc></sitemap>";
+    if ($pdo && (int)$pdo->query('SELECT COUNT(*) FROM farmacias WHERE ' . SIN_EJEMPLOS_F)->fetchColumn()) $x .= "<sitemap><loc>$b/sitemap-farmacias.xml</loc></sitemap>";
     xml($x . '</sitemapindex>');
   }
   $urls = [];
-  if ($cual === 'paginas') foreach (['', 'buscar/', 'mapa/', 'mercado/', 'profesionales/', 'guia/'] as $r) $urls[] = "$b/$r";
+  if ($cual === 'paginas') foreach (['', 'buscar/', 'mapa/', 'mercado/', 'profesionales/', 'guia/', 'privacidad/', 'terminos/'] as $r) $urls[] = "$b/$r";
   elseif ($cual === 'guias') foreach (guias_indexables() as $r) $urls[] = "$b/guia/" . ($r === '' ? '' : "$r/");
   elseif ($cual === 'fichas' && $pdo) {
-    $q = $pdo->query('SELECT id, DATE(creado) d FROM entidades WHERE ' . SIN_DEMO . ' ORDER BY id LIMIT ' . POR_MAPA . ' OFFSET ' . (max(0, $p - 1) * POR_MAPA));
+    $q = $pdo->query('SELECT id, DATE(creado) d FROM entidades WHERE ' . SIN_EJEMPLOS . ' ORDER BY id LIMIT ' . POR_MAPA . ' OFFSET ' . (max(0, $p - 1) * POR_MAPA));
     foreach ($q as $r) $urls[] = [$b . '/ficha/e' . $r['id'] . '/', $r['d']];
-  } elseif ($cual === 'farmacias' && $pdo) foreach ($pdo->query('SELECT id FROM farmacias WHERE ' . SIN_DEMO . ' ORDER BY id') as $r) $urls[] = $b . '/ficha/f' . $r['id'] . '/';
+  } elseif ($cual === 'farmacias' && $pdo) foreach ($pdo->query('SELECT id FROM farmacias WHERE ' . SIN_EJEMPLOS_F . ' ORDER BY id') as $r) $urls[] = $b . '/ficha/f' . $r['id'] . '/';
   $x = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
   foreach ($urls as $u) $x .= is_array($u) ? '<url><loc>' . e($u[0]) . '</loc>' . ($u[1] ? '<lastmod>' . $u[1] . '</lastmod>' : '') . '</url>' : '<url><loc>' . e($u) . '</loc></url>';
   xml($x . '</urlset>');
@@ -342,13 +343,12 @@ try {
   if (isset($_GET['guia'])) guia((string)$_GET['guia']);
   if (isset($_GET['ficha']) && preg_match('/^[ef]\d{1,9}$/', (string)$_GET['ficha'])) {
     $id = (string)$_GET['ficha'];
-    $tpl = archivo("ficha/$id/index.html") ?: archivo('ficha/e0/index.html') ?: archivo('ficha/e1/index.html');
+    $tpl = archivo("ficha/$id/index.html") ?: archivo('ficha/e0/index.html');
     $e = null; try { $e = ficha($id); } catch (Throwable $x) { error_log((string)$x); }
     if (!$e) html_out(inyectar($tpl, ['noindex' => true]), archivo("ficha/$id/index.html") || !db() ? 200 : 404);
     // Las fichas de la base usan la plantilla neutra: así Google no lee en el HTML los datos de una ficha de ejemplo
     $tpl = archivo('ficha/e0/index.html') ?: $tpl;
     $m = ficha_meta($id, $e);
-    if (es_demo($e)) $m['noindex'] = true; // las fichas de prueba no se indexan
     html_out(inyectar($tpl, $m));
   }
   if (isset($_GET['pagina'])) {
@@ -377,6 +377,6 @@ try {
   error_log((string)$x);
   $id = preg_replace('/[^a-z0-9]/', '', (string)($_GET['ficha'] ?? ''));
   $pg = preg_replace('/[^a-z]/', '', (string)($_GET['pagina'] ?? ''));
-  if ($id !== '') html_out(archivo("ficha/$id/index.html") ?: archivo('ficha/e1/index.html'));
+  if ($id !== '') html_out(archivo("ficha/$id/index.html") ?: archivo('ficha/e0/index.html'));
   html_out(archivo(in_array($pg, ['buscar', 'mapa', 'mercado', 'profesionales'], true) ? "$pg/index.html" : 'index.html'));
 }

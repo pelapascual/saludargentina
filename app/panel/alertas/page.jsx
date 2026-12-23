@@ -8,26 +8,19 @@ import { getAlertas, saveAlertas, TIPOS, CANALES } from "../../../lib/alertas";
 const NOMBRE_TIPO = Object.fromEntries(Object.values(TIPOS).flat());
 const NOMBRE_CANAL = Object.fromEntries(CANALES);
 const GRUPO = { profesional: "Profesionales", producto: "Productos", lugar: "Farmacias y lugares" };
-// Ejemplos para que la pantalla no arranque vacía
-const EJEMPLOS = [
-  { id: -1, objetoTipo: "profesional", nombre: "Dra. Lucía Benítez · Pediatría", tipos: ["turno"], canales: ["push", "mail"], creada: "ejemplo" },
-  { id: -2, objetoTipo: "producto", nombre: "Bota Walker ortopédica", tipos: ["precio", "stock"], precioMax: 65000, canales: ["push"], creada: "ejemplo" },
-  { id: -3, objetoTipo: "lugar", nombre: "Farmacia Chacras", tipos: ["turno_farmacia"], canales: ["push"], creada: "ejemplo" }
-];
-
 export default function MisAlertas() {
   const [alertas, setAlertas] = useState([]);
   useEffect(() => setAlertas(getAlertas()), []);
-  const lista = alertas.length ? alertas : EJEMPLOS;
   const borrar = (id) => { const a = alertas.filter((x) => x.id !== id); saveAlertas(a); setAlertas(a); };
 
   return (
     <PanelLayout role="Paciente" who="Cualquier usuario"
       nav={[...NAV_PACIENTE, "# Cómo funciona", "~ Tocá «Avisarme» en una ficha, un producto o una farmacia"]}
       title="Mis alertas">
-      <p className="text-sm text-slate-500 -mt-2">Te avisamos cuando un profesional tenga turno, un producto baje de precio o vuelva a tener stock, o una farmacia esté de turno.{!alertas.length && " Estos son ejemplos: todavía no creaste ninguna."}</p>
+      <p className="text-sm text-slate-500 -mt-2">Elegí de qué querés enterarte: cuando un profesional tenga turno, un producto baje de precio o vuelva a tener stock, o una farmacia esté de turno.</p>
+      {!alertas.length && <Card><p className="text-sm">Todavía no creaste ninguna alerta. Buscá un profesional, un producto o una farmacia y tocá «Avisarme».</p><a href="/buscar/" className="self-start h-10 px-4 rounded-xl text-sm font-bold inline-flex items-center bg-noche text-white dark:bg-menta dark:text-noche">Ir a buscar</a></Card>}
       {Object.keys(GRUPO).map((g) => {
-        const items = lista.filter((a) => a.objetoTipo === g);
+        const items = alertas.filter((a) => a.objetoTipo === g);
         if (!items.length) return null;
         return (
           <Card key={g} title={GRUPO[g]}>
@@ -40,13 +33,13 @@ export default function MisAlertas() {
                     {a.canales.map((c) => <Tag key={c} tone="celeste">{NOMBRE_CANAL[c]}</Tag>)}
                   </div>
                 </div>
-                {a.id > 0 && <button onClick={() => borrar(a.id)} className="text-xs font-bold text-red-700">Quitar</button>}
+                <button onClick={() => borrar(a.id)} className="text-xs font-bold text-red-700">Quitar</button>
               </div>
             ))}
           </Card>
         );
       })}
-      <p className="text-xs text-slate-500">Maqueta: las alertas se guardan en este dispositivo. Los avisos reales se envían cuando esté la base de datos.</p>
+      <p className="text-xs text-slate-500">Las alertas se guardan en este dispositivo. Todavía no enviamos estos avisos.</p>
     </PanelLayout>
   );
 }
