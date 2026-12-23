@@ -2,6 +2,7 @@
 // SEO del sitio: títulos y datos estructurados de cada ficha, sitemap, robots y guías por especialidad y zona.
 // Si algo falla (por ejemplo, la base no responde), sirve la página tal cual, sin romper el sitio.
 declare(strict_types=1);
+require __DIR__ . '/ubicaciones.php';
 
 $RAIZ = dirname(__DIR__);
 $CFG = @include __DIR__ . '/config.php';
@@ -96,6 +97,7 @@ function ficha(string $id): ?array {
       'direccion' => $f['direccion'], 'zona' => $f['zona'], 'provincia' => $d['provincia'] ?? null, 'lat' => $f['lat'], 'lng' => $f['lng'], 'hours' => stripos((string)$f['horario'], 'turno') !== false ? '' : $f['horario']];
   }
   $q = $pdo->prepare('SELECT * FROM entidades WHERE id = ?'); $q->execute([$n]); $f = $q->fetch(); if (!$f) return null;
+  $f = ubicar($f);
   $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];
   unset($f['datos']);
   return array_merge($d, $f);

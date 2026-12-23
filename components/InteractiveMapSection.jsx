@@ -4,6 +4,8 @@ import { TILE_URL, TILE_ATTR } from "../lib/leaflet";
 import Deslizar from "./Deslizar";
 import Columnas, { useColumnas, gridCols } from "./Columnas";
 import { esInfantil, esMaternidad } from "../lib/infantil";
+import { zonaCanonica } from "../lib/zonas";
+import { agruparPines, ZOOM_SIN_GRUPOS } from "../lib/agruparPines";
 import { entender, enZona } from "../lib/busqueda";
 import { URL_TURNOS } from "../lib/turnos";
 
@@ -12,7 +14,7 @@ import { linkLlamar } from "../lib/contacto";
 import { MapPin, Navigation, Phone, ExternalLink, Baby } from "lucide-react";
 
 const ZONE_CENTERS = {
-  todas: { lat: -32.9805, lng: -68.8755, zoom: 13, label: "Luján de Cuyo / Chacras de Coria" },
+  todas: { lat: -32.93, lng: -68.84, zoom: 12, label: "Gran Mendoza" },
   "Chacras de Coria": { lat: -32.9815, lng: -68.8765, zoom: 15, label: "Chacras de Coria" },
   "Luján de Cuyo": { lat: -33.0345, lng: -68.8782, zoom: 14, label: "Luján de Cuyo" },
   "Mendoza Capital": { lat: -32.8908, lng: -68.8442, zoom: 14, label: "Mendoza Capital" },
@@ -64,6 +66,17 @@ export function pinIcon(L, color, glyph, selected) {
   });
 }
 
+// Círculo con la cantidad de lugares que hay en esa parte del mapa
+function grupoIcon(L, n) {
+  const w = n < 10 ? 38 : n < 100 ? 46 : 54;
+  return L.divIcon({
+    className: "sa-grupo",
+    html: `<div style="width:${w}px;height:${w}px;border-radius:9999px;background:#13213B;color:#fff;border:3px solid #fff;box-shadow:0 4px 12px rgba(19,33,59,.35);display:flex;align-items:center;justify-content:center;font:800 14px Inter,sans-serif">${n}</div>`,
+    iconSize: [w, w],
+    iconAnchor: [w / 2, w / 2]
+  });
+}
+
 function distanceKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -100,6 +113,7 @@ export default function InteractiveMapSection({
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markersLayerRef = useRef(null);
+  const [mapaListo, setMapaListo] = useState(false);
 
   const allPoints = useMemo(() => {
     const entPoints = (entities || []).map((e, idx) => ({
@@ -133,8 +147,10 @@ export default function InteractiveMapSection({
       raw: p
     }));
 
-    // Sin coordenadas no se pueden ubicar: esperan a que se geolocalicen
-    return [...entPoints, ...pharmPoints].filter((p) => p.lat && p.lng);
+    // Los que no tienen coordenadas no llevan pin, pero siguen en la lista (al final)
+    const todos = [...entPoints, ...pharmPoints];
+    const conPin = (p) => p.lat && p.lng;
+    return [...todos.filter(conPin), ...todos.filter((p) => !conPin(p))];
   }, [entities, pharmacies]);
 
   const filteredPoints = useMemo(() => {
@@ -154,20 +170,22 @@ export default function InteractiveMapSection({
       })
       .map((pt) => ({
         ...pt,
-        distance: userCoords ? distanceKm(userCoords.lat, userCoords.lng, pt.lat, pt.lng) : null
+        distance: userCoords && pt.lat && pt.lng ? distanceKm(userCoords.lat, userCoords.lng, pt.lat, pt.lng) : null
       }))
-      .filter((pt) => pt.distance == null || !radio || pt.distance <= radio)
+      .filter((pt) => !userCoords || !radio || (pt.distance != null && pt.distance <= radio))
       .sort((a, b) => {
         if (a.distance != null && b.distance != null) return a.distance - b.distance;
-        return 0;
+        return (a.distance == null) - (b.distance == null);
       });
   }, [allPoints, mapFilter, selectedZone, userCoords, esp, radio, busqueda]);
 
   useEffect(() => setMostrar(previa || 12), [mapFilter, esp, radio, selectedZone, busqueda, userCoords]);
 
+  const conPin = useMemo(() => filteredPoints.filter((p) => p.lat && p.lng), [filteredPoints]);
+  const sinPin = filteredPoints.length - conPin.length;
   const activePoint = useMemo(
-    () => filteredPoints.find((p) => p.id === activePinId) || filteredPoints[0] || null,
-    [filteredPoints, activePinId]
+    () => conPin.find((p) => p.id === activePinId) || conPin[0] || null,
+    [conPin, activePinId]
   );
 
   useEffect(() => {
@@ -178,7 +196,7 @@ export default function InteractiveMapSection({
       const L = window.L;
       if (!L || cancelled || mapInstanceRef.current) return;
 
-      const center = ZONE_CENTERS[selectedZone] || ZONE_CENTERS.todas;
+      const center = ZONE_CENTERS[zonaCanonica(selectedZone)] || ZONE_CENTERS.todas;
       const map = L.map(mapContainerRef.current, {
         center: [center.lat, center.lng],
         zoom: center.zoom,
@@ -193,6 +211,7 @@ export default function InteractiveMapSection({
 
       markersLayerRef.current = L.layerGroup().addTo(map);
       mapInstanceRef.current = map;
+      setMapaListo(true);
     };
 
     if (window.L) {
@@ -210,48 +229,76 @@ export default function InteractiveMapSection({
     };
   }, []);
 
+  // Pines: se vuelven a dibujar al mover el mapa o cambiar el zoom, solo los que entran en la pantalla
   useEffect(() => {
     const L = typeof window !== "undefined" ? window.L : null;
     const map = mapInstanceRef.current;
     const layer = markersLayerRef.current;
     if (!L || !map || !layer) return;
 
-    layer.clearLayers();
-
-    if (userCoords) {
-      const userIcon = L.divIcon({
-        className: "custom-user-pin",
-        html: `<div style="width:18px;height:18px;border-radius:9999px;background:#2563eb;border:3px solid #ffffff;box-shadow:0 0 0 6px rgba(37,99,235,0.25);"></div>`,
-        iconSize: [18, 18],
-        iconAnchor: [9, 9]
-      });
-      L.marker([userCoords.lat, userCoords.lng], { icon: userIcon })
-        .addTo(layer)
-        .bindTooltip("Tu ubicación actual", { direction: "top" });
-    }
-
     const capa = (pt) => CAPAS.find((c) => c[0] === pt.kind) || CAPAS[0];
 
-    filteredPoints.forEach((pt) => {
-      const isSelected = activePoint && activePoint.id === pt.id;
-      const icon = pinIcon(L, capa(pt)[2], capa(pt)[3], isSelected);
-      const marker = L.marker([pt.lat, pt.lng], { icon, zIndexOffset: isSelected ? 1000 : 0 }).addTo(layer);
-      marker.bindTooltip(pt.title, { direction: "top", offset: [0, -40] });
-      marker.on("click", () => {
-        setActivePinId(pt.id);
-        map.panTo([pt.lat, pt.lng]);
-      });
-    });
+    const dibujar = () => {
+      layer.clearLayers();
 
+      if (userCoords) {
+        const userIcon = L.divIcon({
+          className: "custom-user-pin",
+          html: `<div style="width:18px;height:18px;border-radius:9999px;background:#2563eb;border:3px solid #ffffff;box-shadow:0 0 0 6px rgba(37,99,235,0.25);"></div>`,
+          iconSize: [18, 18],
+          iconAnchor: [9, 9]
+        });
+        L.marker([userCoords.lat, userCoords.lng], { icon: userIcon })
+          .addTo(layer)
+          .bindTooltip("Tu ubicación actual", { direction: "top" });
+      }
+
+      agruparPines(map, conPin, activePoint).forEach(({ lat, lng, puntos }) => {
+        if (puntos.length > 1) {
+          L.marker([lat, lng], { icon: grupoIcon(L, puntos.length), title: `${puntos.length} lugares: tocá para acercarte` })
+            .addTo(layer)
+            .on("click", () => {
+              const caja = L.latLngBounds(puntos.map((p) => [p.lat, p.lng]));
+              // Siempre acerca al menos un paso; si están todos en el mismo edificio, va directo al máximo
+              const zoom = Math.max(map.getZoom() + 1, map.getBoundsZoom(caja, false, L.point(40, 40)));
+              map.setView(caja.getCenter(), Math.min(zoom, ZOOM_SIN_GRUPOS));
+            });
+          return;
+        }
+        const pt = puntos[0];
+        const isSelected = activePoint === pt;
+        const marker = L.marker([lat, lng], { icon: pinIcon(L, capa(pt)[2], capa(pt)[3], isSelected), zIndexOffset: isSelected ? 1000 : 0 }).addTo(layer);
+        const nombre = document.createElement("span");
+        nombre.textContent = pt.title;
+        marker.bindTooltip(nombre, { direction: "top", offset: [0, -40] });
+        marker.on("click", () => {
+          setActivePinId(pt.id);
+          map.panTo([lat, lng]);
+        });
+      });
+    };
+
+    dibujar();
+    map.on("moveend", dibujar);
+    return () => map.off("moveend", dibujar);
+  }, [mapaListo, conPin, activePoint, userCoords]);
+
+  // Encuadre: solo cuando cambia lo que se busca, no al elegir un pin
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const zona = zonaCanonica(selectedZone);
+    const puntos = conPin.map((p) => [p.lat, p.lng]);
     if (userCoords) {
       map.setView([userCoords.lat, userCoords.lng], 14);
-    } else if (ZONE_CENTERS[selectedZone]) {
-      const c = ZONE_CENTERS[selectedZone];
-      map.setView([c.lat, c.lng], c.zoom);
-    } else if (selectedZone && selectedZone !== "todas" && filteredPoints.length) {
-      map.fitBounds(filteredPoints.map((p) => [p.lat, p.lng]), { padding: [40, 40], maxZoom: 15 });
+    } else if (zona !== "todas" && ZONE_CENTERS[zona]) {
+      map.setView([ZONE_CENTERS[zona].lat, ZONE_CENTERS[zona].lng], ZONE_CENTERS[zona].zoom);
+    } else if (zona !== "todas" && puntos.length) {
+      map.fitBounds(puntos, { padding: [40, 40], maxZoom: 15 });
     }
-  }, [filteredPoints, activePoint, userCoords, selectedZone]);
+    // Si con ese filtro no queda ninguno a la vista, se aleja hasta mostrarlos
+    if (!userCoords && puntos.length && !puntos.some((p) => map.getBounds().contains(p))) map.fitBounds(puntos, { padding: [40, 40], maxZoom: 15 });
+  }, [mapaListo, conPin, userCoords, selectedZone]);
 
   const counts = useMemo(() => {
     const c = {};
@@ -352,7 +399,7 @@ export default function InteractiveMapSection({
               </div>
               <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 flex items-center gap-1.5">
                 <MapPin className="w-4 h-4 text-noche shrink-0" />
-                <span>{activePoint.address}</span>
+                <span>{activePoint.address}{activePoint.raw.ubicacionAprox && <span className="text-slate-400"> · ubicación aproximada</span>}</span>
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {activePoint.kind === "farmacia" ? (
@@ -401,7 +448,7 @@ export default function InteractiveMapSection({
               {selectedZone && selectedZone !== "todas" ? `En ${selectedZone}` : "Cerca"} ({filteredPoints.length})
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Tocá una tarjeta para ver la ficha del lugar
+              Tocá una tarjeta para ver la ficha del lugar{!previa && sinPin > 0 && `. ${sinPin.toLocaleString("es-AR")} todavía no ${sinPin === 1 ? "tiene" : "tienen"} el punto en el mapa: ${sinPin === 1 ? "está" : "están"} al final de la lista`}
             </p>
           </div><Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} /></div>
           {!previa && <Deslizar fuera="mb-3" className="flex items-center gap-1.5 sm:gap-2 -mx-1 px-1 pb-1">{tipos}</Deslizar>}
@@ -433,7 +480,7 @@ export default function InteractiveMapSection({
                     )}
                   </div>
                   <p className="text-xs font-semibold text-menta-700 dark:text-menta mt-0.5">{pt.subtitle}</p>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{pt.address}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{pt.address}{!(pt.lat && pt.lng) && <span className="text-slate-400"> · sin punto en el mapa</span>}</p>
                   <div className="mt-2.5 flex justify-end"><span className="text-xs font-bold text-menta-700 dark:text-menta">Ver ficha →</span></div>
                   </div>
                 </a>
