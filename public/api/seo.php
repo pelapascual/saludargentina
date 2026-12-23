@@ -93,7 +93,7 @@ function ficha(string $id): ?array {
     $q = $pdo->prepare('SELECT * FROM farmacias WHERE id = ?'); $q->execute([$n]); $f = $q->fetch(); if (!$f) return null;
     $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];
     return $d + ['tipo' => 'farmacia', 'subtipo' => 'farmacia', 'nombre' => $f['nombre'], 'categoria' => 'Farmacia', 'telefono' => $f['telefono'],
-      'direccion' => $f['direccion'], 'zona' => $f['zona'], 'provincia' => $d['provincia'] ?? null, 'lat' => $f['lat'], 'lng' => $f['lng'], 'hours' => $f['horario']];
+      'direccion' => $f['direccion'], 'zona' => $f['zona'], 'provincia' => $d['provincia'] ?? null, 'lat' => $f['lat'], 'lng' => $f['lng'], 'hours' => stripos((string)$f['horario'], 'turno') !== false ? '' : $f['horario']];
   }
   $q = $pdo->prepare('SELECT * FROM entidades WHERE id = ?'); $q->execute([$n]); $f = $q->fetch(); if (!$f) return null;
   $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];

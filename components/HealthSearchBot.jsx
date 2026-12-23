@@ -187,7 +187,7 @@ export default function HealthSearchBot({ data, onSelectEntity, lang, ocultarBot
                       >
                         <div className="font-extrabold text-emerald-950 dark:text-emerald-200 text-sm">{ph.name}</div>
                         <div className="text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-1 mt-0.5">
-                          <MapPin className="w-3 h-3" /> {ph.address} ({ph.hours})
+                          <MapPin className="w-3 h-3" /> {ph.address}{ph.hours && ` (${ph.hours})`}
                         </div>
                       </div>
                     ))}

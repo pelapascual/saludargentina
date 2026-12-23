@@ -155,7 +155,7 @@ export default function Buscar() {
         {verFarmacias && deTurno && <FarmaciasDeTurno zonaInicial={donde || b.zona} principal={soloTurnos} />}
         {verFarmacias && !deTurno && (
           <Grupo titulo={t("Farmacias")} n={farmacias.length} vacio={t("No encontramos farmacias con esos filtros.")}>
-            {farmacias.map((p) => <Tarjeta key={p.id} dist={km(ubic.yo, p)} demo={p.demo} href={`/ficha/f${p.id}`} titulo={p.name} sub={`${p.hours} · ${p.area}`} extra={<Estado x={p} />} />)}
+            {farmacias.map((p) => <Tarjeta key={p.id} dist={km(ubic.yo, p)} demo={p.demo} href={`/ficha/f${p.id}`} titulo={p.name} sub={[p.hours, p.area].filter(Boolean).join(" · ")} extra={<Estado x={p} />} />)}
           </Grupo>
         )}
         {ver("profesionales") && <Grupo titulo={t("Profesionales")} n={especialistas.length} vacio={t("No hay especialistas cargados con eso todavía. Mirá los lugares de abajo.")}>

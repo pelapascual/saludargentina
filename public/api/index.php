@@ -39,7 +39,7 @@ switch ("$m $r") {
     $farm = array_map(function ($p) {
       $d = $p['datos'] ? json_decode($p['datos'], true) : [];
       return array_merge($d ?: [], ['id' => (int)$p['id'], 'name' => $p['nombre'], 'address' => $p['direccion'], 'area' => $p['zona'],
-        'phone' => $p['telefono'], 'hours' => $p['horario'], 'deTurno' => (bool)$p['de_turno'],
+        'phone' => $p['telefono'], 'hours' => stripos((string)$p['horario'], 'turno') !== false ? '' : $p['horario'], // los turnos salen solo de turnos.json
         'lat' => $p['lat'] !== null ? (float)$p['lat'] : null, 'lng' => $p['lng'] !== null ? (float)$p['lng'] : null]);
     }, db()->query('SELECT * FROM farmacias ORDER BY nombre')->fetchAll());
     $prods = array_map(fn($p) => array_merge(json_decode((string)($p['datos'] ?? ''), true) ?: [], ['id' => (int)$p['id'], 'sku' => $p['sku'], 'name' => $p['nombre'], 'category' => $p['categoria'],

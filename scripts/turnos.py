@@ -7,7 +7,7 @@ Uso: python scripts/turnos.py            (necesita: pip install pdfplumber)
 Suma lo nuevo a lo que ya había en el archivo y en el sitio publicado. Un PDF que no se entiende o que dice otro mes
 se saltea con un aviso: es preferible que falte una zona a mostrar una farmacia equivocada.
 """
-import calendar, io, json, re, sys, unicodedata, urllib.request
+import calendar, io, json, re, sys, time, unicodedata, urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -155,8 +155,12 @@ def main():
 
     leidos = 0
     try:
-        html = bajar(PAGINA).decode("utf-8", "replace")
-        links = sorted(set(re.findall(r'href="(https?://cafarmen\.org\.ar/[^"]+\.pdf)"', html)))
+        for espera in (0, 10, 30, 60):  # a veces responde sin el listado: se reintenta
+            time.sleep(espera)
+            html = bajar(PAGINA).decode("utf-8", "replace")
+            links = sorted(set(re.findall(r'href="(https?://cafarmen\.org\.ar/[^"]+\.pdf)"', html)))
+            if links:
+                break
         if not links:
             aviso(f"{PAGINA} respondió sin cronogramas: " + re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))[:300])
     except Exception as e:
@@ -179,6 +183,10 @@ def main():
     datos = {"fuente": PAGINA, "meses": {m: z for m, z in sorted(meses.items()) if m >= desde}}
     SALIDA.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
     print(f"{leidos} de {len(links)} cronogramas leídos. " + ", ".join(f"{m}: {len(z)} zonas" for m, z in datos["meses"].items()))
+    fichas = json.loads((SALIDA.parent / "farmacias.json").read_text("utf-8"))
+    nuevas = sorted({f"{z['zona']}|{f['n']}" for zs in datos["meses"].values() for z in zs for l in z["dias"].values() for f in l} - set(fichas))
+    if nuevas:
+        print(f"Sin dirección en farmacias.json ({len(nuevas)}): " + ", ".join(nuevas))
     if hoy.strftime("%Y-%m") not in datos["meses"]:
         aviso("no hay turnos del mes en curso")
 
