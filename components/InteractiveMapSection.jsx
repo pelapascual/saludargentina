@@ -4,6 +4,7 @@ import { TILE_URL, TILE_ATTR } from "../lib/leaflet";
 import Deslizar from "./Deslizar";
 import Columnas, { useColumnas, gridCols } from "./Columnas";
 import { esInfantil, esMaternidad } from "../lib/infantil";
+import { entender, enZona } from "../lib/busqueda";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, Navigation, Phone, Calendar, ExternalLink, Baby } from "lucide-react";
@@ -142,6 +143,7 @@ export default function InteractiveMapSection({
   }, [entities, pharmacies]);
 
   const filteredPoints = useMemo(() => {
+    const b = entender(busqueda, { entities, pharmacies });
     return allPoints
       .filter((pt) => {
         const matchCat =
@@ -150,10 +152,9 @@ export default function InteractiveMapSection({
           (mapFilter === "maternidad" && pt.tabla !== "f" && esMaternidad(pt.raw)) ||
           (mapFilter === "farmacia_turno" ? pt.kind === "farmacia" && pt.turno : pt.kind === mapFilter);
         const matchZone =
-          !selectedZone || selectedZone === "todas" || `${pt.zone} ${pt.address}`.toLowerCase().includes(selectedZone.toLowerCase().split(" ")[0]);
+          !selectedZone || selectedZone === "todas" || enZona(pt.raw, selectedZone, pt.tabla === "f" ? "farmacia" : "ficha");
         const matchEsp = !esp || (pt.kind === "profesional" && (pt.raw.category || "") === esp);
-        const sinTilde = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        const matchQ = !busqueda || sinTilde(busqueda).split(/\s+/).filter(Boolean).every((w) => sinTilde(`${pt.title} ${pt.subtitle} ${pt.raw.category || ""} ${pt.raw.subtipo || ""} ${(pt.raw.tags || []).join(" ")}`).includes(w));
+        const matchQ = b.vacia || b.puntos(pt.raw, pt.tabla === "f" ? "farmacia" : "ficha") > 0;
         return matchCat && matchZone && matchEsp && matchQ;
       })
       .map((pt) => ({
