@@ -14,6 +14,7 @@ import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
 import SiteHeader from "../../components/SiteHeader";
 import Contacto from "../../components/Contacto";
 import { loadAppData } from "../../lib/store";
+import { entender, ordenados } from "../../lib/busqueda";
 import { DEFAULT_SALUD_DATA } from "../../data/seedData";
 
 import { OBRAS_SOCIALES as OBRAS } from "../../lib/obrasSociales";
@@ -44,9 +45,8 @@ export default function Profesionales() {
   const especialidades = [...new Set(pros.map((p) => p.category))];
   const zonas = [...new Set(pros.map((p) => p.zone))];
 
-  const lista = useMemo(() => ordenar(pros.filter((p) => {
-    const txt = `${p.name} ${p.category} ${(p.expertoEn || []).join(" ")}`.toLowerCase();
-    if (q && !txt.includes(q.toLowerCase())) return false;
+  const b = useMemo(() => entender(q, data), [q, data]);
+  const lista = useMemo(() => ordenar(ordenados(pros, (p) => (b.vacia ? 1 : b.puntos(p))).filter((p) => {
     if (zona && p.zone !== zona) return false;
     if (obra && !(p.insurances || []).includes(obra)) return false;
     if (esp.length && !esp.includes(p.category)) return false;
