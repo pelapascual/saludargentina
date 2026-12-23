@@ -5,6 +5,7 @@ require __DIR__ . '/db.php';
 require __DIR__ . '/planes.php';
 require __DIR__ . '/push.php';
 require __DIR__ . '/avisos.php';
+require __DIR__ . '/altas.php';
 register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de remedios
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
@@ -508,6 +509,12 @@ switch ("$m $r") {
     }
     out(['ok' => true]);
 
+  // ---------- Alta de profesionales (/sumate/): el superadmin aprueba antes de publicar ----------
+  case 'GET mi/alta': alta_mia();
+  case 'POST mi/alta': alta_guardar();
+  case 'GET admin/altas': altas_lista();
+  case 'POST admin/alta': alta_resolver();
+
   // ---------- Mi ficha: el responsable edita su lugar ----------
   case 'GET mi/fichas':
     $s = sesion(); if (!$s) fail('Ingresá con tu cuenta', 401);
@@ -803,6 +810,7 @@ switch ("$m $r") {
       'usuarios' => $n('SELECT COUNT(*) FROM usuarios'),
       'sin_verificar' => $n("SELECT COUNT(*) FROM entidades WHERE tipo = 'profesional' AND verificado = 0"),
       'sin_mapa' => $n('SELECT COUNT(*) FROM entidades WHERE lat IS NULL'),
+      'altas' => $n("SELECT COUNT(*) FROM altas WHERE estado = 'pendiente'"),
       'pedidos' => $n("SELECT COUNT(*) FROM reclamos WHERE estado = 'pendiente'"),
       'resenas' => (function () { tabla_resenas(); return (int)db()->query("SELECT COUNT(*) FROM resenas WHERE estado = 'pendiente'")->fetchColumn(); })(),
       'repetidos' => contar_repetidos()]);

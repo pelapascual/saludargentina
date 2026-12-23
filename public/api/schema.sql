@@ -168,3 +168,19 @@ CREATE TABLE IF NOT EXISTS resenas (
   UNIQUE KEY ficha_usuario (ficha, usuario_id),
   INDEX (estado)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Altas de profesionales mandadas desde /sumate/: no se ven en el sitio hasta que el superadmin las aprueba
+CREATE TABLE IF NOT EXISTS altas (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT UNSIGNED NOT NULL UNIQUE,
+  nombre VARCHAR(190) NOT NULL,
+  matricula VARCHAR(60) NOT NULL,
+  datos JSON NOT NULL,
+  estado ENUM('pendiente','aprobada','rechazada') NOT NULL DEFAULT 'pendiente',
+  motivo VARCHAR(500) NULL,
+  revision INT UNSIGNED NOT NULL DEFAULT 1,
+  entidad_id INT UNSIGNED NULL,
+  creado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  actualizado TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX (estado)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

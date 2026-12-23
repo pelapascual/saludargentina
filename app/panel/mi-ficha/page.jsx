@@ -71,7 +71,7 @@ export default function MiFicha() {
 
   if (err === "login") return <Marco><div className={card}><h1 className="text-xl font-extrabold">Ingresá para editar tu ficha</h1><p className="text-sm">Entrá con el mismo email con el que pediste administrar la ficha.</p><a href="/registro/?modo=ingresar" className={`${btn} self-start flex items-center`}>Ingresar o crear cuenta</a></div></Marco>;
   if (err) return <Marco><div className={card}><p className="font-bold">{err}</p></div></Marco>;
-  if (fichas && !fichas.length && !admin) return <Marco><div className={card}><h1 className="text-xl font-extrabold">Todavía no administrás ninguna ficha</h1><p className="text-sm">Buscá tu lugar o tu nombre en la guía, entrá a la ficha y tocá <b>"Pedir administrar esta ficha"</b>. Cuando el equipo lo apruebe, la vas a poder editar desde acá.</p><a href="/buscar/" className={`${btn} self-start flex items-center`}>Buscar mi ficha</a></div></Marco>;
+  if (fichas && !fichas.length && !admin) return <Marco><div className={card}><h1 className="text-xl font-extrabold">Todavía no administrás ninguna ficha</h1><p className="text-sm">Buscá tu lugar o tu nombre en la guía, entrá a la ficha y tocá <b>"Pedir administrar esta ficha"</b>. Cuando el equipo lo apruebe, la vas a poder editar desde acá.</p><a href="/buscar/" className={`${btn} self-start flex items-center`}>Buscar mi ficha</a><a href="/sumate/" className="text-sm font-bold underline self-start">Soy profesional y no estoy en la guía: crear mi ficha</a></div></Marco>;
   if (!f) return <Marco><p className="text-sm">Cargando...</p></Marco>;
   const esPro = f.type === "profesional";
 
