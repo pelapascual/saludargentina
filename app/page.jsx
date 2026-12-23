@@ -29,7 +29,6 @@ function greeting() {
 // Accesos directos de «¿Qué buscás?» arriba del buscador
 const QUE_BUSCAS = [
   ["Farmacia", "🏪", "/buscar/?tipo=farmacias"],
-  ["Medicamento", "💊", "/mercado/?categoria=Medicamentos"],
   ["Hospital", "🏥", "/buscar/?tipo=hospitales"],
   ["Profesional", "🩺", "/buscar/?tipo=profesionales"],
   ["Consultorio", "🏨", "/buscar/?tipo=lugares"]
@@ -54,7 +53,7 @@ export default function HomePage() {
 
   const buscar = (q, donde = "") => (window.location.href = `/buscar?q=${encodeURIComponent(q)}${donde ? "&donde=" + encodeURIComponent(donde) : ""}`);
   const ask = (opts) => window.dispatchEvent(new CustomEvent("drsal:open", { detail: opts }));
-  // Sin sesión, «Sumate» va directo a crear la cuenta; con sesión, al panel
+  // Los profesionales se suman en /sumate/. El resto: sin sesión, a crear la cuenta; con sesión, al panel
   const sumate = (rol) => (conSesion ? `/panel/${rol}/` : `/registro/?rol=${rol}`);
   const comercioName = Object.fromEntries((data.entities || []).filter((e) => e.type === "comerciante").map((e) => [e.id, e.name]));
   const productos = [...(data.products || [])].sort((a, b) => (!!b.destacado - !!a.destacado) || ((Number(b.stock) > 0 || b.tipo === "servicio") - (Number(a.stock) > 0 || a.tipo === "servicio"))).slice(0, 4);
@@ -71,9 +70,9 @@ export default function HomePage() {
           </h1>
           <div className="flex flex-col gap-2 max-w-5xl">
             <p className="text-white font-extrabold text-lg sm:text-2xl">{t("¿Qué buscás?")}</p>
-            <div className="grid grid-cols-6 sm:grid-cols-5 gap-2 sm:gap-3">
-              {QUE_BUSCAS.map(([label, emoji, href], i) => (
-                <Link key={label} href={href} className={`${i < 2 ? "col-span-3" : "col-span-2"} sm:col-span-1 min-w-0 h-[88px] sm:h-[104px] rounded-2xl bg-noche-2 border border-noche-3 hover:border-menta flex flex-col items-center justify-center gap-1.5 text-center text-white text-sm sm:text-base font-bold leading-tight px-2`}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+              {QUE_BUSCAS.map(([label, emoji, href]) => (
+                <Link key={label} href={href} className={`min-w-0 h-[88px] sm:h-[104px] rounded-2xl bg-noche-2 border border-noche-3 hover:border-menta flex flex-col items-center justify-center gap-1.5 text-center text-white text-sm sm:text-base font-bold leading-tight px-2`}>
                   <span className="text-2xl" aria-hidden="true">{emoji}</span>{t(label)}
                 </Link>
               ))}
@@ -102,7 +101,7 @@ export default function HomePage() {
           </div>
           {/* En la compu este acceso ya está en el encabezado */}
           {!conSesion && (
-            <Link href="/registro/?rol=profesional" className="sm:hidden min-h-12 px-4 py-2 rounded-2xl border border-menta text-white text-sm font-bold flex items-center justify-between gap-3">
+            <Link href="/sumate/" className="sm:hidden min-h-12 px-4 py-2 rounded-2xl border border-menta text-white text-sm font-bold flex items-center justify-between gap-3">
               <span>{t("¿Sos profesional de la salud?")}</span><span className="text-menta font-extrabold whitespace-nowrap">{t("Sumate gratis")} →</span>
             </Link>
           )}
@@ -156,7 +155,7 @@ export default function HomePage() {
         </section>
 
         <section className="grid md:grid-cols-3 gap-5">
-          <CTA bg="bg-menta-50" title={t("Sos profesional")} text={t("Publicá tu ficha gratis: CV, especialidades, agenda y turnos online.")} href={sumate("profesional")} link={t("Publicá tu ficha gratis")} />
+          <CTA bg="bg-menta-50" title={t("Sos profesional")} text={t("Publicá tu ficha gratis: CV, especialidades, agenda y turnos online.")} href="/sumate/" link={t("Publicá tu ficha gratis")} />
           <CTA bg="bg-celeste-50" title={t("Tenés una clínica o salita")} text={t("Servicios, guardia, obras sociales y tu equipo en el mapa.")} href={sumate("institucion")} link={conSesion ? t("Ver mi panel") : t("Sumate gratis")} />
           <CTA bg="bg-amber-50" title={t("Tenés un comercio")} text={t("Farmacia, óptica u ortopedia: planes de Básico a Tienda.")} href={sumate("comercio")} link={conSesion ? t("Ver mi panel") : t("Sumate gratis")} />
         </section>
