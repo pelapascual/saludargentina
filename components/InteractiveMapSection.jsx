@@ -266,7 +266,7 @@ export default function InteractiveMapSection({
   const especialidades = useMemo(() => [...new Set(allPoints.filter((p) => p.kind === "profesional").map((p) => p.raw.category).filter(Boolean))].sort(), [allPoints]);
   const chip = (on) => `shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[13px] sm:text-sm font-bold transition ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200"}`;
 
-  // Botones por tipo de lugar: arriba del mapa y también abajo de «Cerca»
+  // Botones por tipo de lugar: arriba del mapa y, en /mapa, también abajo de «Cerca» (en el inicio van una sola vez)
   const tipos = (
     <>
           <button onClick={() => { setMapFilter("todos"); setEsp(""); setRadio(0); }} className={chip(mapFilter === "todos")}>Todo ({allPoints.length})</button>
@@ -407,7 +407,7 @@ export default function InteractiveMapSection({
               Tocá una tarjeta para ver la ficha del lugar
             </p>
           </div><Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} /></div>
-          <Deslizar fuera="mb-3" className="flex items-center gap-1.5 sm:gap-2 -mx-1 px-1 pb-1">{tipos}</Deslizar>
+          {!previa && <Deslizar fuera="mb-3" className="flex items-center gap-1.5 sm:gap-2 -mx-1 px-1 pb-1">{tipos}</Deslizar>}
 
           <div className={`${gridCols(cols, "grid-cols-1", colsOk)} gap-3 content-start`}>
             {filteredPoints.slice(0, mostrar).map((pt) => {
