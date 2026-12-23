@@ -10,7 +10,7 @@ const KEY = "salud_argentina_consejos_v1";
 export const CONSEJOS = [
   ["letra", "Podés agrandar la letra con el botón de la «T», abajo a la izquierda: tiene tres tamaños. En el celular está en Ajustes, en el menú de abajo."],
   ["remedios", "Cargá tus remedios y te avisamos a la hora de tomarlos.", "/panel/paciente/remedios", "Cargar mis remedios"],
-  ["turno", "En el mapa podés ver qué farmacias están de turno hoy cerca tuyo.", "/mapa/?capa=farmacia_turno", "Ver farmacias de turno"],
+  ["turno", "Podés ver qué farmacias están de turno hoy, mañana o el día que elijas, en tu zona.", "/buscar/?tipo=farmacias&turno=1", "Ver farmacias de turno"],
   ["app", "Podés instalar Salud Argentina en tu teléfono como una app. Tocá «App» abajo a la izquierda (en el celular, dentro de Ajustes)."],
   ["drsal", "Si no querés buscar, tocá a Dr. Sal y decile en voz alta lo que necesitás."],
   ["oscuro", "Si la pantalla te encandila, probá el modo oscuro con el botón de la luna (en el celular, dentro de Ajustes)."],
@@ -23,7 +23,7 @@ export default function Consejo() {
   const path = usePathname() || "/";
   const [c, setC] = useState(null);
   useEffect(() => {
-    if (/^\/(admin|panel\/superadmin)/.test(path)) return;
+    if (/^\/(admin|panel\/superadmin|sumate)/.test(path)) { setC(null); return; } // en el alta taparía el botón de enviar
     const s = leerConsejos();
     const hoy = new Date().toISOString().slice(0, 10);
     if (s.off || (s.dia === hoy && s.cerrado)) return;

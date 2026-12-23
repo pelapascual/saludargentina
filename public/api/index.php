@@ -5,6 +5,7 @@ require __DIR__ . '/db.php';
 require __DIR__ . '/planes.php';
 require __DIR__ . '/push.php';
 require __DIR__ . '/avisos.php';
+require __DIR__ . '/altas.php';
 register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de remedios
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
@@ -26,6 +27,8 @@ switch ("$m $r") {
     $ents = db()->query('SELECT * FROM entidades ORDER BY plan DESC, nombre')->fetchAll();
     $ents = array_map(function ($e) {
       $d = $e['datos'] ? json_decode($e['datos'], true) : [];
+      // El WhatsApp de un profesional sale a la web solo si aceptó mostrarlo en «Mi ficha»
+      if ($e['tipo'] === 'profesional' && ($d['waPublico'] ?? null) !== true) unset($d['whatsapp']);
       return array_merge($d ?: [], [
         'id' => (int)$e['id'], 'type' => $e['tipo'], 'subtipo' => $e['subtipo'], 'name' => $e['nombre'], 'category' => $e['categoria'],
         'matricula' => $e['matricula'], 'phone' => $e['telefono'], 'address' => $e['direccion'], 'zone' => $e['zona'],
@@ -508,6 +511,12 @@ switch ("$m $r") {
     }
     out(['ok' => true]);
 
+  // ---------- Alta de profesionales (/sumate/): el superadmin aprueba antes de publicar ----------
+  case 'GET mi/alta': alta_mia();
+  case 'POST mi/alta': alta_guardar();
+  case 'GET admin/altas': altas_lista();
+  case 'POST admin/alta': alta_resolver();
+
   // ---------- Mi ficha: el responsable edita su lugar ----------
   case 'GET mi/fichas':
     $s = sesion(); if (!$s) fail('Ingresá con tu cuenta', 401);
@@ -619,7 +628,11 @@ switch ("$m $r") {
     foreach ($col as $k => $v) if ($v !== null && !($k === 'nombre' && $v === '')) { $sets[] = "$k = ?"; $vals[] = $v; }
     foreach (['lat', 'lng'] as $k) if (array_key_exists($k, $c)) { $sets[] = "$k = ?"; $vals[] = is_numeric($c[$k]) ? (float)$c[$k] : null; }
     $d = json_decode((string)$e['datos'], true) ?: [];
+    $admin = (sesion()['rol'] ?? '') === 'superadmin'; $waAntes = (string)($d['whatsapp'] ?? '');
     foreach (['bio' => 3000, 'web' => 255, 'instagram' => 120, 'email' => 190, 'whatsapp' => 40, 'facebook' => 190, 'linkedin' => 255] as $k => $n) if (isset($c[$k])) $d[$k] = mb_substr(trim((string)$c[$k]), 0, $n);
+    // Mostrar el WhatsApp lo acepta solo quien administra la ficha. Si el superadmin cambia el número, hay que aceptar de nuevo.
+    if (!$admin && isset($c['waPublico'])) $d['waPublico'] = $c['waPublico'] === true;
+    if ($admin && (string)($d['whatsapp'] ?? '') !== $waAntes) $d['waPublico'] = false;
     foreach (['servicios', 'tags', 'insurances', 'mediosPago'] as $k) if (isset($c[$k]) && is_array($c[$k])) $d[$k] = array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter($c[$k], 'is_scalar')), 0, 60));
     if (isset($c['horarios']) && is_array($c['horarios'])) {
       $h = [];
@@ -803,6 +816,7 @@ switch ("$m $r") {
       'usuarios' => $n('SELECT COUNT(*) FROM usuarios'),
       'sin_verificar' => $n("SELECT COUNT(*) FROM entidades WHERE tipo = 'profesional' AND verificado = 0"),
       'sin_mapa' => $n('SELECT COUNT(*) FROM entidades WHERE lat IS NULL'),
+      'altas' => $n("SELECT COUNT(*) FROM altas WHERE estado = 'pendiente'"),
       'pedidos' => $n("SELECT COUNT(*) FROM reclamos WHERE estado = 'pendiente'"),
       'resenas' => (function () { tabla_resenas(); return (int)db()->query("SELECT COUNT(*) FROM resenas WHERE estado = 'pendiente'")->fetchColumn(); })(),
       'repetidos' => contar_repetidos()]);
@@ -1037,7 +1051,7 @@ function importar(string $tabla, array $filas, string $tipo = ''): int {
         $q->execute([(string)$f['refes_id']]);
         if ($q->fetchColumn()) continue; // ya estaba cargado
       }
-      $extra = array_diff_key($f, array_flip(['id', 'type', 'subtipo', 'name', 'nombre', 'category', 'matricula', 'phone', 'address', 'zone', 'provincia', 'lat', 'lng', 'plan']));
+      $extra = array_diff_key($f, array_flip(['id', 'type', 'subtipo', 'name', 'nombre', 'category', 'matricula', 'phone', 'address', 'zone', 'provincia', 'lat', 'lng', 'plan', 'waPublico']));
       db()->prepare('INSERT INTO entidades (tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, lat, lng, plan, datos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$t, $f['subtipo'] ?? null, $nombre, $f['category'] ?? null, $f['matricula'] ?? null, $f['phone'] ?? null, $f['address'] ?? null,
           $f['zone'] ?? null, $f['provincia'] ?? null, $f['lat'] ?? null, $f['lng'] ?? null, $f['plan'] ?? 'Básico', json_encode($extra, JSON_UNESCAPED_UNICODE)]);

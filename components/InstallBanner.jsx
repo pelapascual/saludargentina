@@ -32,7 +32,7 @@ export default function InstallBanner() {
     return () => { window.removeEventListener("sa:mostrar-instalar", forzar); window.removeEventListener("sa:installable", tomar); window.removeEventListener("appinstalled", fin); if (t) clearTimeout(t); };
   }, []);
 
-  if (!ver || path.startsWith("/panel")) return null;
+  if (!ver || /^\/(panel|sumate)/.test(path)) return null;
 
   const cerrar = () => { setVer(false); localStorage.setItem(KEY, String(Date.now() + 7 * 864e5)); };
   const instalar = async () => {
