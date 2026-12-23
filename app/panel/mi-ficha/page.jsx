@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Plus, Trash2, Navigation, Upload, ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
+import { Plus, Trash2, Upload, ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import SiteHeader from "../../../components/SiteHeader";
 import { api, hasAdminToken } from "../../../lib/api";
 import CategoriaSelect from "../../../components/CategoriaSelect";
 import Etiquetas from "../../../components/Etiquetas";
 import EspecialidadesSelect from "../../../components/EspecialidadesSelect";
-import { loadLeaflet, TILE_URL, TILE_ATTR } from "../../../lib/leaflet";
+import PuntoDireccion, { campoDireccion, esperarPuntos } from "../../../components/PuntoDireccion";
 import { OBRAS_SOCIALES } from "../../../lib/obrasSociales";
 import { DIAS } from "../../../lib/horarios";
 import { limites } from "../../../lib/planes";
@@ -45,6 +45,8 @@ export default function MiFicha() {
   const [fichas, setFichas] = useState(null);
   const [id, setId] = useState(null);
   const [f, setF] = useState(null);
+  const ultima = useRef(null); ultima.current = f; // al guardar, el punto puede haber llegado recién
+  const punto = useRef(null);
   const [prods, setProds] = useState([]);
   const [lim, setLim] = useState(limites());
   const [err, setErr] = useState("");
@@ -80,6 +82,8 @@ export default function MiFicha() {
   }, [lista, admin, id]); // eslint-disable-line react-hooks/exhaustive-deps
   const guardar = async () => {
     setGuardando(true); setMsg("");
+    if (await esperarPuntos()) { setMsg("Antes de guardar, mirá si el punto del mapa está bien."); setGuardando(false); return; }
+    const f = ultima.current;
     const campos = {}; ["name", "category", "phone", "address", "zone", "provincia", "lat", "lng", "bio", "web", "instagram", "linkedin", "email", "whatsapp", "facebook", ...(admin ? ["subtipo", "matricula"] : []), "servicios", "tags", "insurances", "horarios", "sedes"].forEach((k) => (campos[k] = f[k] ?? (["servicios", "tags", "insurances", "sedes"].includes(k) ? [] : k === "horarios" ? {} : "")));
     if (!esPro && f.venta) campos.venta = f.venta;
     if (esPro && !admin) campos.waPublico = f.waPublico === true;
@@ -137,16 +141,16 @@ export default function MiFicha() {
         <section className={card}>
           <h2 className="font-extrabold">Ubicación</h2>
           <div className="grid sm:grid-cols-2 gap-2">
-            <L t="Dirección"><input className={inp} value={f.address || ""} onChange={(e) => set("address", e.target.value)} placeholder="Calle y número" /></L>
-            <L t="Zona o departamento"><input className={inp} value={f.zone || ""} onChange={(e) => set("zone", e.target.value)} placeholder="Ej: Godoy Cruz" /></L>
+            <L t="Dirección"><input {...campoDireccion(punto)} className={inp} value={f.address || ""} onChange={(e) => set("address", e.target.value)} placeholder="Calle y número" /></L>
+            <L t="Zona o departamento"><input {...campoDireccion(punto)} className={inp} value={f.zone || ""} onChange={(e) => set("zone", e.target.value)} placeholder="Ej: Godoy Cruz" /></L>
             <L t="Provincia"><select className={inp} value={f.provincia || "Mendoza"} onChange={(e) => set("provincia", e.target.value)}>{PROVINCIAS.map((x) => <option key={x}>{x}</option>)}</select></L>
           </div>
-          <Ubicacion lat={f.lat} lng={f.lng} onChange={(lat, lng) => setF((x) => ({ ...x, lat, lng }))} />
+          <PuntoDireccion key={id} ref={punto} direccion={f.address} zona={f.zone} provincia={f.provincia} lat={f.lat} lng={f.lng} onCambio={(u) => setF((x) => ({ ...x, ...u }))} />
         </section>
       )}
 
       {esPro ? (
-        <Sedes sedes={f.sedes || []} onChange={(v) => set("sedes", v)} lugares={lugaresDB.filter((x) => x.type !== "profesional")} obrasPerfil={f.insurances || []} />
+        <Sedes key={id} ficha={f} onPunto={(i, u) => setF((x) => puntoDeSede(x, i, u))} sedes={f.sedes || []} onChange={(v) => set("sedes", v)} lugares={lugaresDB.filter((x) => x.type !== "profesional")} obrasPerfil={f.insurances || []} />
       ) : (
         <section className={card}><h2 className="font-extrabold">Horarios</h2><Horarios value={f.horarios || {}} onChange={(v) => set("horarios", v)} /></section>
       )}
@@ -252,45 +256,18 @@ function Horarios({ value, onChange }) {
   );
 }
 
-// Mapa: tocá para marcar dónde queda, o usá tu ubicación actual
-function Ubicacion({ lat, lng, onChange }) {
-  const ref = useRef(null), mapR = useRef(null), mk = useRef(null), cb = useRef(onChange), punto = useRef(null);
-  cb.current = onChange; punto.current = lat && lng ? [lat, lng] : null;
-  useEffect(() => {
-    loadLeaflet().then((L) => {
-      if (!L || !ref.current || mapR.current) return;
-      const p = punto.current, c = p || [-32.89, -68.84]; // el punto puede haber llegado mientras cargaba el mapa
-      const m = L.map(ref.current, { center: c, zoom: p ? 16 : 12 }); mapR.current = m;
-      L.tileLayer(TILE_URL, { attribution: TILE_ATTR }).addTo(m);
-      if (p) mk.current = L.marker(c).addTo(m);
-      m.on("click", (e) => { const { lat: a, lng: b } = e.latlng; if (mk.current) mk.current.setLatLng(e.latlng); else mk.current = L.marker(e.latlng).addTo(m); cb.current(+a.toFixed(6), +b.toFixed(6)); });
-    });
-  }, []);
-  // El punto también puede llegar desde un link: se mueve el mapa hasta ahí
-  useEffect(() => {
-    const L = window.L, m = mapR.current; if (!L || !m || !lat || !lng) return;
-    const p = mk.current?.getLatLng(); if (p && Math.abs(p.lat - lat) < 1e-5 && Math.abs(p.lng - lng) < 1e-5) return;
-    if (mk.current) mk.current.setLatLng([lat, lng]); else mk.current = L.marker([lat, lng]).addTo(m);
-    m.setView([lat, lng], 16);
-  }, [lat, lng]);
-  const aca = () => navigator.geolocation?.getCurrentPosition((p) => {
-    const a = +p.coords.latitude.toFixed(6), b = +p.coords.longitude.toFixed(6); onChange(a, b);
-    const L = window.L, m = mapR.current; if (L && m) { m.setView([a, b], 17); if (mk.current) mk.current.setLatLng([a, b]); else mk.current = L.marker([a, b]).addTo(m); }
-  });
-  return (
-    <div className="flex flex-col gap-2">
-      <div ref={ref} className="h-64 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 z-0" />
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <button type="button" onClick={aca} className={btn2}><Navigation className="w-4 h-4" /> Estoy en el lugar: usar mi ubicación</button>
-        <span className="text-slate-500">{lat && lng ? `Marcado en ${lat}, ${lng}` : "Tocá el mapa para marcar dónde queda."}</span>
-      </div>
-    </div>
-  );
+// El punto de la ficha de un profesional es el de su primer lugar; los demás guardan el suyo
+function puntoDeSede(f, i, { zone, ...punto }) {
+  const sedes = f.sedes.map((s, j) => (j === i ? { ...s, ...punto } : s));
+  if (i > 0 && f.lat) return { ...f, sedes };
+  return { ...f, sedes, ...punto, address: sedes[i].direccion || f.address, zone: zone || f.zone };
 }
 
 // Profesional: cada lugar donde atiende, con horarios y obras sociales propias
-function Sedes({ sedes, onChange, lugares, obrasPerfil }) {
+function Sedes({ ficha, onPunto, sedes, onChange, lugares, obrasPerfil }) {
   const [q, setQ] = useState("");
+  const puntos = useRef([]); // un mapa por cada lugar propio
+  const refDe = (i) => (puntos.current[i] ||= { current: null });
   const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const sug = q.length > 2 ? lugares.filter((x) => norm(x.name).includes(norm(q))).slice(0, 6) : [];
   const upd = (i, k, v) => onChange(sedes.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
@@ -304,12 +281,14 @@ function Sedes({ sedes, onChange, lugares, obrasPerfil }) {
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 grid sm:grid-cols-2 gap-2">
               <L t="Lugar"><input className={inp} value={s.nombre || ""} onChange={(e) => upd(i, "nombre", e.target.value)} disabled={!!s.lugarId} /></L>
-              <L t="Dirección"><input className={inp} value={s.direccion || ""} onChange={(e) => upd(i, "direccion", e.target.value)} disabled={!!s.lugarId} /></L>
+              <L t="Dirección"><input {...(s.lugarId ? {} : campoDireccion(refDe(i)))} className={inp} value={s.direccion || ""} onChange={(e) => upd(i, "direccion", e.target.value)} disabled={!!s.lugarId} /></L>
               <L t="Teléfono para turnos ahí (opcional)"><input className={inp} value={s.telefono || ""} onChange={(e) => upd(i, "telefono", e.target.value)} /></L>
             </div>
             <button type="button" onClick={() => onChange(sedes.filter((_, j) => j !== i))} aria-label="Quitar lugar" className="p-2 text-slate-400"><Trash2 className="w-5 h-5" /></button>
           </div>
           {s.lugarId && <p className="text-xs text-menta-700 font-bold">✓ Vinculado a la ficha del lugar: vas a aparecer en "Profesionales que atienden acá".</p>}
+          {!s.lugarId && <PuntoDireccion key={`${i}-${sedes.length}`} ref={refDe(i)} direccion={s.direccion} zona={i === 0 ? ficha.zone : ""} provincia={ficha.provincia} onCambio={(u) => onPunto(i, u)}
+            {...(s.lat ? { lat: s.lat, lng: s.lng } : i === 0 && s.direccion && s.direccion === ficha.address ? { lat: ficha.lat, lng: ficha.lng } : {})} />}
           <b className="text-sm">Horarios en este lugar</b>
           <Horarios value={s.horarios || {}} onChange={(v) => upd(i, "horarios", v)} />
           <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={!!s.mismasObras} onChange={(e) => upd(i, "mismasObras", e.target.checked)} /> Recibo las mismas obras sociales que en mi perfil{obrasPerfil.length ? ` (${obrasPerfil.length})` : ""}</label>

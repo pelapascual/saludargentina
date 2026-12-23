@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Clock, X } from "lucide-react";
 import SiteHeader from "../../components/SiteHeader";
 import Clave from "../../components/Clave";
+import PuntoDireccion, { campoDireccion, esperarPuntos } from "../../components/PuntoDireccion";
 import useAppData from "../../lib/useAppData";
 import { api, logueado, setToken } from "../../lib/api";
 import { setSessionUser } from "../../lib/store";
@@ -16,7 +17,7 @@ const inp = "h-12 px-4 rounded-xl border border-slate-300 dark:border-noche-3 bg
 const card = "bg-white dark:bg-noche-2 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-noche-3 grid gap-4";
 const btn = "h-12 px-5 rounded-xl bg-menta text-noche font-extrabold disabled:opacity-60 inline-flex items-center justify-center";
 const btn2 = "h-12 px-5 rounded-xl border border-slate-300 dark:border-noche-3 font-bold inline-flex items-center justify-center";
-const VACIO = { nombre: "", categoria: "", matricula: "", telefono: "", wa_publico: false, lugar_id: null, lugar: "", direccion: "", zona: "", obras: [] };
+const VACIO = { nombre: "", categoria: "", matricula: "", telefono: "", wa_publico: false, lugar_id: null, lugar: "", direccion: "", zona: "", lat: null, lng: null, obras: [] };
 const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const nombreEsp = (v) => { const { cat, sub } = separarCategoria(v); return sub || cat; };
 
@@ -27,6 +28,8 @@ export default function Alta() {
   const [modo, setModo] = useState("nueva"); // cuenta nueva o ya existente
   const [acceso, setAcceso] = useState({ email: "", password: "" });
   const [f, setF] = useState(VACIO);
+  const ultima = useRef(f); ultima.current = f; // al enviar, el punto puede haber llegado recién
+  const punto = useRef(null);
   const [motivo, setMotivo] = useState("");
   const [err, setErr] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -57,7 +60,10 @@ export default function Alta() {
   const lugares = useMemo(() => (data.entities || []).filter((e) => e.type !== "profesional" && !e.demo).map((e) => ({ id: e.id, texto: e.name, detalle: [e.address, e.zone].filter(Boolean).join(", "), zona: e.zone })), [data.entities]);
 
   const enviar = async (e) => {
-    e.preventDefault(); setErr("");
+    e.preventDefault(); setErr(""); setEnviando(true);
+    const revisar = await esperarPuntos(); setEnviando(false);
+    if (revisar) { setErr("Antes de enviar, mirá si el punto del mapa está bien."); return; }
+    const f = ultima.current;
     if (!f.categoria) { setErr("Elegí tu especialidad de la lista."); return; }
     if (!/\d/.test(f.matricula)) { setErr("Poné el número de tu matrícula."); return; }
     if (f.telefono.replace(/\D/g, "").length < 8) { setErr("Poné un teléfono con característica. Ej: 261 555 0000."); return; }
@@ -131,11 +137,13 @@ export default function Alta() {
                   <input type="checkbox" checked={f.wa_publico} onChange={(e) => set("wa_publico", e.target.checked)} className="w-6 h-6 shrink-0 accent-[#0E7A55]" />
                   <span className="font-bold text-sm">Ese número tiene WhatsApp y quiero mostrarlo en mi ficha<span className="block font-normal text-slate-500 dark:text-slate-400">Podés cambiarlo cuando quieras.</span></span>
                 </label>
-                <Elegir t="¿Dónde atendés?" placeholder="Dirección o nombre del lugar" opciones={lugares} libre
+                <Elegir t="¿Dónde atendés?" placeholder="Dirección o nombre del lugar" opciones={lugares} libre campo={campoDireccion(punto)}
                   texto={f.direccion} onTexto={(v) => set("direccion", v)} valor={f.lugar_id ? f.lugar : ""}
-                  onElegir={(o) => setF((x) => ({ ...x, lugar_id: o.id, lugar: o.texto, direccion: "", zona: DEPARTAMENTOS.includes(o.zona) ? o.zona : x.zona }))}
-                  onQuitar={() => setF((x) => ({ ...x, lugar_id: null, lugar: "", direccion: "" }))} ayuda="Tu consultorio, una clínica o un hospital. Si es más de uno, los otros los sumás después." />
-                <Campo t="Departamento"><select required value={f.zona} onChange={(e) => set("zona", e.target.value)} className={inp}><option value="">Elegí uno</option>{DEPARTAMENTOS.map((d) => <option key={d}>{d}</option>)}</select></Campo>
+                  onElegir={(o) => setF((x) => ({ ...x, lugar_id: o.id, lugar: o.texto, direccion: "", lat: null, lng: null, zona: DEPARTAMENTOS.includes(o.zona) ? o.zona : x.zona }))}
+                  onQuitar={() => setF((x) => ({ ...x, lugar_id: null, lugar: "", direccion: "", lat: null, lng: null }))} ayuda="Tu consultorio, una clínica o un hospital. Si es más de uno, los otros los sumás después." />
+                <Campo t="Departamento"><select {...campoDireccion(punto)} required value={f.zona} onChange={(e) => set("zona", e.target.value)} className={inp}><option value="">Elegí uno</option>{DEPARTAMENTOS.map((d) => <option key={d}>{d}</option>)}</select></Campo>
+                {!f.lugar_id && <PuntoDireccion ref={punto} direccion={f.direccion} zona={f.zona} provincia="Mendoza" lat={f.lat} lng={f.lng}
+                  onCambio={({ zone, ...u }) => setF((x) => ({ ...x, ...u, ...(DEPARTAMENTOS.includes(zone) ? { zona: zone } : {}) }))} />}
                 <fieldset className="grid gap-2">
                   <legend className="text-sm font-bold mb-2">Obras sociales que recibís <span className="font-normal text-slate-500 dark:text-slate-400">(opcional)</span></legend>
                   <div className="flex flex-wrap gap-2">
@@ -177,7 +185,7 @@ function Campo({ t, ayuda, children }) {
 }
 
 // Campo que sugiere mientras se escribe. Con «libre», también vale lo que se escribió sin elegir nada.
-function Elegir({ t, placeholder, opciones, valor, onElegir, onQuitar, libre, texto, onTexto, vacio, ayuda }) {
+function Elegir({ t, placeholder, opciones, valor, onElegir, onQuitar, libre, campo = {}, texto, onTexto, vacio, ayuda }) {
   const [propio, setPropio] = useState("");
   const [abierto, setAbierto] = useState(false);
   const caja = useRef(null);
@@ -201,8 +209,8 @@ function Elegir({ t, placeholder, opciones, valor, onElegir, onQuitar, libre, te
     <div ref={caja} onBlur={(e) => { if (!caja.current?.contains(e.relatedTarget)) setAbierto(false); }} className="grid gap-1.5 min-w-0">
       <label className="grid gap-1.5 text-sm font-bold">{t}
         <input required value={q} maxLength={255} autoComplete="off" placeholder={placeholder} className={inp}
-          onFocus={() => setAbierto(true)} onChange={(e) => { (libre ? onTexto : setPropio)(e.target.value); setAbierto(true); }}
-          onKeyDown={(e) => { if (e.key === "Enter" && !libre && sug.length) { e.preventDefault(); elegir(sug[0]); } if (e.key === "Escape") setAbierto(false); }} />
+          onFocus={() => { campo.onFocus?.(); setAbierto(true); }} onBlur={campo.onBlur} onChange={(e) => { (libre ? onTexto : setPropio)(e.target.value); setAbierto(true); }}
+          onKeyDown={(e) => { if (e.key === "Enter" && !libre && sug.length) { e.preventDefault(); elegir(sug[0]); } if (e.key === "Escape") setAbierto(false); if (libre) { if (e.key === "Enter") setAbierto(false); campo.onKeyDown?.(e); } }} />
       </label>
       {abierto && sug.length > 0 && (
         <ul className="rounded-xl border border-slate-300 dark:border-noche-3 overflow-hidden divide-y divide-slate-200 dark:divide-noche-3">

@@ -8,6 +8,7 @@ require __DIR__ . '/avisos.php';
 require __DIR__ . '/ubicaciones.php';
 require __DIR__ . '/altas.php';
 require __DIR__ . '/lugares.php';
+require __DIR__ . '/direcciones.php';
 register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de remedios
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
@@ -275,6 +276,12 @@ switch ("$m $r") {
     // Propuesta de ficha a partir de un link o un nombre (lugares.php). No guarda nada.
     solo_admin();
     try { out(['ok' => true] + traer_lugar(mb_substr((string)(body()['linea'] ?? ''), 0, 1000))); } catch (RuntimeException $e) { fail($e->getMessage()); }
+
+  case 'POST ubicar-direccion':
+    // Punto del mapa de una dirección escrita en un formulario (direcciones.php). No guarda nada.
+    $b = body(); $t = fn($k, $n) => mb_substr(trim(is_scalar($b[$k] ?? null) ? (string)$b[$k] : ''), 0, $n);
+    if (!cupo_direcciones((string)($_SERVER['REMOTE_ADDR'] ?? '')) && (sesion()['rol'] ?? '') !== 'superadmin') fail('Hiciste muchas búsquedas seguidas. Marcá el punto en el mapa', 429);
+    try { out(['ok' => true] + ubicar_direccion($t('direccion', 200), $t('zona', 120), $t('provincia', 60))); } catch (RuntimeException $e) { fail($e->getMessage()); }
 
   case 'POST admin/producto-estado':
     // Pausar/activar o destacar un producto o servicio desde el superadmin
@@ -672,6 +679,7 @@ switch ("$m $r") {
           'direccion' => mb_substr(trim((string)($sd['direccion'] ?? '')), 0, 255), 'telefono' => mb_substr(trim((string)($sd['telefono'] ?? '')), 0, 60),
           'horarios' => $hs, 'mismasObras' => !empty($sd['mismasObras']),
           'obras' => array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter((array)($sd['obras'] ?? []), 'is_scalar')), 0, 60))];
+        if ($pt = punto_valido($sd)) $d['sedes'][count($d['sedes']) - 1] += $pt;
       }
       $d['lugares'] = array_values(array_filter(array_map(fn($x) => $x['lugarId'], $d['sedes'])));
     }

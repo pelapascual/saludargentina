@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Zap, X, Check } from "lucide-react";
-import MiniMap from "./MiniMap";
+import PuntoDireccion, { campoDireccion, esperarPuntos } from "./PuntoDireccion";
 import { api, hasAdminToken, pedirIngreso, syncDirectorio } from "../lib/api";
 import { loadAppData } from "../lib/store";
 import { DEPARTAMENTOS } from "../lib/departamentos";
@@ -96,6 +96,8 @@ function Borrador({ b, fichas, cambiar, sacar, onGuardada }) {
   const [msg, setMsg] = useState("");
   const [guardada, setGuardada] = useState(null);
   const d = b.datos;
+  const ultima = useRef(d); ultima.current = d; // al guardar, el punto puede haber llegado recién
+  const punto = useRef(null);
   const set = (k, v) => cambiar((x) => ({ datos: { ...x.datos, [k]: v } }));
   const repetidas = guardada ? [] : parecidas(d, fichas);
   const [tipo, subtipo] = b.tipo.split(":");
@@ -119,7 +121,9 @@ function Borrador({ b, fichas, cambiar, sacar, onGuardada }) {
   const guardar = async () => {
     if (!d.name.trim()) { setMsg("Falta el nombre."); return; }
     setOcupado(true); setMsg("");
+    if (await esperarPuntos()) { setMsg("Antes de guardar, mirá si el punto del mapa está bien."); setOcupado(false); return; }
     try {
+      const d = ultima.current;
       const { lat, lng, horarios: h, ...resto } = d;
       const fila = { ...Object.fromEntries(Object.entries(resto).filter(([, v]) => v)), name: d.name.trim(), type: tipo, subtipo: subtipo || undefined, category: tipo === "profesional" ? "" : etiqueta,
         provincia: "Mendoza", plan: "Básico", ...(lat ? { lat, lng } : {}), ...(Object.keys(h || {}).length ? { horarios: h } : {}) };
@@ -155,24 +159,20 @@ function Borrador({ b, fichas, cambiar, sacar, onGuardada }) {
       <div className="grid sm:grid-cols-2 gap-3">
         <L t="Nombre *"><input className={inp} value={d.name} onChange={(e) => set("name", e.target.value)} /></L>
         <L t="Qué es"><select className={inp} value={b.tipo} onChange={(e) => cambiar({ tipo: e.target.value })}>{TIPOS_LUGAR.map((t) => <option key={claveTipo(t)} value={claveTipo(t)}>{t[2]}</option>)}</select></L>
-        <L t="Dirección"><input className={inp} value={d.address} onChange={(e) => set("address", e.target.value)} placeholder="Calle y número" /></L>
-        <L t="Zona o departamento"><input className={inp} value={d.zone} onChange={(e) => set("zone", e.target.value)} list="departamentos-carga" placeholder="Ej: Godoy Cruz" /></L>
+        <L t="Dirección"><input {...campoDireccion(punto)} className={inp} value={d.address} onChange={(e) => set("address", e.target.value)} placeholder="Calle y número" /></L>
+        <L t="Zona o departamento"><input {...campoDireccion(punto)} className={inp} value={d.zone} onChange={(e) => set("zone", e.target.value)} list="departamentos-carga" placeholder="Ej: Godoy Cruz" /></L>
         <L t="Teléfono"><input className={inp} value={d.phone} onChange={(e) => set("phone", e.target.value)} /></L>
       </div>
       <datalist id="departamentos-carga">{DEPARTAMENTOS.map((x) => <option key={x} value={x} />)}</datalist>
       {otros.length > 0 && <p className="text-sm break-words">{otros.map(([k, v], i) => <span key={k}>{i > 0 && " · "}<b>{k}:</b> {v}</span>)}</p>}
       {d.bio && <p className="text-sm text-slate-500 line-clamp-2">{d.bio}</p>}
       {horarios.length > 0 && <p className="text-sm"><b>Horarios:</b> {horarios.map((x) => `${x.dia} ${x.texto.toLowerCase()}`).join(" · ")}</p>}
-      {d.lat ? (
-        <div className="flex flex-col gap-2">
-          <MiniMap key={`${d.lat},${d.lng}`} lat={d.lat} lng={d.lng} label={d.name} height={180} />
-          <p className="text-sm">¿El punto está bien? <button type="button" onClick={() => cambiar((x) => ({ datos: { ...x.datos, lat: null, lng: null } }))} className="font-bold underline py-1">No, sacalo</button></p>
-        </div>
-      ) : b.opciones.length === 0 && <p className="text-sm text-slate-500">Sin punto en el mapa. Lo podés buscar de nuevo o marcarlo después de guardar.</p>}
+      <PuntoDireccion ref={punto} direccion={d.address} zona={d.zone} provincia="Mendoza" lat={d.lat} lng={d.lng} onCambio={(u) => cambiar((x) => ({ datos: { ...x.datos, ...u } }))} />
+      {d.lat && <button type="button" onClick={() => cambiar((x) => ({ datos: { ...x.datos, lat: null, lng: null } }))} className="self-start text-sm font-bold underline py-1">Sacar el punto</button>}
       {msg && <p role="alert" className="text-sm font-bold">{msg}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={guardar} disabled={ocupado} className={btn}>{ocupado ? "Un momento..." : "Guardar ficha"}</button>
-        {!d.lat && b.opciones.length === 0 && <button type="button" onClick={buscar} disabled={ocupado || !d.name.trim()} className={btn2}>Buscar el punto</button>}
+        {!d.lat && b.opciones.length === 0 && <button type="button" onClick={buscar} disabled={ocupado || !d.name.trim()} className={btn2}>Buscarlo por el nombre</button>}
       </div>
     </Caja>
   );
