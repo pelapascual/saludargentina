@@ -4,12 +4,15 @@ import useAppData from "../../lib/useAppData";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Search, MapPin, ShieldCheck, Star, Video } from "lucide-react";
+import { Search, ShieldCheck, Star, Video } from "lucide-react";
 import { MEDIOS } from "../../components/MediosPago";
 import { linkMatricula } from "../../lib/matricula";
 import Avisarme from "../../components/Avisarme";
 import Compartir from "../../components/Compartir";
-import { useUbicacion, ordenar, km, kmTexto } from "../../lib/cerca";
+import { useOrden, ordenar, km, distanciaTexto, precioDe } from "../../lib/cerca";
+import { enLocalidad, listaLocalidades } from "../../lib/zonas";
+import BarraOrden from "../../components/BarraOrden";
+import { useT } from "../../lib/i18n";
 import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
 import SiteHeader from "../../components/SiteHeader";
 import Contacto from "../../components/Contacto";
@@ -37,39 +40,33 @@ export default function Profesionales() {
   const [tele, setTele] = useState(false);
   const [presencial, setPresencial] = useState(false);
   const [pagos, setPagos] = useState([]);
-  const [orden, setOrden] = useState("relevancia");
-  const ubic = useUbicacion();
-  const cambiarOrden = (v) => { setOrden(v); if (v === "cerca") ubic.pedir(() => setOrden("relevancia")); };
+  const { orden, cambiarOrden, cercaSiYaPuede, yo, aviso } = useOrden();
+  const { t } = useT();
+  useEffect(() => { cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   
   const pros = (data.entities || []).filter((e) => e.type === "profesional");
   const especialidades = [...new Set(pros.map((p) => p.category))];
-  const zonas = [...new Set(pros.map((p) => p.zone))];
+  const zonas = listaLocalidades(pros);
 
   const b = useMemo(() => entender(q, data), [q, data]);
   const lista = useMemo(() => ordenar(ordenados(pros, (p) => (b.vacia ? 1 : b.puntos(p))).filter((p) => {
-    if (zona && p.zone !== zona) return false;
+    if (!enLocalidad(p, zona)) return false;
     if (obra && !(p.insurances || []).includes(obra)) return false;
     if (esp.length && !esp.includes(p.category)) return false;
     if (tele && !p.telemedicina) return false;
     if (pagos.length && !pagos.every((m) => (p.mediosPago || []).includes(m))) return false;
     return true;
-  }), orden, ubic.yo), [pros, q, zona, obra, esp, tele, pagos, orden, ubic.yo]);
+  }), orden, yo), [pros, q, zona, obra, esp, tele, pagos, orden, yo]);
 
-  const cerca = () => { setZona(""); cambiarOrden("cerca"); };
   const field = "h-12 bg-white rounded-xl flex items-center gap-2 px-3 text-noche";
 
   return (
     <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100">
       <SiteHeader subtitle="Profesionales" />
       <div className="bg-noche pb-6">
-        <form onSubmit={(e) => e.preventDefault()} className="max-w-7xl mx-auto px-5 sm:px-8 grid md:grid-cols-[2fr_1.4fr_1.2fr] gap-2">
+        <form onSubmit={(e) => e.preventDefault()} className="max-w-7xl mx-auto px-5 sm:px-8 grid md:grid-cols-[2fr_1.2fr] gap-2">
           <label className={field}><Search className="w-4 h-4 text-slate-500" /><span className="sr-only">Especialidad o nombre</span>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Especialidad, tratamiento o nombre" className="w-full outline-none bg-transparent" /></label>
-          <label className={field}><MapPin className="w-4 h-4 text-slate-500" /><span className="sr-only">Zona</span>
-            <select value={zona} onChange={(e) => setZona(e.target.value)} className="w-full outline-none bg-transparent">
-              <option value="">Todas las zonas</option>{zonas.map((z) => <option key={z}>{z}</option>)}
-            </select>
-            <button type="button" onClick={cerca} className="text-xs font-bold text-celeste-600 whitespace-nowrap">Cerca mío</button></label>
           <label className={field}><ShieldCheck className="w-4 h-4 text-slate-500" /><span className="sr-only">Obra social</span>
             <select value={obra} onChange={(e) => setObra(e.target.value)} className="w-full outline-none bg-transparent">
               <option value="">Obra social o prepaga</option>{OBRAS.map((o) => <option key={o}>{o}</option>)}
@@ -89,13 +86,9 @@ export default function Profesionales() {
         </aside>
 
         <main className="flex-[999_1_560px] min-w-0 flex flex-col gap-4">
+          <BarraOrden orden={orden} cambiarOrden={cambiarOrden} conPrecio={pros.some(precioDe)} localidad={zona} setLocalidad={setZona} localidades={zonas} aviso={aviso} />
           <div className="flex items-center justify-between gap-3 flex-wrap"><p className="text-sm text-slate-500">{lista.length} profesionales{zona ? ` en ${zona}` : ""}{obra ? ` que atienden ${obra}` : ""}</p><div className="flex items-center gap-2 flex-wrap">
-            <select value={orden} onChange={(e) => cambiarOrden(e.target.value)} aria-label="Ordenar" className="h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold">
-              <option value="relevancia">Más relevantes</option><option value="cerca">Más cerca primero</option><option value="puntuacion">Mejor puntuados</option>
-              <option value="menor">Menor precio</option><option value="mayor">Mayor precio</option><option value="zona">Por zona</option><option value="az">Por nombre (A-Z)</option>
-            </select>
             <Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} /></div></div>
-          {ubic.aviso && <p role="status" className="text-sm font-bold text-celeste-600 dark:text-celeste">{ubic.aviso}</p>}
           <div className={`${gridCols(cols, "grid-cols-1", colsOk)} gap-4`}>
           {lista.map((p) => (
             <article key={p.id} className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 grid ${cols === 1 ? "lg:grid-cols-[1.3fr_1fr]" : ""} gap-5`}>
@@ -104,7 +97,7 @@ export default function Profesionales() {
                 <div className="flex flex-col gap-1.5 min-w-0 break-words">
                   <Link href={`/ficha/e${p.id}`} className="text-lg font-extrabold text-noche dark:text-slate-100 hover:underline">{p.name}</Link>{p.demo && <span className="ml-2 align-middle text-xs font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}
                   <p className="text-sm text-celeste-600 font-semibold">{p.category}</p>
-                  <p className="text-sm flex items-center gap-1"><Star className="w-4 h-4 fill-amber-400 text-amber-400" /> <b>{p.rating}</b> <span className="text-slate-500">· {p.zone}</span>{ubic.yo && km(ubic.yo, p) != null && <span className="text-celeste-600 font-semibold">· a {kmTexto(km(ubic.yo, p))}</span>}</p>
+                  <p className="text-sm flex items-center gap-1"><Star className="w-4 h-4 fill-amber-400 text-amber-400" /> <b>{p.rating}</b> <span className="text-slate-500">· {p.zone}</span>{km(yo, p) != null && <span className="text-celeste-600 font-semibold">· {distanciaTexto(t, p, km(yo, p))}</span>}</p>
                   {p.matricula && <a href={linkMatricula(p.profesion, p.provincia)} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-menta-700 hover:underline">✓ {p.profesion || "Matrícula"} · {p.matricula} · {p.provincia || "Mendoza"} ↗</a>}
                   <p className="text-xs text-slate-500">{(p.insurances || []).join(" · ")}{(p.mediosPago || []).length ? ` · ${p.mediosPago.join(", ")}` : ""}</p>
                   {(p.expertoEn || []).length > 0 && (
