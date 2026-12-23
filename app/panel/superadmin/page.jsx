@@ -31,6 +31,7 @@ export default function PanelSuperadmin() {
   );
 
   const pendientes = d ? [
+    d.altas > 0 && { n: d.altas, t: "profesionales que quieren sumarse", href: `${B}/altas/`, accion: "Revisar" },
     d.pedidos > 0 && { n: d.pedidos, t: "pedidos para administrar una ficha", href: `${B}/reclamos/`, accion: "Revisar" },
     d.resenas > 0 && { n: d.resenas, t: "reseñas con comentario para revisar", href: `${B}/resenas/`, accion: "Revisar" },
     d.sin_verificar > 0 && { n: d.sin_verificar, t: "profesionales sin verificar la matrícula", href: `${B}/profesionales/?verificado=0`, accion: "Verificar" },

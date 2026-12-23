@@ -4,12 +4,12 @@ import useAppData from "../../../lib/useAppData";
 import Banner from "../../../components/Banner";
 
 import { useEffect, useState } from "react";
-import { Phone, MessageCircle, Share2, Star, ArrowLeft, MapPin, ImagePlus, BadgeCheck, Globe, Flag } from "lucide-react";
+import { Share2, Star, ArrowLeft, MapPin, ImagePlus, BadgeCheck, Globe, Flag } from "lucide-react";
 import { api } from "../../../lib/api";
 import { capaDe, CAPAS } from "../../../components/InteractiveMapSection";
 import SiteHeader from "../../../components/SiteHeader";
 import MiniMap from "../../../components/MiniMap";
-import PedirTurno from "../../../components/PedirTurno";
+import Contacto from "../../../components/Contacto";
 import IconoEspecialidad from "../../../components/IconoEspecialidad";
 import IconoTipo from "../../../components/IconoTipo";
 import { separarCategoria } from "../../../lib/categorias";
@@ -74,7 +74,6 @@ export default function FichaView({ id: idBuild }) {
   );
   const st = STYLE[item.type] || STYLE.profesional;
   const url = typeof window !== "undefined" ? window.location.href : "";
-  const phone = (item.whatsapp || item.phone || "").replace(/\D/g, "");
   const estado = estadoAhora(item);
   const esLugar = item.type !== "profesional" && item.type !== "farmacia";
   // Profesionales que atienden acá (los que tienen este lugar en "lugares") y, en un profesional, dónde atiende
@@ -151,9 +150,7 @@ export default function FichaView({ id: idBuild }) {
               ) : <p className="text-sm font-bold text-menta-700 dark:text-menta">✓ {item.matricula}</p>)}
               {(item.precio || item.modalidad) && <p className="text-sm">{item.precio && <b>Consulta {item.precio}</b>}{item.modalidad ? ` · ${item.modalidad}` : ""}</p>}
               <div className="flex gap-2 flex-wrap mt-1">
-                {item.type === "profesional" && <PedirTurno nombre={item.name} obrasSociales={item.insurances || []} lugares={sedes.map((sd) => ({ nombre: sd.nombre, direccion: sd.direccion || sd.lugar?.address }))} />}
-                {phone && (item.type !== "profesional" || item.showWhatsapp) && <a href={`https://wa.me/${phone}`} className="h-11 px-4 rounded-xl bg-menta text-[#0B1A30] font-extrabold flex items-center gap-2"><MessageCircle className="w-4 h-4" /> WhatsApp</a>}
-                {phone && item.type !== "profesional" && <a href={`tel:${phone}`} className="h-11 px-4 rounded-xl bg-celeste text-[#0B1A30] font-bold flex items-center gap-2"><Phone className="w-4 h-4" /> Llamar</a>}
+                <Contacto item={item} sedes={sedes} />
                 {item.email && <a href={`mailto:${item.email}`} className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold flex items-center gap-2">Mail</a>}
                 {item.instagram && <a href={`https://instagram.com/${item.instagram.replace(/^@|.*instagram\.com\//g, "")}`} target="_blank" rel="noopener noreferrer" className="h-11 px-4 rounded-xl border border-slate-300 dark:border-slate-700 font-bold flex items-center gap-2">Instagram</a>}
                 {item.linkedin && (item.type === "profesional" || (item.type === "centro" && item.subtipo !== "farmacia")) && <a href={/^https?:/.test(item.linkedin) ? item.linkedin : `https://${item.linkedin}`} target="_blank" rel="noopener noreferrer" className="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold flex items-center">LinkedIn</a>}
@@ -176,7 +173,7 @@ export default function FichaView({ id: idBuild }) {
                 {equipo.length ? (
                   <div className="grid sm:grid-cols-2 gap-2">{equipo.map((x) => (
                     <a key={x.id} href={`/ficha/e${x.id}`} className="border border-slate-200 dark:border-slate-700 rounded-xl p-3 hover:border-celeste-600">
-                      <b className="text-sm">{x.name}</b><div className="text-xs text-slate-500">{x.category}{x.nextSlot ? ` · Próximo turno: ${x.nextSlot}` : ""}</div>
+                      <b className="text-sm">{x.name}</b><div className="text-xs text-slate-500">{x.category}</div>
                       {sedeEn(x) && resumenHorario(sedeEn(x).horarios) && <div className="text-xs text-menta-700 dark:text-menta mt-1">Acá: {resumenHorario(sedeEn(x).horarios)}</div>}
                     </a>
                   ))}</div>
@@ -247,7 +244,6 @@ export default function FichaView({ id: idBuild }) {
               {item.lat && <MiniMap lat={item.lat} lng={item.lng} color={st.color} glyph={st.glyph} label={item.name} address={item.address} height={220} />}
               <p className="flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-menta-700" /> {[item.address, ...[item.localidad, item.zone].filter((x, i, a) => x && a.indexOf(x) === i && !(item.address || "").includes(x))].filter(Boolean).join(", ") || "Dirección sin cargar"}</p>
               {item.address && !item.lat && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="self-start h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold flex items-center">Cómo llegar</a>}
-              {item.nextSlot && <p><b>Próximo turno:</b> {item.nextSlot}</p>}
             </div>
             {!item.demo && item.zone && guiaDe(item) && (
               <a href={`/guia/${slugGuia(guiaDe(item))}/${slugGuia(item.provincia || "Mendoza")}/${slugGuia(item.zone)}/`} className="text-sm font-bold text-menta-700 dark:text-menta hover:underline">

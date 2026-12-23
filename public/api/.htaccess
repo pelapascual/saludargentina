@@ -1,5 +1,5 @@
 # Nadie puede bajar la configuración ni el esquema
-<FilesMatch "^(config\.php|db\.php|planes\.php|schema\.sql|ajustes\.json|seo\.json|cron-remedios\.php|cron-estado\.json|avisos\.php|avisos\.lock|avisos-tic\.txt)$">
+<FilesMatch "^(config\.php|db\.php|planes\.php|ubicaciones\.php|schema\.sql|ajustes\.json|seo\.json|cron-remedios\.php|cron-estado\.json|avisos\.php|avisos\.lock|avisos-tic\.txt)$">
   Require all denied
 </FilesMatch>
 Options -Indexes

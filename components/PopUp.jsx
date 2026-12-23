@@ -29,7 +29,7 @@ export default function PopUp() {
   const [p, setP] = useState(null);
   useEffect(() => {
     const path = window.location.pathname;
-    if (/^\/(panel|admin|clave)/.test(path)) return;
+    if (/^\/(panel|admin|clave|sumate)/.test(path)) return;
     const sec = seccionDe(path);
     let t;
     fetch("/api/?r=popups").then((r) => r.json()).then((r) => {

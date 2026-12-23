@@ -30,7 +30,8 @@ export default function Privacidad() {
           <li><b>Si creás una cuenta:</b> tu nombre, tu mail, el tipo de cuenta y tu contraseña, guardada de una forma que no podemos leer.</li>
           <li><b>Si activás los avisos de remedios:</b> los horarios y días y, según el aviso, tu mail o la dirección técnica que da tu navegador para mandarte notificaciones. No recibimos el nombre del remedio ni la dosis.</li>
           <li><b>Si dejás una reseña:</b> el puntaje y el comentario. Cuando se aprueba, el comentario se publica con tu primer nombre.</li>
-          <li><b>Si pedís sumarte o administrar una ficha:</b> tu nombre, matrícula si corresponde, mail, teléfono, lugar de atención, tu relación con el lugar y el mensaje que escribas.</li>
+          <li><b>Si sos profesional y te sumás:</b> tu nombre, especialidad, matrícula, teléfono, lugar de atención, obras sociales y mail. Cuando aprobamos la ficha, esos datos se publican, salvo el mail. Tu WhatsApp se muestra solo si lo aceptás, y podés cambiarlo cuando quieras.</li>
+          <li><b>Si pedís administrar una ficha:</b> tu nombre, mail, teléfono, relación con el lugar y el mensaje que escribas. No se publican.</li>
           <li><b>Si administrás una ficha:</b> los datos y fotos que cargues. La ficha es pública.</li>
         </ul>
         <p>El servidor donde está alojado el sitio también puede registrar datos técnicos de cada visita, como la dirección IP, la fecha y la página pedida. De los anuncios y avisos en pantalla contamos cuántas veces se ven y se tocan, sin registrar quién lo hizo.</p>
@@ -48,7 +49,7 @@ export default function Privacidad() {
       </Seccion>
 
       <Seccion titulo="De dónde salen las fichas">
-        <p>La mayoría de los hospitales, clínicas y centros viene del registro público de establecimientos de salud del Ministerio de Salud (REFES). Otras fichas las carga nuestro equipo, el profesional o el lugar. Si una ficha es tuya y querés corregirla o sacarla, escribinos.</p>
+        <p>La mayoría de los hospitales, clínicas y centros viene del registro público de establecimientos de salud del Ministerio de Salud (REFES). Las farmacias de turno salen del cronograma del Ministerio de Salud de Mendoza. Otras fichas las carga nuestro equipo, el profesional o el lugar. Si una ficha es tuya y querés corregirla o sacarla, escribinos.</p>
       </Seccion>
 
       <Seccion titulo="Con quién se comparten">

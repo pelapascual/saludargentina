@@ -6,6 +6,8 @@ require __DIR__ . '/planes.php';
 require __DIR__ . '/ejemplos.php';
 require __DIR__ . '/push.php';
 require __DIR__ . '/avisos.php';
+require __DIR__ . '/ubicaciones.php';
+require __DIR__ . '/altas.php';
 register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de remedios
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
@@ -26,18 +28,21 @@ switch ("$m $r") {
   case 'GET directorio':
     $ents = db()->query('SELECT * FROM entidades WHERE NOT ' . EJEMPLOS['entidades'] . ' ORDER BY plan DESC, nombre')->fetchAll();
     $ents = array_map(function ($e) {
+      $e = ubicar($e);
       $d = $e['datos'] ? json_decode($e['datos'], true) : [];
+      // El WhatsApp de un profesional sale a la web solo si aceptó mostrarlo en «Mi ficha»
+      if ($e['tipo'] === 'profesional' && ($d['waPublico'] ?? null) !== true) unset($d['whatsapp']);
       return array_merge($d ?: [], [
         'id' => (int)$e['id'], 'type' => $e['tipo'], 'subtipo' => $e['subtipo'], 'name' => $e['nombre'], 'category' => $e['categoria'],
         'matricula' => $e['matricula'], 'phone' => $e['telefono'], 'address' => $e['direccion'], 'zone' => $e['zona'],
         'provincia' => $e['provincia'], 'lat' => $e['lat'] !== null ? (float)$e['lat'] : null, 'lng' => $e['lng'] !== null ? (float)$e['lng'] : null,
         'plan' => $e['plan'], 'verificado' => (bool)$e['verificado'],
-      ]);
+      ], isset($e['ubicacion_aprox']) ? ['ubicacionAprox' => true] : []);
     }, $ents);
     $farm = array_map(function ($p) {
       $d = $p['datos'] ? json_decode($p['datos'], true) : [];
       return array_merge($d ?: [], ['id' => (int)$p['id'], 'name' => $p['nombre'], 'address' => $p['direccion'], 'area' => $p['zona'],
-        'phone' => $p['telefono'], 'hours' => $p['horario'], 'deTurno' => (bool)$p['de_turno'],
+        'phone' => $p['telefono'], 'hours' => stripos((string)$p['horario'], 'turno') !== false ? '' : $p['horario'], // los turnos salen solo de turnos.json
         'lat' => $p['lat'] !== null ? (float)$p['lat'] : null, 'lng' => $p['lng'] !== null ? (float)$p['lng'] : null]);
     }, db()->query('SELECT * FROM farmacias WHERE NOT ' . EJEMPLOS['farmacias'] . ' ORDER BY nombre')->fetchAll());
     $prods = array_map(fn($p) => array_merge(json_decode((string)($p['datos'] ?? ''), true) ?: [], ['id' => (int)$p['id'], 'sku' => $p['sku'], 'name' => $p['nombre'], 'category' => $p['categoria'],
@@ -126,11 +131,12 @@ switch ("$m $r") {
     $where = implode(' AND ', $w);
     $c = db()->prepare("SELECT COUNT(*) FROM entidades WHERE $where"); $c->execute($a);
     $pag = max(1, (int)($b['pagina'] ?? 1)); $por = 50;
-    $s = db()->prepare("SELECT id, tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, plan, verificado, lat IS NOT NULL AS en_mapa, (SELECT COUNT(*) FROM productos p WHERE p.comercio_id = entidades.id) AS productos FROM entidades WHERE $where ORDER BY nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
+    $s = db()->prepare("SELECT id, tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, plan, verificado, lat, lng, datos, (SELECT COUNT(*) FROM productos p WHERE p.comercio_id = entidades.id) AS productos FROM entidades WHERE $where ORDER BY nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
     $s->execute($a);
+    $filas = array_map(function ($f) { $f['en_mapa'] = (int)((ubicar($f)['lat'] ?? null) !== null); unset($f['lat'], $f['lng'], $f['datos']); return $f; }, $s->fetchAll());
     $base = ($tipos[(string)($b['lista'] ?? '')] ?? ['1'])[0];
     $z = db()->query("SELECT zona, COUNT(*) n FROM entidades WHERE $base AND zona <> '' GROUP BY zona ORDER BY zona");
-    out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $s->fetchAll(), 'zonas' => $z->fetchAll()]);
+    out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $filas, 'zonas' => $z->fetchAll()]);
 
   // ---------- Fichas de ejemplo que quedaron en la base (el sitio no las muestra) ----------
   case 'GET admin/ejemplos':
@@ -386,10 +392,10 @@ switch ("$m $r") {
     solo_admin();
     $s = @json_decode((string)@file_get_contents(__DIR__ . '/seo.json'), true) ?: [];
     $st = db()->query("SELECT COUNT(*) total, SUM(direccion IS NULL OR direccion = '') sin_dir, SUM(telefono IS NULL OR telefono = '') sin_tel,
-      SUM(lat IS NULL) sin_mapa, SUM(JSON_EXTRACT(datos, '$.horarios') IS NULL) sin_horarios, SUM(categoria IS NULL OR categoria = '') sin_cat FROM entidades")->fetch();
+      SUM(JSON_EXTRACT(datos, '$.horarios') IS NULL) sin_horarios, SUM(categoria IS NULL OR categoria = '') sin_cat FROM entidades")->fetch();
     $g = db()->query("SELECT COUNT(DISTINCT categoria) cats, COUNT(*) combos, SUM(n >= 2) guias FROM (SELECT categoria, provincia, zona, COUNT(*) n FROM entidades
       WHERE categoria <> '' GROUP BY categoria, provincia, zona) t")->fetch();
-    out(['ok' => true, 'seo' => $s, 'estado' => array_map('intval', $st + $g)]);
+    out(['ok' => true, 'seo' => $s, 'estado' => array_map('intval', $st + $g + ['sin_mapa' => contar_sin_mapa(db())])]);
 
   case 'POST admin/seo':
     solo_admin();
@@ -467,6 +473,12 @@ switch ("$m $r") {
       else db()->prepare('DELETE FROM accesos WHERE entidad_id = ? AND email = ?')->execute([(int)$rc['entidad_id'], strtolower($rc['email'])]);
     }
     out(['ok' => true]);
+
+  // ---------- Alta de profesionales (/sumate/): el superadmin aprueba antes de publicar ----------
+  case 'GET mi/alta': alta_mia();
+  case 'POST mi/alta': alta_guardar();
+  case 'GET admin/altas': altas_lista();
+  case 'POST admin/alta': alta_resolver();
 
   // ---------- Mi ficha: el responsable edita su lugar ----------
   case 'GET mi/fichas':
@@ -579,7 +591,11 @@ switch ("$m $r") {
     foreach ($col as $k => $v) if ($v !== null && !($k === 'nombre' && $v === '')) { $sets[] = "$k = ?"; $vals[] = $v; }
     foreach (['lat', 'lng'] as $k) if (array_key_exists($k, $c)) { $sets[] = "$k = ?"; $vals[] = is_numeric($c[$k]) ? (float)$c[$k] : null; }
     $d = json_decode((string)$e['datos'], true) ?: [];
+    $admin = (sesion()['rol'] ?? '') === 'superadmin'; $waAntes = (string)($d['whatsapp'] ?? '');
     foreach (['bio' => 3000, 'web' => 255, 'instagram' => 120, 'email' => 190, 'whatsapp' => 40, 'facebook' => 190, 'linkedin' => 255] as $k => $n) if (isset($c[$k])) $d[$k] = mb_substr(trim((string)$c[$k]), 0, $n);
+    // Mostrar el WhatsApp lo acepta solo quien administra la ficha. Si el superadmin cambia el número, hay que aceptar de nuevo.
+    if (!$admin && isset($c['waPublico'])) $d['waPublico'] = $c['waPublico'] === true;
+    if ($admin && (string)($d['whatsapp'] ?? '') !== $waAntes) $d['waPublico'] = false;
     foreach (['servicios', 'tags', 'insurances', 'mediosPago'] as $k) if (isset($c[$k]) && is_array($c[$k])) $d[$k] = array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter($c[$k], 'is_scalar')), 0, 60));
     if (isset($c['horarios']) && is_array($c['horarios'])) {
       $h = [];
@@ -762,7 +778,8 @@ switch ("$m $r") {
       'productos' => $n('SELECT COUNT(*) FROM productos'),
       'usuarios' => $n('SELECT COUNT(*) FROM usuarios'),
       'sin_verificar' => $n("SELECT COUNT(*) FROM entidades WHERE tipo = 'profesional' AND verificado = 0"),
-      'sin_mapa' => $n('SELECT COUNT(*) FROM entidades WHERE lat IS NULL'),
+      'sin_mapa' => contar_sin_mapa(db()),
+      'altas' => $n("SELECT COUNT(*) FROM altas WHERE estado = 'pendiente'"),
       'pedidos' => $n("SELECT COUNT(*) FROM reclamos WHERE estado = 'pendiente'"),
       'resenas' => (function () { tabla_resenas(); return (int)db()->query("SELECT COUNT(*) FROM resenas WHERE estado = 'pendiente'")->fetchColumn(); })(),
       'repetidos' => contar_repetidos()]);
@@ -956,6 +973,7 @@ function mi_entidad(int $id): array {
 }
 
 function ent_front(array $e): array {
+  $e = ubicar($e);
   $d = $e['datos'] ? json_decode($e['datos'], true) : [];
   return array_merge($d ?: [], [
     'id' => (int)$e['id'], 'type' => $e['tipo'], 'subtipo' => $e['subtipo'], 'name' => $e['nombre'], 'category' => $e['categoria'],
@@ -1004,7 +1022,7 @@ function importar(string $tabla, array $filas, string $tipo = ''): int {
         $q->execute([(string)$f['refes_id']]);
         if ($q->fetchColumn()) continue; // ya estaba cargado
       }
-      $extra = array_diff_key($f, array_flip(['id', 'type', 'subtipo', 'name', 'nombre', 'category', 'matricula', 'phone', 'address', 'zone', 'provincia', 'lat', 'lng', 'plan']));
+      $extra = array_diff_key($f, array_flip(['id', 'type', 'subtipo', 'name', 'nombre', 'category', 'matricula', 'phone', 'address', 'zone', 'provincia', 'lat', 'lng', 'plan', 'waPublico']));
       db()->prepare('INSERT INTO entidades (tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, lat, lng, plan, datos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$t, $f['subtipo'] ?? null, $nombre, $f['category'] ?? null, $f['matricula'] ?? null, $f['phone'] ?? null, $f['address'] ?? null,
           $f['zone'] ?? null, $f['provincia'] ?? null, $f['lat'] ?? null, $f['lng'] ?? null, $f['plan'] ?? 'Básico', json_encode($extra, JSON_UNESCAPED_UNICODE)]);

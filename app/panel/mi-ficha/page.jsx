@@ -61,9 +61,11 @@ export default function MiFicha() {
   useEffect(() => { if (lista && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, [lista]);
 
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  const esPro = f?.type === "profesional";
   const guardar = async () => {
     setGuardando(true); setMsg("");
     const campos = {}; ["name", "category", "phone", "address", "zone", "provincia", "lat", "lng", "bio", "web", "instagram", "linkedin", "email", "whatsapp", "facebook", ...(admin ? ["subtipo", "matricula"] : []), "servicios", "tags", "insurances", "horarios", "sedes"].forEach((k) => (campos[k] = f[k] ?? (["servicios", "tags", "insurances", "sedes"].includes(k) ? [] : k === "horarios" ? {} : "")));
+    if (esPro && !admin) campos.waPublico = f.waPublico === true;
     try { await api("mi/ficha", { method: "POST", admin, body: { id, campos } }); setMsg("✓ Cambios guardados. Ya se ven en tu ficha."); }
     catch (x) { setMsg(x.message); }
     setGuardando(false);
@@ -71,9 +73,8 @@ export default function MiFicha() {
 
   if (err === "login") return <Marco><div className={card}><h1 className="text-xl font-extrabold">Ingresá para editar tu ficha</h1><p className="text-sm">Entrá con el mismo email con el que pediste administrar la ficha.</p><a href="/registro/?modo=ingresar" className={`${btn} self-start flex items-center`}>Ingresar o crear cuenta</a></div></Marco>;
   if (err) return <Marco><div className={card}><p className="font-bold">{err}</p></div></Marco>;
-  if (fichas && !fichas.length && !admin) return <Marco><div className={card}><h1 className="text-xl font-extrabold">Todavía no administrás ninguna ficha</h1><p className="text-sm">Buscá tu lugar o tu nombre en la guía, entrá a la ficha y tocá <b>"Pedir administrar esta ficha"</b>. Cuando el equipo lo apruebe, la vas a poder editar desde acá.</p><a href="/buscar/" className={`${btn} self-start flex items-center`}>Buscar mi ficha</a></div></Marco>;
+  if (fichas && !fichas.length && !admin) return <Marco><div className={card}><h1 className="text-xl font-extrabold">Todavía no administrás ninguna ficha</h1><p className="text-sm">Buscá tu lugar o tu nombre en la guía, entrá a la ficha y tocá <b>"Pedir administrar esta ficha"</b>. Cuando el equipo lo apruebe, la vas a poder editar desde acá.</p><a href="/buscar/" className={`${btn} self-start flex items-center`}>Buscar mi ficha</a><a href="/sumate/" className="text-sm font-bold underline self-start">Soy profesional y no estoy en la guía: crear mi ficha</a></div></Marco>;
   if (!f) return <Marco><p className="text-sm">Cargando...</p></Marco>;
-  const esPro = f.type === "profesional";
 
   return (
     <Marco>
@@ -104,6 +105,9 @@ export default function MiFicha() {
           {admin && !esPro && <L t="Tipo (solo superadmin)"><select className={inp} value={f.subtipo || ""} onChange={(e) => set("subtipo", e.target.value)}>{[["", "Sin definir"], ["hospital", "Hospital"], ["clinica", "Clínica"], ["centro", "Centro médico"], ["salita", "Salita / CAPS"], ["vacunatorio", "Vacunatorio"], ["geriatrico", "Geriátrico / residencia"], ["maternidad", "Maternidad"], ["laboratorio", "Laboratorio"], ["consultorio", "Consultorio"], ["guardia", "Guardia"], ["farmacia", "Farmacia"], ["optica", "Óptica"], ["ortopedia", "Ortopedia"], ["insumos", "Insumos médicos"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></L>}
           {admin && esPro && <L t="Matrícula (solo superadmin)"><input className={inp} value={f.matricula || ""} onChange={(e) => set("matricula", e.target.value)} placeholder="MP 1234" /></L>}
         </div>
+        {esPro && (admin
+          ? <p className="text-sm text-slate-500">{f.waPublico === true ? "El profesional aceptó mostrar su WhatsApp. Si cambiás el número, tiene que aceptarlo de nuevo." : "El WhatsApp no se ve en la ficha: lo tiene que aceptar el profesional desde su cuenta."}</p>
+          : <label className="flex items-start gap-3 text-sm font-bold cursor-pointer"><input type="checkbox" checked={f.waPublico === true} onChange={(e) => set("waPublico", e.target.checked)} className="w-5 h-5 mt-0.5 shrink-0 accent-[#0E7A55]" /><span>Mostrar mi WhatsApp en mi ficha<span className="block font-normal text-slate-500">Si no lo marcás, el número no lo ve nadie. Podés cambiarlo cuando quieras.</span></span></label>)}
         <L t={esPro ? "Sobre mí" : "Sobre el lugar"}><textarea rows={4} className={`${inp} h-auto py-2`} value={f.bio || ""} onChange={(e) => set("bio", e.target.value)} placeholder="Contá qué hacés, a quién atendés y qué te diferencia." /></L>
         <L t="Etiquetas (palabras con las que te buscan)"><Etiquetas valor={f.tags || []} onChange={(v) => set("tags", v)} sugerencias={(data.entities || []).flatMap((e) => e.tags || [])} /></L>
       </section>
