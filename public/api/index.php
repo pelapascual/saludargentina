@@ -5,6 +5,7 @@ require __DIR__ . '/db.php';
 require __DIR__ . '/planes.php';
 require __DIR__ . '/push.php';
 require __DIR__ . '/avisos.php';
+require __DIR__ . '/ubicaciones.php';
 register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de remedios
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
@@ -25,13 +26,14 @@ switch ("$m $r") {
   case 'GET directorio':
     $ents = db()->query('SELECT * FROM entidades ORDER BY plan DESC, nombre')->fetchAll();
     $ents = array_map(function ($e) {
+      $e = ubicar($e);
       $d = $e['datos'] ? json_decode($e['datos'], true) : [];
       return array_merge($d ?: [], [
         'id' => (int)$e['id'], 'type' => $e['tipo'], 'subtipo' => $e['subtipo'], 'name' => $e['nombre'], 'category' => $e['categoria'],
         'matricula' => $e['matricula'], 'phone' => $e['telefono'], 'address' => $e['direccion'], 'zone' => $e['zona'],
         'provincia' => $e['provincia'], 'lat' => $e['lat'] !== null ? (float)$e['lat'] : null, 'lng' => $e['lng'] !== null ? (float)$e['lng'] : null,
         'plan' => $e['plan'], 'verificado' => (bool)$e['verificado'],
-      ]);
+      ], isset($e['ubicacion_aprox']) ? ['ubicacionAprox' => true] : []);
     }, $ents);
     $farm = array_map(function ($p) {
       $d = $p['datos'] ? json_decode($p['datos'], true) : [];
@@ -135,11 +137,12 @@ switch ("$m $r") {
     $where = implode(' AND ', $w);
     $c = db()->prepare("SELECT COUNT(*) FROM entidades WHERE $where"); $c->execute($a);
     $pag = max(1, (int)($b['pagina'] ?? 1)); $por = 50;
-    $s = db()->prepare("SELECT id, tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, plan, verificado, lat IS NOT NULL AS en_mapa, (SELECT COUNT(*) FROM productos p WHERE p.comercio_id = entidades.id) AS productos FROM entidades WHERE $where ORDER BY nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
+    $s = db()->prepare("SELECT id, tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, plan, verificado, lat, lng, datos, (SELECT COUNT(*) FROM productos p WHERE p.comercio_id = entidades.id) AS productos FROM entidades WHERE $where ORDER BY nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
     $s->execute($a);
+    $filas = array_map(function ($f) { $f['en_mapa'] = (int)((ubicar($f)['lat'] ?? null) !== null); unset($f['lat'], $f['lng'], $f['datos']); return $f; }, $s->fetchAll());
     $base = ($tipos[(string)($b['lista'] ?? '')] ?? ['1'])[0];
     $z = db()->query("SELECT zona, COUNT(*) n FROM entidades WHERE $base AND zona <> '' GROUP BY zona ORDER BY zona");
-    out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $s->fetchAll(), 'zonas' => $z->fetchAll()]);
+    out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $filas, 'zonas' => $z->fetchAll()]);
 
   case 'POST admin/demo-a-base':
     // Copia los datos de prueba del sitio a la base, así se pueden editar como cualquier ficha. Se hace una sola vez.
@@ -426,10 +429,10 @@ switch ("$m $r") {
     solo_admin();
     $s = @json_decode((string)@file_get_contents(__DIR__ . '/seo.json'), true) ?: [];
     $st = db()->query("SELECT COUNT(*) total, SUM(direccion IS NULL OR direccion = '') sin_dir, SUM(telefono IS NULL OR telefono = '') sin_tel,
-      SUM(lat IS NULL) sin_mapa, SUM(JSON_EXTRACT(datos, '$.horarios') IS NULL) sin_horarios, SUM(categoria IS NULL OR categoria = '') sin_cat FROM entidades")->fetch();
+      SUM(JSON_EXTRACT(datos, '$.horarios') IS NULL) sin_horarios, SUM(categoria IS NULL OR categoria = '') sin_cat FROM entidades")->fetch();
     $g = db()->query("SELECT COUNT(DISTINCT categoria) cats, COUNT(*) combos, SUM(n >= 2) guias FROM (SELECT categoria, provincia, zona, COUNT(*) n FROM entidades
       WHERE categoria <> '' GROUP BY categoria, provincia, zona) t")->fetch();
-    out(['ok' => true, 'seo' => $s, 'estado' => array_map('intval', $st + $g)]);
+    out(['ok' => true, 'seo' => $s, 'estado' => array_map('intval', $st + $g + ['sin_mapa' => contar_sin_mapa(db())])]);
 
   case 'POST admin/seo':
     solo_admin();
@@ -802,7 +805,7 @@ switch ("$m $r") {
       'productos' => $n('SELECT COUNT(*) FROM productos'),
       'usuarios' => $n('SELECT COUNT(*) FROM usuarios'),
       'sin_verificar' => $n("SELECT COUNT(*) FROM entidades WHERE tipo = 'profesional' AND verificado = 0"),
-      'sin_mapa' => $n('SELECT COUNT(*) FROM entidades WHERE lat IS NULL'),
+      'sin_mapa' => contar_sin_mapa(db()),
       'pedidos' => $n("SELECT COUNT(*) FROM reclamos WHERE estado = 'pendiente'"),
       'resenas' => (function () { tabla_resenas(); return (int)db()->query("SELECT COUNT(*) FROM resenas WHERE estado = 'pendiente'")->fetchColumn(); })(),
       'repetidos' => contar_repetidos()]);
@@ -997,6 +1000,7 @@ function mi_entidad(int $id): array {
 }
 
 function ent_front(array $e): array {
+  $e = ubicar($e);
   $d = $e['datos'] ? json_decode($e['datos'], true) : [];
   return array_merge($d ?: [], [
     'id' => (int)$e['id'], 'type' => $e['tipo'], 'subtipo' => $e['subtipo'], 'name' => $e['nombre'], 'category' => $e['categoria'],
