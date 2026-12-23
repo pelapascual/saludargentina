@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Deslizar from "./Deslizar";
 import { entender, ordenados } from "../lib/busqueda";
 import { vendedorDe } from "../lib/productoCampos";
+import Deslizar from "./Deslizar";
 import { Bot, X, Send, MapPin, Calendar, Sparkles, Mic } from "lucide-react";
 
 export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, lang, ocultarBotonEnCelular = false }) {
