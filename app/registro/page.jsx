@@ -19,6 +19,7 @@ export default function Registro() {
   useEffect(() => {
     const u = new URLSearchParams(window.location.search);
     if (u.get("modo") === "ingresar") setModo("ingresar");
+    else if (u.get("rol") === "profesional") { window.location.replace("/sumate/"); return; } // los profesionales tienen su propio formulario
     if (ROLES.some(([k]) => k === u.get("rol"))) setF((x) => ({ ...x, rol: u.get("rol") }));
   }, []);
 
@@ -31,7 +32,7 @@ export default function Registro() {
       setDato("nombre", r.usuario.nombre.split(" ")[0]);
       // Si administra alguna ficha, va directo a editarla
       const mias = await api("mi/fichas").then((x) => x.fichas || []).catch(() => []);
-      window.location.href = mias.length ? "/panel/mi-ficha/" : `/panel/${r.usuario.rol === "superadmin" ? "superadmin" : r.usuario.rol}`;
+      window.location.href = mias.length ? "/panel/mi-ficha/" : r.usuario.rol === "profesional" ? "/sumate/" : `/panel/${r.usuario.rol === "superadmin" ? "superadmin" : r.usuario.rol}`;
     } catch (x) { setErr(x.message); setCargando(false); }
   };
 
@@ -51,7 +52,7 @@ export default function Registro() {
               <label className="grid gap-1 text-sm font-bold">¿Cómo te llamás?<input required value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} className={inp} /></label>
               <div className="grid gap-1 text-sm font-bold">Uso Salud Argentina como
                 <div className="grid grid-cols-2 gap-2">
-                  {ROLES.map(([k, l]) => <button type="button" key={k} onClick={() => setF({ ...f, rol: k })} className={`h-10 rounded-xl text-sm ${f.rol === k ? "bg-menta-50 border-2 border-menta-700 text-menta-700" : "border border-slate-300 dark:border-noche-3"}`}>{l}</button>)}
+                  {ROLES.map(([k, l]) => <button type="button" key={k} onClick={() => (k === "profesional" ? (window.location.href = "/sumate/") : setF({ ...f, rol: k }))} className={`h-10 rounded-xl text-sm ${f.rol === k ? "bg-menta-50 border-2 border-menta-700 text-menta-700" : "border border-slate-300 dark:border-noche-3"}`}>{l}</button>)}
                 </div>
                 <span className="text-xs font-normal text-slate-500">Después podés sumar otros modos en la misma cuenta.</span>
               </div>
