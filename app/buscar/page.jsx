@@ -19,7 +19,7 @@ import { loadAppData } from "../../lib/store";
 import { estadoAhora } from "../../lib/horarios";
 import { DEFAULT_SALUD_DATA } from "../../data/seedData";
 import { useT } from "../../lib/i18n";
-import { esInfantil, esMaternidad } from "../../lib/infantil";
+import { esChicosOMaternidad, esMaternidad } from "../../lib/infantil";
 import { entender, enZona, ordenados } from "../../lib/busqueda";
 
 // Resultados de la guía: especialistas y lugares por separado, porque un consultorio
@@ -63,7 +63,7 @@ export default function Buscar() {
   const deTurno = turnoSel || turnoEscrito;
   const abiertoOk = (x) => (abiertos ? estadoAhora(x)?.abierto : !b.abierto || estadoAhora(x)?.abierto !== false);
   const buscarEn = (sinZona) => ({
-    ents0: ordenados((data.entities || []).filter((e) => (sinZona || enZona(e, donde)) && abiertoOk(e) && (!chicos || esInfantil(e)) && (tipo !== "maternidades" || esMaternidad(e))), (e) => b.puntos(e, "ficha", "", { sinZona })),
+    ents0: ordenados((data.entities || []).filter((e) => (sinZona || enZona(e, donde)) && abiertoOk(e) && (!chicos || esChicosOMaternidad(e)) && (tipo !== "maternidades" || esMaternidad(e))), (e) => b.puntos(e, "ficha", "", { sinZona })),
     farm0: ordenados((data.pharmacies || []).filter((p) => (sinZona || enZona(p, donde, "farmacia")) && abiertoOk(p)), (p) => b.puntos(p, "farmacia", "", { sinZona }))
   });
   const prods0 = hayTexto || tipo === "productos" ? ordenados(data.products || [], (p) => b.puntos(p, "producto", vendedorDe(p, data)?.name)) : [];
@@ -132,7 +132,7 @@ export default function Buscar() {
         {!soloTurnos && <>
         <button type="button" onClick={() => setVerFiltros(!verFiltros)} aria-expanded={verFiltros} aria-controls="filtros" className="sm:hidden justify-self-start -mt-3 h-10 px-4 rounded-full border border-celeste-600 text-celeste-600 dark:text-celeste text-sm font-bold flex items-center gap-2"><SlidersHorizontal className="w-4 h-4" /> {verFiltros ? t("Ocultar filtros") : t("Filtros y orden")}{activos > 0 && ` (${activos})`}</button>
         <div id="filtros" className={`flex flex-wrap items-center gap-2 -mt-2 ${verFiltros ? "" : "max-sm:hidden"}`}>
-          {[[t("Más cerca"), orden === "cerca", () => cambiarOrden(orden === "cerca" ? "relevancia" : "cerca")], [t("Abierto ahora"), abiertos, () => setAbiertos(!abiertos)], [t("De turno / guardia"), deTurno, () => setDeTurno(!deTurno)], [t("Para chicos"), chicos, () => setChicos(!chicos)], [t("Con stock"), conStock, () => { setConStock(!conStock); if (!conStock && tipo !== "productos") setTipo("productos"); }]].map(([l, on, fn]) => (
+          {[[t("Más cerca"), orden === "cerca", () => cambiarOrden(orden === "cerca" ? "relevancia" : "cerca")], [t("Abierto ahora"), abiertos, () => setAbiertos(!abiertos)], [t("De turno / guardia"), deTurno, () => setDeTurno(!deTurno)], [t("Para chicos y maternidad"), chicos, () => setChicos(!chicos)], [t("Con stock"), conStock, () => { setConStock(!conStock); if (!conStock && tipo !== "productos") setTipo("productos"); }]].map(([l, on, fn]) => (
             <button key={l} type="button" onClick={fn} aria-pressed={on} className={`h-10 px-3.5 rounded-full text-sm font-bold border ${on ? "bg-celeste border-celeste text-[#0B1A30]" : "border-celeste-600 text-celeste-600 dark:text-celeste"}`}>{on ? "✓ " : ""}{l}</button>
           ))}
           <select value={rubro} onChange={(e) => setRubro(e.target.value)} aria-label={t("Rubro")} className="h-10 px-2 max-w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="">{t("Todos los rubros")}</option>{rubros.map((r) => <option key={r}>{r}</option>)}</select>
@@ -141,7 +141,7 @@ export default function Buscar() {
           <select value={orden} onChange={(e) => cambiarOrden(e.target.value)} aria-label={t("Ordenar")} className="h-10 px-2 max-w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold"><option value="relevancia">{t("Más relevantes")}</option><option value="cerca">{t("Más cerca primero")}</option><option value="puntuacion">{t("Mejor puntuados")}</option><option value="menor">{t("Menor precio")}</option><option value="mayor">{t("Mayor precio")}</option><option value="zona">{t("Por zona")}</option><option value="az">{t("Por nombre (A-Z)")}</option></select>
         </div></>}
         {ubic.aviso && <p role="status" className="text-sm font-bold text-celeste-600 dark:text-celeste -mt-4">{ubic.aviso}</p>}
-        {!soloTurnos && <h1 className="text-3xl font-extrabold tracking-tight -mb-3">{q ? <>{t("Resultados para")} <span className="font-serif italic font-medium text-menta-700 dark:text-menta">{q}</span></> : t("Toda la guía")}{donde && t(" en {d}", { d: donde })}</h1>}
+        {!soloTurnos && <h1 className="text-3xl font-extrabold tracking-tight -mb-3">{q ? <>{t("Resultados para")} <span className="font-serif italic font-medium text-menta-700 dark:text-menta">{q}</span></> : chicos ? t("Para chicos y maternidad") : t("Toda la guía")}{donde && t(" en {d}", { d: donde })}</h1>}
 
         {hayTexto && !nada && !soloTurnos && (b.corregida || b.sinEso.length > 0 || amplio || consultar) && (
           <div role="status" className="rounded-2xl border border-celeste-600 bg-white dark:bg-slate-900 px-4 py-3 text-sm font-bold grid gap-1">
