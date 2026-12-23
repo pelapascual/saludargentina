@@ -22,16 +22,16 @@ export const campoDireccion = (ref) => ({
   onKeyDown: (e) => { if (e.key === "Enter") { e.preventDefault(); ref.current?.salir(); } },
 });
 
-const PuntoDireccion = forwardRef(function PuntoDireccion({ direccion, zona, provincia, lat, lng, onCambio }, ref) {
+const PuntoDireccion = forwardRef(function PuntoDireccion({ direccion, zona, provincia, lat, lng, aprox, onCambio }, ref) {
   const caja = useRef(null), mapa = useRef(null), marca = useRef(null);
   const [aviso, setAviso] = useState(null); // { tipo: buscando | exacta | calle | opciones | preguntar | nada | error, ... }
-  const act = useRef({}); act.current = { direccion: (direccion || "").trim(), zona: (zona || "").trim(), provincia, lat, lng, onCambio };
-  const auto = useRef(null); // el punto que puso la búsqueda: ese se puede mover solo; uno marcado a mano, no
+  const act = useRef({}); act.current = { direccion: (direccion || "").trim(), zona: (zona || "").trim(), provincia, lat, lng, aprox, onCambio };
+  const auto = useRef(null); // el punto que puso la búsqueda: ese (o uno aproximado) se puede mover solo; uno marcado a mano, no
   const zonaAuto = useRef(null);
   const antes = useRef(""), turno = useRef(0);
 
   const clave = () => { const a = act.current; return `${a.direccion}|${a.zona === zonaAuto.current ? "" : a.zona}`; };
-  const aMano = () => { const a = act.current, p = auto.current; return !!a.lat && !(p && p[0] === a.lat && p[1] === a.lng); };
+  const aMano = () => { const a = act.current, p = auto.current; return !!a.lat && !a.aprox && !(p && p[0] === a.lat && p[1] === a.lng); };
   const marcar = (a, b) => { turno.current++; auto.current = null; setAviso(null); act.current.onCambio({ lat: +a.toFixed(6), lng: +b.toFixed(6) }); };
 
   const poner = (o, tipo, numero) => {
@@ -86,7 +86,7 @@ const PuntoDireccion = forwardRef(function PuntoDireccion({ direccion, zona, pro
     const p = [a.lat, a.lng];
     if (marca.current) marca.current.setLatLng(p);
     else { marca.current = L.marker(p, { draggable: true, autoPan: true }).addTo(m); marca.current.on("dragend", (e) => { const q = e.target.getLatLng(); marcar(q.lat, q.lng); }); }
-    if (mover || !m.getBounds().contains(p)) m.setView(p, Math.max(m.getZoom(), 16));
+    if (mover || !m.getBounds().contains(p)) m.setView(p, Math.max(m.getZoom(), 16), { animate: false });
   };
   useEffect(() => {
     let fuera = false;
@@ -101,7 +101,7 @@ const PuntoDireccion = forwardRef(function PuntoDireccion({ direccion, zona, pro
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { dibujar(!!auto.current); }, [lat, lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const aca = () => navigator.geolocation?.getCurrentPosition((p) => { marcar(p.coords.latitude, p.coords.longitude); mapa.current?.setView([p.coords.latitude, p.coords.longitude], 17); },
+  const aca = () => navigator.geolocation?.getCurrentPosition((p) => { marcar(p.coords.latitude, p.coords.longitude); mapa.current?.setView([p.coords.latitude, p.coords.longitude], 17, { animate: false }); },
     () => setAviso({ tipo: "error", texto: "No pudimos ver tu ubicación. Revisá el permiso del navegador o marcá el punto en el mapa" }));
 
   const t = aviso?.tipo;

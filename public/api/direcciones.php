@@ -90,7 +90,7 @@ function metros_dir(array $a, array $b): float {
 
 function direcciones_osm(string $texto, string $dir, string $provincia): array {
   $res = []; $prov = $provincia === 'CABA' ? 'Ciudad Autónoma de Buenos Aires' : $provincia;
-  foreach (nominatim($provincia === 'CABA' ? str_replace('CABA', $prov, $texto) : $texto) as $x) {
+  foreach (nominatim('search', ['q' => $provincia === 'CABA' ? str_replace('CABA', $prov, $texto) : $texto, 'countrycodes' => 'ar', 'limit' => 6]) as $x) {
     $a = $x['address'] ?? null;
     if (!is_array($a) || !str_starts_with(norm_dir((string)($a['state'] ?? '')), norm_dir($prov)) || !is_numeric($x['lat'] ?? null) || !is_numeric($x['lon'] ?? null)) continue;
     $calle = (string)($a['road'] ?? ''); $altura = (string)($a['house_number'] ?? '');
