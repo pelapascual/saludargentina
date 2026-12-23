@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Deslizar from "./Deslizar";
 import { URL_TURNOS } from "../lib/turnos";
+import Deslizar from "./Deslizar";
 import { Bot, X, Send, MapPin, Calendar, Sparkles, Mic } from "lucide-react";
 
 export default function HealthSearchBot({ data, onSelectEntity, onBookEntity, lang, ocultarBotonEnCelular = false }) {
