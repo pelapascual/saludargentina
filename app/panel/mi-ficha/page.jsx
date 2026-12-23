@@ -19,6 +19,8 @@ import { DEPARTAMENTOS } from "../../../lib/departamentos";
 import { soloOnline, ventaDe } from "../../../lib/venta";
 import { PROVINCIAS } from "../../../lib/provincia";
 import { SERVICIOS_INFANTIL } from "../../../lib/infantil";
+import { CompletarDesdeLink } from "../../../components/CargarDesdeLink";
+import { completarFicha, tomarPase } from "../../../lib/lugares";
 
 // Panel para que el responsable de una ficha (negocio, centro, hospital o profesional)
 // cambie textos, ubicación, horarios, fotos, servicios, obras sociales y productos.
@@ -64,6 +66,18 @@ export default function MiFicha() {
 
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const esPro = f?.type === "profesional";
+  // Lo que se trae de un link completa solo los campos vacíos. Un profesional tiene la dirección y los horarios en cada lugar donde atiende.
+  const completar = (datos) => {
+    const { ficha, puestos } = completarFicha(f, esPro ? { ...datos, address: "", zone: "", horarios: {}, lat: null } : datos);
+    setF(ficha); return puestos;
+  };
+  // «Completar esa ficha» del superadmin deja los datos traídos para esta ficha
+  useEffect(() => {
+    if (!lista || !admin) return;
+    const datos = tomarPase(id); if (!datos) return;
+    const n = completar(datos);
+    setMsg(n.length ? `Completé: ${n.join(", ")}. Revisalo y guardá.` : "Esta ficha ya tenía todos esos datos.");
+  }, [lista, admin, id]); // eslint-disable-line react-hooks/exhaustive-deps
   const guardar = async () => {
     setGuardando(true); setMsg("");
     const campos = {}; ["name", "category", "phone", "address", "zone", "provincia", "lat", "lng", "bio", "web", "instagram", "linkedin", "email", "whatsapp", "facebook", ...(admin ? ["subtipo", "matricula"] : []), "servicios", "tags", "insurances", "horarios", "sedes"].forEach((k) => (campos[k] = f[k] ?? (["servicios", "tags", "insurances", "sedes"].includes(k) ? [] : k === "horarios" ? {} : "")));
@@ -92,6 +106,8 @@ export default function MiFicha() {
           <a href={`/ficha/e${id}/`} target="_blank" rel="noopener noreferrer" className={btn2}><ExternalLink className="w-4 h-4" /> Ver mi ficha</a>
         </div>
       </div>
+
+      {admin && <CompletarDesdeLink ficha={f} onCompletar={completar} />}
 
       <section id="datos" className={`${card} scroll-mt-20`}>
         <h2 className="font-extrabold">Datos</h2>
@@ -238,18 +254,25 @@ function Horarios({ value, onChange }) {
 
 // Mapa: tocá para marcar dónde queda, o usá tu ubicación actual
 function Ubicacion({ lat, lng, onChange }) {
-  const ref = useRef(null), mapR = useRef(null), mk = useRef(null), cb = useRef(onChange);
-  cb.current = onChange;
+  const ref = useRef(null), mapR = useRef(null), mk = useRef(null), cb = useRef(onChange), punto = useRef(null);
+  cb.current = onChange; punto.current = lat && lng ? [lat, lng] : null;
   useEffect(() => {
     loadLeaflet().then((L) => {
       if (!L || !ref.current || mapR.current) return;
-      const c = lat && lng ? [lat, lng] : [-32.89, -68.84];
-      const m = L.map(ref.current, { center: c, zoom: lat ? 16 : 12 }); mapR.current = m;
+      const p = punto.current, c = p || [-32.89, -68.84]; // el punto puede haber llegado mientras cargaba el mapa
+      const m = L.map(ref.current, { center: c, zoom: p ? 16 : 12 }); mapR.current = m;
       L.tileLayer(TILE_URL, { attribution: TILE_ATTR }).addTo(m);
-      if (lat && lng) mk.current = L.marker(c).addTo(m);
+      if (p) mk.current = L.marker(c).addTo(m);
       m.on("click", (e) => { const { lat: a, lng: b } = e.latlng; if (mk.current) mk.current.setLatLng(e.latlng); else mk.current = L.marker(e.latlng).addTo(m); cb.current(+a.toFixed(6), +b.toFixed(6)); });
     });
   }, []);
+  // El punto también puede llegar desde un link: se mueve el mapa hasta ahí
+  useEffect(() => {
+    const L = window.L, m = mapR.current; if (!L || !m || !lat || !lng) return;
+    const p = mk.current?.getLatLng(); if (p && Math.abs(p.lat - lat) < 1e-5 && Math.abs(p.lng - lng) < 1e-5) return;
+    if (mk.current) mk.current.setLatLng([lat, lng]); else mk.current = L.marker([lat, lng]).addTo(m);
+    m.setView([lat, lng], 16);
+  }, [lat, lng]);
   const aca = () => navigator.geolocation?.getCurrentPosition((p) => {
     const a = +p.coords.latitude.toFixed(6), b = +p.coords.longitude.toFixed(6); onChange(a, b);
     const L = window.L, m = mapR.current; if (L && m) { m.setView([a, b], 17); if (mk.current) mk.current.setLatLng([a, b]); else mk.current = L.marker([a, b]).addTo(m); }
