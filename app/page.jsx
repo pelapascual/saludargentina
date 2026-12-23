@@ -32,7 +32,10 @@ const QUE_BUSCAS = [
   ["Farmacia", "🏪", "/buscar/?tipo=farmacias"],
   ["Hospital", "🏥", "/buscar/?tipo=hospitales"],
   ["Profesional", "🩺", "/buscar/?tipo=profesionales"],
-  ["Consultorio", "🏨", "/buscar/?tipo=lugares"]
+  ["Consultorio", "🏨", "/buscar/?tipo=lugares"],
+  ["Vacunatorio", "🛡️", "/buscar/?tipo=lugares&q=vacunatorio"],
+  ["Inyectable", "💉", "/buscar/?tipo=lugares&q=inyectable"],
+  ["Para chicos", "👶", "/buscar/?chicos=1"]
 ];
 
 export default function HomePage() {
@@ -71,9 +74,9 @@ export default function HomePage() {
           </h1>
           <div className="flex flex-col gap-2 max-w-5xl">
             <p className="text-white font-extrabold text-lg sm:text-2xl">{t("¿Qué buscás?")}</p>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3">
-              {QUE_BUSCAS.map(([label, emoji, href], i) => (
-                <Link key={label} href={href} className={`${i === 0 ? "max-sm:col-span-2 max-sm:h-16 max-sm:flex-row" : "flex-col"} sm:flex-col min-w-0 h-[88px] sm:h-[104px] rounded-2xl bg-noche-2 border border-noche-3 hover:border-menta flex items-center justify-center gap-1.5 text-center text-white text-sm sm:text-base font-bold leading-tight px-2`}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+              {QUE_BUSCAS.map(([label, emoji, href]) => (
+                <Link key={label} href={href} className="min-w-0 h-[88px] sm:h-[104px] rounded-2xl bg-noche-2 border border-noche-3 hover:border-menta flex flex-col items-center justify-center gap-1.5 text-center text-white text-sm sm:text-base font-bold leading-tight px-2">
                   <span className="text-2xl" aria-hidden="true">{emoji}</span>{t(label)}
                 </Link>
               ))}
