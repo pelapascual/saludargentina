@@ -66,7 +66,8 @@ export default function BottomBar() {
         <LangSelect className={ctl} />
         <button onClick={toggleDark} className={ctl} aria-label={dark ? t("Modo claro") : t("Modo oscuro")} title={t("Claro / oscuro")}>{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
         <button onClick={toggleConsejos} aria-pressed={consejos} className={`${ctl} ${consejos ? "" : "opacity-50"}`} aria-label={consejos ? t("Apagar consejos") : t("Prender consejos")} title={t("Consejos «¿Sabías esto?»")}><Lightbulb className="w-4 h-4" /></button>
-        {!instalada && <button onClick={instalar} className="h-10 px-3 rounded-full bg-menta text-noche border border-menta shadow-lg flex items-center gap-1.5 text-xs font-extrabold" aria-label={t("Descargar la app")} title={t("Descargar la app")}><Download className="w-4 h-4" />App</button>}
+        {/* Desde 768 px, instalar la app está en el encabezado (SiteHeader): acá solo en pantallas chicas */}
+        {!instalada && <button onClick={instalar} className="md:hidden h-10 px-3 rounded-full bg-menta text-noche border border-menta shadow-lg flex items-center gap-1.5 text-xs font-extrabold" aria-label={t("Descargar la app")} title={t("Descargar la app")}><Download className="w-4 h-4" />App</button>}
         {toast && <span role="status" className="self-center ml-1 px-3 py-1.5 rounded-full bg-noche text-white text-xs font-bold">{toast}</span>}
       </div>
       <div className="h-16 sm:hidden" aria-hidden />

@@ -12,6 +12,7 @@ import { useT } from "../lib/i18n";
 export default function SiteHeader({ subtitle }) {
   const [notif, setNotif] = useState("default");
   const [installable, setInstallable] = useState(false);
+  const [instalada, setInstalada] = useState(false);
   const [toast, setToast] = useState("");
   const [conSesion, setConSesion] = useState(false);
   useEffect(() => setConSesion(logueado()), []);
@@ -21,8 +22,11 @@ export default function SiteHeader({ subtitle }) {
     if (typeof Notification !== "undefined") setNotif(Notification.permission);
     if (window.__saInstallPrompt) setInstallable(true);
     const on = () => setInstallable(true);
+    if (window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone) setInstalada(true);
+    const fin = () => setInstalada(true);
     window.addEventListener("sa:installable", on);
-    return () => window.removeEventListener("sa:installable", on);
+    window.addEventListener("appinstalled", fin);
+    return () => { window.removeEventListener("sa:installable", on); window.removeEventListener("appinstalled", fin); };
   }, []);
 
   const say = (m) => { setToast(m); setTimeout(() => setToast(""), 3500); };
@@ -66,9 +70,9 @@ export default function SiteHeader({ subtitle }) {
         <a href={INSTAGRAM_URL || undefined} target="_blank" rel="noreferrer" className={`${iconBtn} hidden sm:flex`} aria-label="Instagram de Salud Argentina" title={INSTAGRAM_URL ? "Instagram" : "Instagram (falta el link)"}>
           <Instagram className="w-5 h-5" />
         </a>
-        <button onClick={install} className="hidden md:flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white">
+        {!instalada && <button onClick={install} className="hidden md:flex items-center gap-2 text-sm font-semibold text-slate-300 hover:text-white">
           <Download className="w-4 h-4" /> {installable ? t("Instalar la app") : t("Descargá la app")}
-        </button>
+        </button>}
         {conSesion ? <>
           <button onClick={salir} className="hidden sm:inline text-sm font-semibold text-slate-300 hover:text-white">{t("Salir")}</button>
           <button onClick={salir} className={`${iconBtn} sm:hidden`} aria-label={t("Salir")} title={t("Salir")}><LogOut className="w-5 h-5" /></button>
