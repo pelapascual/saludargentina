@@ -155,7 +155,10 @@ def main():
 
     leidos = 0
     try:
-        links = sorted(set(re.findall(r'href="(https?://cafarmen\.org\.ar/[^"]+\.pdf)"', bajar(PAGINA).decode("utf-8", "replace"))))
+        html = bajar(PAGINA).decode("utf-8", "replace")
+        links = sorted(set(re.findall(r'href="(https?://cafarmen\.org\.ar/[^"]+\.pdf)"', html)))
+        if not links:
+            aviso(f"{PAGINA} respondió sin cronogramas: " + re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))[:300])
     except Exception as e:
         links = []
         aviso(f"no se pudo leer {PAGINA}: {e}")
