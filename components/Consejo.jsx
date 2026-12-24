@@ -23,7 +23,7 @@ export default function Consejo() {
   const path = usePathname() || "/";
   const [c, setC] = useState(null);
   useEffect(() => {
-    if (/^\/(admin|panel\/superadmin|sumate)/.test(path)) { setC(null); return; } // en el alta taparía el botón de enviar
+    if (/^\/(admin|panel\/superadmin|sumate|panel\/paciente\/remedios)/.test(path)) { setC(null); return; } // en el alta y al cargar un remedio taparía los botones
     const s = leerConsejos();
     const hoy = new Date().toISOString().slice(0, 10);
     if (s.off || (s.dia === hoy && s.cerrado)) return;

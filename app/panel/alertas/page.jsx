@@ -23,9 +23,9 @@ export default function MisAlertas() {
 
   return (
     <PanelLayout role="Paciente" who="Cualquier usuario"
-      nav={[...NAV_PACIENTE, "# Cómo funciona", "~ Tocá «Avisarme» en una ficha, un producto o una farmacia"]}
+      nav={NAV_PACIENTE}
       title="Mis alertas">
-      <p className="text-sm text-slate-500 -mt-2">Te avisamos cuando un profesional tenga turno, un producto baje de precio o vuelva a tener stock, o una farmacia esté de turno.{!alertas.length && " Estos son ejemplos: todavía no creaste ninguna."}</p>
+      <p className="text-sm text-slate-500 -mt-2">Te avisamos cuando un profesional tenga turno, un producto baje de precio o vuelva a tener stock, o una farmacia esté de turno. Para crear una, tocá «Avisarme» en una ficha, un producto o una farmacia.{!alertas.length && " Estos son ejemplos: todavía no creaste ninguna."}</p>
       {Object.keys(GRUPO).map((g) => {
         const items = lista.filter((a) => a.objetoTipo === g);
         if (!items.length) return null;
