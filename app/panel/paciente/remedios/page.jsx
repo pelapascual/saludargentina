@@ -5,7 +5,7 @@ import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import { pushSoportado, pushActivo, activarPush, desactivarPush, probarPush } from "../../../../lib/push";
 import { api } from "../../../../lib/api";
 import { DIAS, getRemedios, saveRemedios, horariosDe, diasDe, diasRestantes, tomasDeHoy, marcarToma, icsDe, avisar, fechaKey, historial, avisoPeso } from "../../../../lib/remedios";
-import CargarRemedio, { abrirCarga } from "../../../../components/CargarRemedio";
+import CargarRemedio, { abrirCarga, momentoDe } from "../../../../components/CargarRemedio";
 import { getHijos, actualizarHijo } from "../../../../lib/familia";
 
 const inp = "h-12 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-base";
@@ -22,7 +22,9 @@ export default function Remedios() {
   const quien = (m) => { const h = hijoDe(m); return h ? h.nombre : m.para ? "Hijo borrado" : "Vos"; };
   const [carga, setCarga] = useState(null); // pantalla de carga abierta: { id, paso, f }
   const [editando, setEditando] = useState(null);
-  const [listo, setListo] = useState(""); // nombre del remedio recién guardado
+  const [listo, setListo] = useState(null); // recién guardado: { nombre, nuevo }. Con nuevo se pregunta si hay otro para cargar
+  const [vista, setVista] = useState("hoy"); // hoy | todos
+  const [abierto, setAbierto] = useState(null); // remedio de la lista con sus botones a la vista
   const [permiso, setPermiso] = useState("default");
   const [verHist, setVerHist] = useState(null);
   const [rango, setRango] = useState(7);
@@ -80,7 +82,7 @@ export default function Remedios() {
     }
     delete limpio.cadaHoras; delete limpio.desde;
     const nueva = editando ? lista.map((m) => (m.id === editando ? { ...m, ...limpio } : m)) : [...lista, { ...limpio, id: `r${Date.now()}` }];
-    saveRemedios(nueva); setLista(nueva); setCarga(null); setEditando(null); setListo(limpio.nombre);
+    saveRemedios(nueva); setLista(nueva); setCarga(null); setEditando(null); setListo({ nombre: limpio.nombre, nuevo: !editando }); setFiltro("todos"); setAbierto(null);
     if (mail.estado === "on") enviarMail(true, nueva);
   };
   const cambiarPush = async (on) => {
@@ -92,9 +94,9 @@ export default function Remedios() {
   };
   const probar = async () => { try { await probarPush(); setPush((p) => ({ ...p, msg: "Enviado. Cerrá o minimizá la app: llega en unos segundos." })); } catch (x) { setPush((p) => ({ ...p, msg: x.message })); } };
   const pedirPermiso = async () => { if (typeof Notification === "undefined") return; setPermiso(await Notification.requestPermission()); };
-  const agregar = () => { setListo(""); setEditando(null); setCarga(abrirCarga(vacio(), hijos.length ? "para" : "nombre")); };
-  const editar = (m) => { setListo(""); setEditando(m.id); setCarga(abrirCarga({ ...vacio(), ...m, horarios: horariosDe(m), dias: diasDe(m) }, "revisar")); };
-  const borrar = (id) => { const n = lista.filter((m) => m.id !== id); saveRemedios(n); setLista(n); if (mail.estado === "on") enviarMail(n.length > 0, n); setListo(""); };
+  const agregar = () => { setListo(null); setEditando(null); setCarga(abrirCarga(vacio(), hijos.length ? "para" : "nombre")); };
+  const editar = (m) => { setListo(null); setEditando(m.id); setCarga(abrirCarga({ ...vacio(), ...m, horarios: horariosDe(m), dias: diasDe(m) }, "revisar")); };
+  const borrar = (id) => { const n = lista.filter((m) => m.id !== id); saveRemedios(n); setLista(n); if (mail.estado === "on") enviarMail(n.length > 0, n); setListo(null); };
   const bajarIcs = () => {
     const url = URL.createObjectURL(new Blob([icsDe(lista)], { type: "text/calendar" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: "mis-remedios.ics" });
@@ -103,6 +105,11 @@ export default function Remedios() {
 
   const deFiltro = (m) => filtro === "todos" || (filtro === "yo" ? !m.para : m.para === filtro);
   const hoy = tomasDeHoy(lista.filter(deFiltro));
+  const horasHoy = [...new Set(hoy.map((t) => t.h))].map((h) => ({ h, tomas: hoy.filter((t) => t.h === h) }));
+  const marcarTodas = (tomas) => { let l = lista; tomas.forEach(({ m, clave }) => { l = marcarToma(m.id, clave); }); setLista(l); };
+  // Todos juntos, por la primera hora del día; los tratamientos terminados, al final
+  const terminado = (m) => !!m.hasta && m.hasta < fechaKey();
+  const todos = lista.filter(deFiltro).sort((a, b) => terminado(a) - terminado(b) || horariosDe(a)[0].localeCompare(horariosDe(b)[0]) || a.nombre.localeCompare(b.nombre));
   const avisosOn = push.on || (permiso === "granted" && !push.ok);
   const activarAvisos = () => (push.ok ? cambiarPush(true) : pedirPermiso());
   const grande = "min-h-[60px] px-6 py-2 rounded-2xl text-xl font-extrabold w-full sm:w-fit";
@@ -116,57 +123,80 @@ export default function Remedios() {
   return (
     <PanelLayout role="Paciente" who="Tu perfil" nav={NAV_PACIENTE} title="Mis remedios">
       {listo && <div role="status" className="rounded-2xl bg-menta-50 text-noche border-2 border-menta-700 p-5 grid gap-3">
-        <p className="text-2xl font-extrabold">✓ Listo, guardamos {listo}</p>
-        {avisosOn
-          ? <p className="text-lg">Te vamos a avisar a la hora de cada toma.</p>
-          : permiso === "default" && <>
-            <p className="text-lg">¿Querés que el teléfono te avise a la hora de tomarlo? Si te pregunta, tocá «Permitir».</p>
-            <button className={grande + " bg-noche text-white"} disabled={push.cargando} onClick={activarAvisos}>Sí, avisarme</button>
-          </>}
+        <p className="text-2xl font-extrabold">✓ Listo, guardamos {listo.nombre}</p>
+        {listo.nuevo
+          ? <>
+            <p className="text-xl font-bold">{lista.length === 1 ? "Ya cargaste 1 remedio." : `Ya cargaste ${lista.length} remedios.`} ¿Hay otro para agregar?</p>
+            <button className={grande + " bg-menta-700 text-white"} onClick={agregar}>Sí, agregar otro</button>
+            <button className={grande + " border-2 border-noche bg-white text-noche"} onClick={() => { setListo({ ...listo, nuevo: false }); setVista("todos"); }}>No, ya están todos</button>
+          </>
+          : avisosOn
+            ? <p className="text-lg">Te vamos a avisar a la hora de cada toma.</p>
+            : permiso === "default" && <>
+              <p className="text-lg">¿Querés que el teléfono te avise a la hora de cada remedio? Si te pregunta, tocá «Permitir».</p>
+              <button className={grande + " bg-noche text-white"} disabled={push.cargando} onClick={activarAvisos}>Sí, avisarme</button>
+            </>}
         {push.msg && <p className="text-lg font-bold">{push.msg}</p>}
       </div>}
 
-      <button onClick={agregar} className={grande + " bg-menta-700 text-white"}>+ Agregar {lista.length ? "otro" : "un"} remedio</button>
+      {!listo?.nuevo && <button onClick={agregar} className={grande + " bg-menta-700 text-white"}>+ Agregar {lista.length ? "otro" : "un"} remedio</button>}
       {!lista.length && <p className="text-lg -mt-2">Te hacemos unas preguntas cortas, de a una: qué remedio es, cuánto tomás y a qué hora.</p>}
+
+      {lista.length > 0 && <div className="grid grid-cols-2 gap-2 sm:max-w-md" role="group" aria-label="Qué ver">
+        {[["hoy", "Los de hoy"], ["todos", `Ver todos (${lista.length})`]].map(([k, l]) => <button key={k} aria-pressed={vista === k} onClick={() => setVista(k)} className={`min-h-[60px] px-2 rounded-2xl text-lg font-extrabold leading-tight border-2 ${vista === k ? "bg-noche border-noche text-white dark:bg-menta dark:border-menta dark:text-noche" : "bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700"}`}>{l}</button>)}
+      </div>}
 
       {hijos.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label="Ver remedios de">
         {[["todos", "Todos"], ["yo", "Míos"], ...hijos.map((h) => [h.id, h.nombre])].map(([k, l]) => <button key={k} aria-pressed={filtro === k} onClick={() => setFiltro(k)} className={`min-h-[44px] px-4 rounded-full text-base font-bold ${filtro === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`}>{l}</button>)}
       </div>}
 
-      {lista.length > 0 && <Card title="Para tomar hoy" className={T}>
-          {!hoy.length && <p className="text-lg">No tenés tomas para hoy.</p>}
-          {hoy.map(({ m, h, clave, tomada }) => (
-            <div key={m.id + h} className="flex flex-wrap items-center gap-3 text-lg py-3 border-b border-slate-100 dark:border-slate-800 last:border-0">
-              <b className="w-16 text-xl tabular-nums">{h}</b>
-              <span className="flex-[1_1_140px] font-bold">{hijos.length > 0 && <Tag tone={m.para ? "celeste" : "menta"}>{quien(m)}</Tag>} {m.nombre}{m.dosis && <span className="text-slate-500"> · {m.dosis}</span>}</span>
-              {tomada
-                ? <button className="min-h-[52px] px-3 rounded-xl text-lg font-bold text-menta-700 dark:text-menta" aria-label="Deshacer: no lo tomé" onClick={() => setLista(marcarToma(m.id, clave, false))}>{m.para ? "✓ Dado" : "✓ Tomado"}</button>
-                : <button className="min-h-[52px] px-5 rounded-xl text-lg font-extrabold bg-menta text-noche" onClick={() => setLista(marcarToma(m.id, clave))}>{m.para ? "Ya se lo di" : "Ya lo tomé"}</button>}
-            </div>
-          ))}
-        </Card>}
+      {lista.length > 0 && vista === "hoy" && <Card title="Para tomar hoy" className={T}>
+        {!hoy.length && <p className="text-lg">No tenés tomas para hoy.</p>}
+        {horasHoy.map(({ h, tomas }) => {
+          const faltan = tomas.filter((t) => !t.tomada);
+          return (
+            <section key={h} className="border-b border-slate-200 dark:border-slate-700 last:border-0 pb-3">
+              <h3 className="text-xl font-extrabold tabular-nums">{h} <span className="text-lg font-normal">{momentoDe(h)}</span></h3>
+              {tomas.map(({ m, clave, tomada }) => (
+                <div key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-lg py-2">
+                  <span className="flex-[1_1_140px] min-w-0 break-words font-bold leading-snug">{hijos.length > 0 && <Tag tone={m.para ? "celeste" : "menta"}>{quien(m)}</Tag>} {m.nombre}{m.dosis && <span className="block font-normal">{m.dosis}</span>}</span>
+                  {tomada
+                    ? <button className="min-h-[52px] px-3 rounded-xl text-lg font-bold text-menta-700 dark:text-menta" aria-label={`Deshacer ${m.nombre}: no ${m.para ? "se lo di" : "lo tomé"}`} onClick={() => setLista(marcarToma(m.id, clave, false))}>{m.para ? "✓ Dado" : "✓ Tomado"}</button>
+                    : <button className="min-h-[52px] px-5 rounded-xl text-lg font-extrabold bg-menta text-noche" onClick={() => setLista(marcarToma(m.id, clave))}>{m.para ? "Ya se lo di" : "Ya lo tomé"}</button>}
+                </div>
+              ))}
+              {faltan.length > 1 && <button className="mt-1 w-full min-h-[52px] px-4 rounded-xl text-lg font-extrabold border-2 border-menta-700 text-menta-700 dark:border-menta dark:text-menta" onClick={() => marcarTodas(faltan)}>✓ Ya {faltan.some((t) => t.m.para) ? "están" : "tomé"} todos los de las {h}</button>}
+            </section>
+          );
+        })}
+      </Card>}
 
-      {lista.length > 0 && <Card title="Mis remedios" className={T}>
-        {lista.filter(deFiltro).map((m) => {
+      {lista.length > 0 && vista === "todos" && <Card title="Todos los remedios" className={T}>
+        <p className="text-base">Tocá un remedio para cambiarlo o borrarlo.</p>
+        {todos.map((m) => {
           const r = diasRestantes(m);
           const aviso = avisoPeso(m, hijoDe(m));
           const dias = diasDe(m);
           const H = historial(m, rango);
+          const ver = abierto === m.id;
           return (
-            <div key={m.id} className="border-b border-slate-100 dark:border-slate-800 last:border-0">
-            <div className="text-lg py-3 flex flex-wrap justify-between gap-2">
-              <div>
-                {hijos.length > 0 && <><Tag tone={m.para ? "celeste" : "menta"}>{quien(m)}</Tag> </>}<b className="text-xl">{m.nombre}</b>{m.dosis && ` · ${m.dosis}`}
-                <div className="text-base text-slate-600 dark:text-slate-300">{horariosDe(m).join(", ")} · {dias.length === 7 ? "todos los días" : dias.map((d) => DIAS[d]).join(", ")}{m.hasta ? ` · hasta ${m.hasta.split("-").reverse().join("/")}` : " · siempre"}{m.notas && ` · ${m.notas}`}{m.pesoIndicado ? ` · indicado con ${m.pesoIndicado} kg` : ""}</div>
-                {aviso && <p className="mt-1 text-sm font-bold text-amber-800 bg-amber-50 dark:bg-amber-900/30 dark:text-amber-200 rounded-lg px-2 py-1">⚠ {aviso}</p>}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {r !== null && <Tag tone={r <= 5 ? "red" : "menta"}>{r <= 0 ? "Se terminó: reponer" : `Te quedan ~${r} días`}</Tag>}
-                <button className={btn(false)} onClick={() => editar(m)}>Cambiar</button>
-                <button className={btn(false)} onClick={() => setVerHist(verHist === m.id ? null : m.id)}>{m.para ? "Ver si se lo di" : "Ver si lo tomé"}</button>
-                <button className={btn(false) + " text-red-700 dark:text-red-300"} onClick={() => { if (confirm(`¿Borrar ${m.nombre}?`)) borrar(m.id); }}>Borrar</button>
-              </div>
-            </div>
+            <div key={m.id} className="border-b border-slate-200 dark:border-slate-700 last:border-0">
+            <button aria-expanded={ver} onClick={() => { setAbierto(ver ? null : m.id); setVerHist(null); }} className="w-full min-h-[60px] py-2 text-left flex items-center gap-2 text-lg leading-snug">
+              <span className="flex-1 min-w-0 break-words">
+                {hijos.length > 0 && <><Tag tone={m.para ? "celeste" : "menta"}>{quien(m)}</Tag> </>}<b className="text-xl">{m.nombre}</b>{m.dosis && `, ${m.dosis}`}
+                <span className="block font-bold tabular-nums">{horariosDe(m).join(" · ")}</span>
+                {(dias.length < 7 || m.hasta || m.notas) && <span className="block text-base">{[dias.length < 7 && dias.map((d) => DIAS[d]).join(", "), m.hasta && `${terminado(m) ? "Terminó" : "Hasta"} el ${m.hasta.split("-").reverse().join("/")}`, m.notas].filter(Boolean).join(" · ")}</span>}
+                {r !== null && !terminado(m) && <span className="block"><Tag tone={r <= 5 ? "red" : "menta"}>{r <= 0 ? "Se terminó: reponer" : `Te quedan ~${r} días`}</Tag></span>}
+              </span>
+              <span aria-hidden="true" className="text-2xl">{ver ? "▴" : "▾"}</span>
+            </button>
+            {aviso && <p className="mb-2 text-base font-bold text-amber-800 bg-amber-50 dark:bg-amber-900/30 dark:text-amber-200 rounded-lg px-2 py-1">⚠ {aviso}</p>}
+            {ver && <div className="flex flex-wrap items-center gap-2 pb-3">
+              {m.pesoIndicado ? <p className="w-full text-base">Indicado con {m.pesoIndicado} kg</p> : null}
+              <button className={btn() + " min-h-[52px]"} onClick={() => editar(m)}>Cambiar</button>
+              <button className={btn(false) + " min-h-[52px]"} onClick={() => setVerHist(verHist === m.id ? null : m.id)}>{m.para ? "Ver si se lo di" : "Ver si lo tomé"}</button>
+              <button className={btn(false) + " min-h-[52px] text-red-700 dark:text-red-300"} onClick={() => { if (confirm(`¿Borrar ${m.nombre}?`)) borrar(m.id); }}>Borrar</button>
+            </div>}
             {verHist === m.id && (
               <div className="text-sm pb-3 grid gap-1">
                 <div className="flex gap-2 items-center text-xs">Ver últimos {[7, 30, 90].map((n) => <button key={n} onClick={() => setRango(n)} className={`px-2 py-1 rounded-lg font-bold ${rango === n ? "bg-menta-700 text-white" : "border border-slate-300 dark:border-slate-700"}`}>{n} días</button>)}</div>
