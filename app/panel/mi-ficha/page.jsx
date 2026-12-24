@@ -5,6 +5,7 @@ import { Plus, Trash2, Upload, ArrowLeft, ArrowRight, ExternalLink } from "lucid
 import SiteHeader from "../../../components/SiteHeader";
 import { api, hasAdminToken } from "../../../lib/api";
 import CategoriaSelect from "../../../components/CategoriaSelect";
+import DentroDe from "../../../components/DentroDe";
 import Etiquetas from "../../../components/Etiquetas";
 import EspecialidadesSelect from "../../../components/EspecialidadesSelect";
 import PuntoDireccion, { campoDireccion, esperarPuntos } from "../../../components/PuntoDireccion";
@@ -16,6 +17,7 @@ import { loadAppData } from "../../../lib/store";
 import { syncDirectorio } from "../../../lib/api";
 import { ATRIBUTOS, CONDICIONES, MARCAS } from "../../../lib/producto";
 import { DEPARTAMENTOS } from "../../../lib/departamentos";
+import { completarUbicacion, lugaresPara } from "../../../lib/dentro";
 import { soloOnline, ventaDe } from "../../../lib/venta";
 import { PROVINCIAS } from "../../../lib/provincia";
 import { SERVICIOS_INFANTIL } from "../../../lib/infantil";
@@ -70,7 +72,7 @@ export default function MiFicha() {
   const esPro = f?.type === "profesional";
   // Lo que se trae de un link completa solo los campos vacíos. Un profesional tiene la dirección y los horarios en cada lugar donde atiende.
   const completar = (datos) => {
-    const { ficha, puestos } = completarFicha(f, esPro ? { ...datos, address: "", zone: "", horarios: {}, lat: null } : datos);
+    const { ficha, puestos } = completarFicha(f, esPro ? { ...datos, address: "", zone: "", horarios: {}, lat: null, dentro: null } : datos);
     setF(ficha); return puestos;
   };
   // «Completar esa ficha» del superadmin deja los datos traídos para esta ficha
@@ -86,6 +88,7 @@ export default function MiFicha() {
     const f = ultima.current;
     const campos = {}; ["name", "category", "phone", "address", "zone", "provincia", "lat", "lng", "bio", "web", "instagram", "linkedin", "email", "whatsapp", "facebook", ...(admin ? ["subtipo", "matricula"] : []), "servicios", "tags", "insurances", "horarios", "sedes"].forEach((k) => (campos[k] = f[k] ?? (["servicios", "tags", "insurances", "sedes"].includes(k) ? [] : k === "horarios" ? {} : "")));
     if (!esPro && f.venta) campos.venta = f.venta;
+    if (!esPro) campos.dentro = f.dentro || null;
     if (esPro && !admin) campos.waPublico = f.waPublico === true;
     try { await api("mi/ficha", { method: "POST", admin, body: { id, campos } }); setMsg("✓ Cambios guardados. Ya se ven en tu ficha."); }
     catch (x) { setMsg(x.message); }
@@ -125,7 +128,7 @@ export default function MiFicha() {
           <L t="Instagram"><input className={inp} value={f.instagram || ""} onChange={(e) => set("instagram", e.target.value)} placeholder="@tucuenta" /></L>
           {(f.type === "profesional" || (f.type === "centro" && f.subtipo !== "farmacia")) && <L t="LinkedIn"><input className={inp} value={f.linkedin || ""} onChange={(e) => set("linkedin", e.target.value)} placeholder="linkedin.com/in/tuperfil" /></L>}
           <L t="Facebook"><input className={inp} value={f.facebook || ""} onChange={(e) => set("facebook", e.target.value)} placeholder="facebook.com/..." /></L>
-          {admin && !esPro && <L t="Tipo (solo superadmin)"><select className={inp} value={f.subtipo || ""} onChange={(e) => set("subtipo", e.target.value)}>{[["", "Sin definir"], ["hospital", "Hospital"], ["clinica", "Clínica"], ["centro", "Centro médico"], ["salita", "Salita / CAPS"], ["vacunatorio", "Vacunatorio"], ["geriatrico", "Geriátrico / residencia"], ["maternidad", "Maternidad"], ["laboratorio", "Laboratorio"], ["consultorio", "Consultorio"], ["guardia", "Guardia"], ["farmacia", "Farmacia"], ["optica", "Óptica"], ["ortopedia", "Ortopedia"], ["insumos", "Insumos médicos"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></L>}
+          {admin && !esPro && <L t="Tipo (solo superadmin)"><select className={inp} value={f.subtipo || ""} onChange={(e) => set("subtipo", e.target.value)}>{[["", "Sin definir"], ["hospital", "Hospital"], ["clinica", "Clínica"], ["centro", "Centro médico"], ["salita", "Salita / CAPS"], ["vacunatorio", "Vacunatorio"], ["geriatrico", "Geriátrico / residencia"], ["maternidad", "Maternidad"], ["laboratorio", "Laboratorio"], ["consultorio", "Consultorio"], ["guardia", "Guardia"], ["farmacia", "Farmacia"], ["optica", "Óptica"], ["ortopedia", "Ortopedia"], ["insumos", "Insumos médicos"], ["shopping", "Centro comercial"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></L>}
           {admin && esPro && <L t="Matrícula (solo superadmin)"><input className={inp} value={f.matricula || ""} onChange={(e) => set("matricula", e.target.value)} placeholder="MP 1234" /></L>}
         </div>
         {esPro && (admin
@@ -140,6 +143,8 @@ export default function MiFicha() {
       {!esPro && !soloOnline(f) && (
         <section className={card}>
           <h2 className="font-extrabold">Ubicación</h2>
+          <DentroDe valor={f.dentro} onChange={(v) => set("dentro", v)} lugares={lugaresPara(f, lugaresDB)} ubicacion={f} admin={admin}
+            onElegir={(l) => setF((x) => ({ ...x, ...completarUbicacion(x, l) }))} onUbicacion={(u) => setF((x) => ({ ...x, ...u }))} />
           <div className="grid sm:grid-cols-2 gap-2">
             <L t="Dirección"><input {...campoDireccion(punto)} className={inp} value={f.address || ""} onChange={(e) => set("address", e.target.value)} placeholder="Calle y número" /></L>
             <L t="Zona o departamento"><input {...campoDireccion(punto)} className={inp} value={f.zone || ""} onChange={(e) => set("zone", e.target.value)} placeholder="Ej: Godoy Cruz" /></L>
@@ -283,6 +288,7 @@ function Sedes({ ficha, onPunto, sedes, onChange, lugares, obrasPerfil }) {
               <L t="Lugar"><input className={inp} value={s.nombre || ""} onChange={(e) => upd(i, "nombre", e.target.value)} disabled={!!s.lugarId} /></L>
               <L t="Dirección"><input {...(s.lugarId ? {} : campoDireccion(refDe(i)))} className={inp} value={s.direccion || ""} onChange={(e) => upd(i, "direccion", e.target.value)} disabled={!!s.lugarId} /></L>
               <L t="Teléfono para turnos ahí (opcional)"><input className={inp} value={s.telefono || ""} onChange={(e) => upd(i, "telefono", e.target.value)} /></L>
+              <L t="Piso, local o consultorio (opcional)"><input className={inp} maxLength={120} value={s.piso || ""} onChange={(e) => upd(i, "piso", e.target.value)} placeholder="Ej: 2.º piso, consultorio 5" /></L>
             </div>
             <button type="button" onClick={() => onChange(sedes.filter((_, j) => j !== i))} aria-label="Quitar lugar" className="p-2 text-slate-400"><Trash2 className="w-5 h-5" /></button>
           </div>

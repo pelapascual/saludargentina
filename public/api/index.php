@@ -13,7 +13,7 @@ register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
 const ADMIN_EMAIL_SHA256 = '53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962';
-const SUBTIPOS_OK = ['hospital', 'clinica', 'salita', 'centro', 'vacunatorio', 'geriatrico', 'maternidad', 'consultorio', 'guardia', 'laboratorio', 'farmacia', 'optica', 'ortopedia', 'insumos'];
+const SUBTIPOS_OK = ['hospital', 'clinica', 'salita', 'centro', 'vacunatorio', 'geriatrico', 'maternidad', 'consultorio', 'guardia', 'laboratorio', 'farmacia', 'optica', 'ortopedia', 'insumos', 'shopping'];
 
 
 $r = $_GET['r'] ?? '';
@@ -664,6 +664,7 @@ switch ("$m $r") {
       }
       $d['horarios'] = $h;
     }
+    if (array_key_exists('dentro', $c)) { if ($x = dentro_limpio($c['dentro'], (int)$e['id'])) $d['dentro'] = $x; else unset($d['dentro']); }
     // Profesionales: lugares donde atiende, cada uno con sus horarios y obras sociales
     if (isset($c['sedes']) && is_array($c['sedes'])) {
       $d['sedes'] = [];
@@ -677,7 +678,7 @@ switch ("$m $r") {
         }
         $d['sedes'][] = ['lugarId' => isset($sd['lugarId']) && is_numeric($sd['lugarId']) ? (int)$sd['lugarId'] : null, 'nombre' => $nom,
           'direccion' => mb_substr(trim((string)($sd['direccion'] ?? '')), 0, 255), 'telefono' => mb_substr(trim((string)($sd['telefono'] ?? '')), 0, 60),
-          'horarios' => $hs, 'mismasObras' => !empty($sd['mismasObras']),
+          'piso' => mb_substr(trim((string)($sd['piso'] ?? '')), 0, 120), 'horarios' => $hs, 'mismasObras' => !empty($sd['mismasObras']),
           'obras' => array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter((array)($sd['obras'] ?? []), 'is_scalar')), 0, 60))];
         if ($pt = punto_valido($sd)) $d['sedes'][count($d['sedes']) - 1] += $pt;
       }
@@ -1076,7 +1077,8 @@ function importar(string $tabla, array $filas, string $tipo = ''): int {
         $q->execute([(string)$f['refes_id']]);
         if ($q->fetchColumn()) continue; // ya estaba cargado
       }
-      $extra = array_diff_key($f, array_flip(['id', 'type', 'subtipo', 'name', 'nombre', 'category', 'matricula', 'phone', 'address', 'zone', 'provincia', 'lat', 'lng', 'plan', 'waPublico']));
+      $extra = array_diff_key($f, array_flip(['id', 'type', 'subtipo', 'name', 'nombre', 'category', 'matricula', 'phone', 'address', 'zone', 'provincia', 'lat', 'lng', 'plan', 'waPublico', 'dentro']));
+      if ($x = dentro_limpio($f['dentro'] ?? null)) $extra['dentro'] = $x;
       db()->prepare('INSERT INTO entidades (tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, lat, lng, plan, datos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$t, $f['subtipo'] ?? null, $nombre, $f['category'] ?? null, $f['matricula'] ?? null, $f['phone'] ?? null, $f['address'] ?? null,
           $f['zone'] ?? null, $f['provincia'] ?? null, $f['lat'] ?? null, $f['lng'] ?? null, $f['plan'] ?? 'Básico', json_encode($extra, JSON_UNESCAPED_UNICODE)]);

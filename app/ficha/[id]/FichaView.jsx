@@ -2,11 +2,12 @@
 
 import useAppData from "../../../lib/useAppData";
 import { linkWeb, soloOnline, textoEnvio, ventaDe } from "../../../lib/venta";
+import { adentroDe, dentroDe, textoDentro } from "../../../lib/dentro";
 import { useT } from "../../../lib/i18n";
 import Banner from "../../../components/Banner";
 
 import { useEffect, useState } from "react";
-import { Share2, Star, ArrowLeft, MapPin, ImagePlus, BadgeCheck, Globe, Flag, Truck } from "lucide-react";
+import { Share2, Star, ArrowLeft, MapPin, Building2, ImagePlus, BadgeCheck, Globe, Flag, Truck } from "lucide-react";
 import { api } from "../../../lib/api";
 import { capaDe, CAPAS } from "../../../components/InteractiveMapSection";
 import SiteHeader from "../../../components/SiteHeader";
@@ -78,6 +79,7 @@ export default function FichaView({ id: idBuild }) {
   const sedeEn = (pro) => (pro.sedes || []).find((sd) => sd.lugarId === item.id);
   const resumenHorario = (h) => DIAS.filter((d) => h && h[d]).map((d) => `${d} ${franjas(h[d]).map(([a, b]) => `${a}–${b}`).join(" y ")}`).join(" · ");
   const equipo = esLugar ? ents.filter((x) => x.type === "profesional" && ((x.lugares || []).includes(item.id) || !!sedeEn(x))) : [];
+  const dentro = dentroDe(item, ents), adentro = esLugar ? adentroDe(item, ents) : [];
   const rubros = [...new Set([...(item.category || "").split(/\s*[·;,]\s*/), ...(item.tags || item.especialidades || []), ...equipo.map((x) => x.category)].map((t) => (t || "").trim()).filter(Boolean))];
   const volver = () => (window.history.length > 1 ? window.history.back() : (window.location.href = "/buscar/"));
   const capa = item.type === "farmacia" ? "farmacia" : capaDe(item);
@@ -139,6 +141,7 @@ export default function FichaView({ id: idBuild }) {
                 <span>{capaLabel}</span>{item.category && <>· <span>{item.category}</span></>}{item.zone && <>· <span>{item.zone}</span></>}
                 {item.verificado && <span className="ml-1 text-xs font-bold px-2 py-0.5 rounded-full bg-menta-50 text-menta-700 flex items-center gap-1"><BadgeCheck className="w-3.5 h-3.5" /> Datos verificados</span>}
               </p>
+              {dentro && <p className="text-base flex items-start gap-2"><Building2 className="w-5 h-5 mt-0.5 shrink-0 text-menta-700 dark:text-menta" /><span>Dentro de {dentro.lugar ? <a href={`/ficha/e${dentro.lugar.id}/`} className="font-bold underline">{dentro.nombre}</a> : <b>{dentro.nombre}</b>}{dentro.detalle && ` · ${dentro.detalle}`}</span></p>}
               {estado && <span className={`self-start text-sm font-extrabold px-3 py-1 rounded-full ${estado.abierto ? "bg-menta text-noche" : "bg-slate-200 dark:bg-slate-800"}`}>● {estado.texto}</span>}
               {item.matricula && (item.profesion ? (
                 <a href={linkMatricula(item.profesion, item.provincia)} target="_blank" rel="noopener noreferrer" className="text-sm font-bold text-menta-700 dark:text-menta hover:underline">✓ {item.profesion} · {item.matricula} · {item.provincia} — verificar matrícula ↗</a>
@@ -162,13 +165,25 @@ export default function FichaView({ id: idBuild }) {
                 <div className="flex flex-wrap gap-2">{rubros.map((r) => <a key={r} href={`/buscar/?q=${encodeURIComponent(r)}`} className="text-sm font-bold px-3 py-1 rounded-full bg-celeste-50 text-celeste-600 dark:bg-slate-800 dark:text-celeste hover:underline">{r}</a>)}</div>
               </div>
             )}
-            {esLugar && (
+            {adentro.length > 0 && (
+              <div className={B}>
+                <h2 className="font-extrabold">Qué hay adentro <span className="text-slate-500 font-medium">({adentro.length})</span></h2>
+                <div className="grid sm:grid-cols-2 gap-2">{adentro.map((x) => (
+                  <a key={x.id} href={`/ficha/e${x.id}/`} className="border border-slate-200 dark:border-slate-700 rounded-xl p-3 hover:border-celeste-600">
+                    <b className="text-sm">{x.name}</b><div className="text-xs text-slate-500">{x.category}</div>
+                    {x.dentro.detalle && <div className="text-sm mt-1">{x.dentro.detalle}</div>}
+                  </a>
+                ))}</div>
+              </div>
+            )}
+            {esLugar && (equipo.length > 0 || item.subtipo !== "shopping") && (
               <div className={B}>
                 <h2 className="font-extrabold">Profesionales que atienden acá {equipo.length > 0 && <span className="text-slate-400 font-medium">({equipo.length})</span>}</h2>
                 {equipo.length ? (
                   <div className="grid sm:grid-cols-2 gap-2">{equipo.map((x) => (
                     <a key={x.id} href={`/ficha/e${x.id}`} className="border border-slate-200 dark:border-slate-700 rounded-xl p-3 hover:border-celeste-600">
                       <b className="text-sm">{x.name}</b><div className="text-xs text-slate-500">{x.category}</div>
+                      {sedeEn(x)?.piso && <div className="text-sm mt-1">{sedeEn(x).piso}</div>}
                       {sedeEn(x) && resumenHorario(sedeEn(x).horarios) && <div className="text-xs text-menta-700 dark:text-menta mt-1">Acá: {resumenHorario(sedeEn(x).horarios)}</div>}
                     </a>
                   ))}</div>
@@ -182,7 +197,7 @@ export default function FichaView({ id: idBuild }) {
                   const Tit = sd.lugar ? "a" : "div";
                   return (
                     <Tit key={k} {...(sd.lugar ? { href: `/ficha/e${sd.lugar.id}` } : {})} className="border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex flex-col gap-1 hover:border-celeste-600">
-                      <b className="text-sm">{sd.nombre}</b>
+                      <b className="text-sm">{sd.nombre}{sd.piso && <span className="font-normal"> · {sd.piso}</span>}</b>
                       {(sd.direccion || sd.lugar?.address) && <span className="text-xs text-slate-500">📍 {sd.direccion || sd.lugar.address}</span>}
                       {resumenHorario(sd.horarios) && <span className="text-xs">🕒 {resumenHorario(sd.horarios)}</span>}
                       {sd.telefono && <span className="text-xs">📞 {sd.telefono}</span>}
@@ -245,7 +260,7 @@ export default function FichaView({ id: idBuild }) {
             {!soloOnline(item) && <div className={`${B} text-sm`}>
               <h2 className="font-extrabold text-base">Dónde queda</h2>
               {item.lat && <MiniMap lat={item.lat} lng={item.lng} color={st.color} glyph={st.glyph} label={item.name} address={item.address} height={220} />}
-              <p className="flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-menta-700" /> {[item.address, ...[item.localidad, item.zone].filter((x, i, a) => x && a.indexOf(x) === i && !(item.address || "").includes(x))].filter(Boolean).join(", ") || "Dirección sin cargar"}</p>
+              <p className="flex items-start gap-1.5"><MapPin className="w-4 h-4 mt-0.5 shrink-0 text-menta-700" /> {[textoDentro(dentro), item.address, ...[item.localidad, item.zone].filter((x, i, a) => x && a.indexOf(x) === i && !(item.address || "").includes(x))].filter(Boolean).join(", ") || "Dirección sin cargar"}</p>
               {item.address && !item.lat && <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="self-start h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold flex items-center">Cómo llegar</a>}
             </div>}
             {!item.demo && item.zone && guiaDe(item) && (

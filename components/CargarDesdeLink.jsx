@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Zap, X, Check } from "lucide-react";
 import PuntoDireccion, { campoDireccion, esperarPuntos } from "./PuntoDireccion";
+import DentroDe from "./DentroDe";
 import { api, hasAdminToken, pedirIngreso, syncDirectorio } from "../lib/api";
 import { loadAppData } from "../lib/store";
+import { comoSede, completarUbicacion, lugaresPara } from "../lib/dentro";
 import { DEPARTAMENTOS } from "../lib/departamentos";
 import { filasHorario } from "../lib/horarios";
 import { TIPOS_LUGAR, armarPropuesta, claveTipo, completarFicha, faltantes, guardarPase, parecidas, sugerirTipo, sumarOpcion } from "../lib/lugares";
@@ -134,11 +136,12 @@ function Borrador({ b, fichas, cambiar, sacar, onGuardada }) {
     if (await esperarPuntos()) { setMsg("Antes de guardar, mirá si el punto del mapa está bien."); setOcupado(false); return; }
     try {
       const d = ultima.current;
-      const { lat, lng, horarios: h, puntoAprox, ...resto } = d;
+      const { lat, lng, horarios: h, puntoAprox, dentro, ...resto } = d;
       const fila = { ...Object.fromEntries(Object.entries(resto).filter(([, v]) => v)), name: d.name.trim(), type: tipo, subtipo: subtipo || undefined, category: tipo === "profesional" ? "" : etiqueta,
-        provincia: "Mendoza", plan: "Básico", ...(lat ? { lat, lng } : {}), ...(Object.keys(h || {}).length ? { horarios: h } : {}) };
+        provincia: "Mendoza", plan: "Básico", ...(lat ? { lat, lng } : {}), ...(Object.keys(h || {}).length ? { horarios: h } : {}),
+        ...(!dentro ? {} : tipo === "profesional" ? comoSede(dentro, d.address) : { dentro }) };
       const r = await api("admin/importar", { method: "POST", admin: true, body: { tipo: tipo === "profesional" ? "profesionales" : tipo === "centro" ? "lugares" : "negocios", filas: [fila] } });
-      setGuardada(r.id); syncDirectorio(); onGuardada?.();
+      setGuardada(r.id); syncDirectorio(true); onGuardada?.();
     } catch (x) { setMsg(`No se pudo guardar: ${x.message}`); }
     setOcupado(false);
   };
@@ -173,6 +176,8 @@ function Borrador({ b, fichas, cambiar, sacar, onGuardada }) {
         <L t="Zona o departamento"><input {...campoDireccion(punto)} className={inp} value={d.zone} onChange={(e) => set("zone", e.target.value)} list="departamentos-carga" placeholder="Ej: Godoy Cruz" /></L>
         <L t="Teléfono"><input className={inp} value={d.phone} onChange={(e) => set("phone", e.target.value)} /></L>
       </div>
+      <DentroDe valor={d.dentro} onChange={(v) => set("dentro", v)} lugares={lugaresPara(null, fichas)} ubicacion={d} admin
+        onElegir={(l) => cambiar((x) => ({ datos: { ...x.datos, ...completarUbicacion(x.datos, l) } }))} onUbicacion={(u) => cambiar((x) => ({ datos: { ...x.datos, ...u, ...(u.lat ? { puntoAprox: false } : {}) } }))} />
       <datalist id="departamentos-carga">{DEPARTAMENTOS.map((x) => <option key={x} value={x} />)}</datalist>
       {otros.length > 0 && <p className="text-sm break-words">{otros.map(([k, v], i) => <span key={k}>{i > 0 && " · "}<b>{k}:</b> {v}</span>)}</p>}
       {d.bio && <p className="text-sm text-slate-500 line-clamp-2">{d.bio}</p>}

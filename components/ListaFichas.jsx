@@ -8,7 +8,7 @@ import { PLANES } from "../lib/planes";
 import { NUEVAS } from "../lib/lugares";
 import CargarDesdeLink from "./CargarDesdeLink";
 
-const SUBTIPOS = { hospital: "Hospital", clinica: "Clínica", salita: "Salita / CAPS", centro: "Centro médico", vacunatorio: "Vacunatorio", geriatrico: "Geriátrico", maternidad: "Maternidad", consultorio: "Consultorio", guardia: "Guardia", laboratorio: "Laboratorio", farmacia: "Farmacia", optica: "Óptica", ortopedia: "Ortopedia", insumos: "Insumos médicos" };
+const SUBTIPOS = { hospital: "Hospital", clinica: "Clínica", salita: "Salita / CAPS", centro: "Centro médico", vacunatorio: "Vacunatorio", geriatrico: "Geriátrico", maternidad: "Maternidad", consultorio: "Consultorio", guardia: "Guardia", laboratorio: "Laboratorio", farmacia: "Farmacia", optica: "Óptica", ortopedia: "Ortopedia", insumos: "Insumos médicos", shopping: "Centro comercial" };
 
 // Crear una ficha nueva y abrir el editor completo (ubicación, contactos, web, horarios, fotos, productos).
 function NuevaFicha({ lista }) {
@@ -18,7 +18,7 @@ function NuevaFicha({ lista }) {
   const [op, setOp] = useState(0);
   useEffect(() => {
     const n = new URLSearchParams(window.location.search).get("nuevo"); if (!n) return;
-    const i = ops.findIndex(([t, sub]) => sub === n || (n === "otro" && t === "servicio") || (n === "profesional" && t === "profesional"));
+    const i = ops.findIndex(([t, sub]) => sub === n || (n === "otro" && t === "servicio" && !sub) || (n === "profesional" && t === "profesional"));
     setOp(Math.max(0, i)); setAbierto(true);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [err, setErr] = useState("");

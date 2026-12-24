@@ -100,7 +100,14 @@ function ficha(string $id): ?array {
   $f = ubicar($f);
   $d = json_decode((string)($f['datos'] ?? ''), true) ?: [];
   unset($f['datos']);
-  return array_merge($d, $f);
+  $f = array_merge($d, $f);
+  // Dentro de otro lugar: el nombre y el link salen de la ficha de ese lugar, si tiene
+  if ($f['tipo'] === 'profesional' || !is_array($f['dentro'] ?? null) || ($f['venta']['local'] ?? null) === false) unset($f['dentro']);
+  elseif (!empty($f['dentro']['id'])) {
+    $q = $pdo->prepare('SELECT nombre FROM entidades WHERE id = ?'); $q->execute([(int)$f['dentro']['id']]); $l = $q->fetchColumn();
+    if ($l !== false) $f['dentro']['nombre'] = $l; else $f['dentro']['id'] = null;
+  }
+  return $f;
 }
 // Datos de prueba (demo: true): se ven en el sitio pero Google no los indexa ni van al sitemap
 function es_demo(array $e): bool { return !empty($e['demo']) && $e['demo'] !== 'false'; }
@@ -112,6 +119,7 @@ function ficha_meta(string $id, array $e): array {
   $guia = $e['tipo'] === 'farmacia' ? 'Farmacias' : (SUBTIPOS[$e['subtipo'] ?? ''][0] ?? $e['categoria']);
   $titulo = corto($e['nombre'] . ' · ' . $cat . ($e['zona'] ? ' en ' . $e['zona'] : ''), 60) . ' | Salud Argentina';
   $extra = [];
+  if (!empty($e['dentro']['nombre'])) $extra[] = 'en ' . implode(', ', array_filter([$e['dentro']['nombre'], $e['dentro']['detalle'] ?? '']));
   if (!empty($e['direccion'])) $extra[] = 'Dirección: ' . $e['direccion'];
   if (!empty($e['horarios']) || !empty($e['hours'])) $extra[] = 'horarios';
   if (!empty($e['insurances'])) $extra[] = 'obras sociales';
@@ -123,6 +131,7 @@ function ficha_meta(string $id, array $e): array {
   if (!empty($e['direccion']) || $lugar) $j['address'] = array_filter(['@type' => 'PostalAddress', 'streetAddress' => $e['direccion'] ?? null,
     'addressLocality' => $e['zona'] ?? null, 'addressRegion' => $e['provincia'] ?? null, 'addressCountry' => 'AR']);
   if (is_numeric($e['lat'] ?? null) && is_numeric($e['lng'] ?? null)) $j['geo'] = ['@type' => 'GeoCoordinates', 'latitude' => (float)$e['lat'], 'longitude' => (float)$e['lng']];
+  if (!empty($e['dentro']['nombre'])) $j['containedInPlace'] = ['@type' => 'Place', 'name' => $e['dentro']['nombre']] + (!empty($e['dentro']['id']) ? ['url' => base() . '/ficha/e' . (int)$e['dentro']['id'] . '/'] : []);
   $fotos = array_values(array_filter((array)($e['fotos'] ?? []), 'is_string'));
   if ($fotos) $j['image'] = array_map(fn($f) => str_starts_with($f, 'http') ? $f : base() . $f, array_slice($fotos, 0, 5));
   if (preg_match('/24\s*h/i', (string)($e['hours'] ?? ''))) {

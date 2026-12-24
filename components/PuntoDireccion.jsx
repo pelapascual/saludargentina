@@ -99,7 +99,10 @@ const PuntoDireccion = forwardRef(function PuntoDireccion({ direccion, zona, pro
     });
     return () => { fuera = true; turno.current++; mapa.current?.remove(); mapa.current = null; marca.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { dibujar(!!auto.current); }, [lat, lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (lat && aMano()) { turno.current++; setAviso(null); } // lo puso otro campo («Está dentro de…», un link): el aviso anterior ya no vale
+    dibujar(!!auto.current);
+  }, [lat, lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const aca = () => navigator.geolocation?.getCurrentPosition((p) => { marcar(p.coords.latitude, p.coords.longitude); mapa.current?.setView([p.coords.latitude, p.coords.longitude], 17, { animate: false }); },
     () => setAviso({ tipo: "error", texto: "No pudimos ver tu ubicación. Revisá el permiso del navegador o marcá el punto en el mapa" }));

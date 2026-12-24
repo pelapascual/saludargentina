@@ -12,6 +12,7 @@ import Compartir from "../../components/Compartir";
 import FarmaciasDeTurno from "../../components/FarmaciasDeTurno";
 import { useOrden, ordenar, km, distanciaTexto, precioDe } from "../../lib/cerca";
 import { localidad, enLocalidad, listaLocalidades } from "../../lib/zonas";
+import { dentroDe } from "../../lib/dentro";
 import { rubrosDe } from "../../lib/rubros";
 import BarraOrden, { claseChip, claseSelect } from "../../components/BarraOrden";
 import Deslizar from "../../components/Deslizar";
@@ -29,6 +30,7 @@ import { entender, ordenados } from "../../lib/busqueda";
 
 // Resultados de la guía: especialistas y lugares por separado, porque un consultorio
 // puede ofrecer una especialidad sin tener a sus profesionales cargados (y al revés).
+const dentroTexto = (e, data) => { const d = dentroDe(e, data.entities); return d && `En ${d.nombre}`; };
 const capaLabel = (k) => (CAPAS.find((c) => c[0] === k) || [])[1];
 
 const TIPOS = [["todo", "Todo"], ["profesionales", "Profesionales y especialidades"], ["lugares", "Clínicas y centros"], ["hospitales", "Hospitales"], ["maternidades", "Maternidades"], ["farmacias", "Farmacias"], ["servicios", "Comercios y servicios"], ["productos", "Productos"]];
@@ -184,10 +186,10 @@ export default function Buscar() {
           {maternidades.map((e) => <Tarjeta key={e.id} item={e} href={`/ficha/e${e.id}`} titulo={e.name} sub={[capaLabel(capaDe(e)), e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
         </Grupo>}
         {ver("lugares") && <Grupo titulo={deTurno ? t("Clínicas y centros con guardia") : tipo === "todo" ? t("Clínicas, hospitales y centros") : t("Clínicas y centros")} n={lugares.length} vacio={t("No encontramos lugares con eso.")}>
-          {lugares.map((e) => <Tarjeta key={e.id} item={e} href={`/ficha/e${e.id}`} titulo={e.name} sub={[capaLabel(capaDe(e)), e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
+          {lugares.map((e) => <Tarjeta key={e.id} item={e} href={`/ficha/e${e.id}`} titulo={e.name} sub={[capaLabel(capaDe(e)), e.category, dentroTexto(e, data), e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
         </Grupo>}
         {ver("servicios") && (servicios.length > 0 || tipo === "servicios") && <Grupo titulo={t("Comercios y servicios")} n={servicios.length} vacio={t("No encontramos negocios con esos filtros.")}>
-          {servicios.map((e) => <Tarjeta key={e.id} item={e} href={`/ficha/e${e.id}`} titulo={e.name} sub={[e.category, e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
+          {servicios.map((e) => <Tarjeta key={e.id} item={e} href={`/ficha/e${e.id}`} titulo={e.name} sub={[e.category, dentroTexto(e, data), e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
         </Grupo>}
         {!soloFarm && (productos.length > 0 || tipo === "productos") && gruposProd.map(([titulo, l]) => (
           <Grupo key={titulo} titulo={titulo} n={l.length} vacio={t(donde || rubro || entrega ? "No encontramos productos con esos filtros." : "No encontramos productos con eso. Probá en el Market.")}>

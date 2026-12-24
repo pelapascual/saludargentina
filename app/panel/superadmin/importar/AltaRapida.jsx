@@ -3,9 +3,11 @@
 import { useMemo, useRef, useState } from "react";
 import { Card, Tag } from "../../../../components/PanelLayout";
 import CategoriaSelect from "../../../../components/CategoriaSelect";
+import DentroDe from "../../../../components/DentroDe";
 import Etiquetas from "../../../../components/Etiquetas";
 import PuntoDireccion, { campoDireccion, esperarPuntos } from "../../../../components/PuntoDireccion";
 import { api, hasAdminToken, syncDirectorio } from "../../../../lib/api";
+import { comoSede, completarUbicacion, lugaresPara } from "../../../../lib/dentro";
 import { loadAppData } from "../../../../lib/store";
 
 // Alta rápida de un negocio o lugar. No entra a Instagram ni a Google Maps: vos copiás el texto
@@ -17,7 +19,7 @@ const TIPOS = [
   ["lugares", "Lugar de salud (clínica, farmacia...)", "centro"],
   ["profesionales", "Profesional", "profesional"],
 ];
-const VACIO = { nombre: "", category: "", phone: "", whatsapp: "", address: "", zone: "", localidad: "", provincia: "Mendoza", web: "", instagram: "", email: "", maps: "", lat: "", lng: "", facebook: "", bio: "", tags: [] };
+const VACIO = { nombre: "", category: "", phone: "", whatsapp: "", address: "", zone: "", localidad: "", provincia: "Mendoza", web: "", instagram: "", email: "", maps: "", lat: "", lng: "", facebook: "", bio: "", tags: [], dentro: null };
 const norm = (t) => (t || "").toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
 const PROVS = ["Buenos Aires", "CABA", "Catamarca", "Chaco", "Chubut", "Córdoba", "Corrientes", "Entre Ríos", "Formosa", "Jujuy", "La Pampa", "La Rioja", "Mendoza", "Misiones", "Neuquén", "Río Negro", "Salta", "San Juan", "San Luis", "Santa Cruz", "Santa Fe", "Santiago del Estero", "Tierra del Fuego", "Tucumán"];
 
@@ -85,6 +87,7 @@ export default function AltaRapida() {
   const data = useMemo(() => (typeof window === "undefined" ? {} : loadAppData()), [hecho]);
   const sugeridas = useMemo(() => (data.entities || []).flatMap((e) => e.tags || []), [data]);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
+  const ubicar = (u) => setF((x) => ({ ...x, ...u, ...(u.zone ? { localidad: u.zone } : {}) }));
   const completar = (r) => {
     const llenados = Object.keys(r).filter((k) => r[k] && !f[k]);
     setF((x) => { const n = { ...x }; Object.keys(r).forEach((k) => { if (r[k] && !x[k]) n[k] = r[k]; }); return n; });
@@ -124,9 +127,10 @@ export default function AltaRapida() {
       const f = ultima.current;
       const fila = { nombre: f.nombre.trim(), category: f.category, phone: f.phone, whatsapp: (f.whatsapp || "").replace(/\D/g, "") || undefined, address: f.address, zone: f.zone || f.localidad,
         localidad: f.localidad, provincia: f.provincia, web: f.web || undefined, instagram: f.instagram || undefined, email: f.email || undefined, maps: f.maps || undefined, facebook: f.facebook || undefined, bio: f.bio || undefined,
-        lat: f.lat ? Number(f.lat) : undefined, lng: f.lng ? Number(f.lng) : undefined, tags: f.tags.length ? f.tags : undefined, plan: "Básico", altaRapida: true };
+        lat: f.lat ? Number(f.lat) : undefined, lng: f.lng ? Number(f.lng) : undefined, tags: f.tags.length ? f.tags : undefined, plan: "Básico", altaRapida: true,
+        ...(!f.dentro ? {} : tipo === "profesionales" ? comoSede(f.dentro, f.address) : { dentro: f.dentro }) };
       const r = await api("admin/importar", { method: "POST", admin: true, body: { tipo, filas: [fila] } });
-      await syncDirectorio();
+      await syncDirectorio(true);
       setHecho({ nombre: fila.nombre, id: r.id }); setF({ ...VACIO, provincia: f.provincia }); setVuelta((n) => n + 1); setLink(""); setTexto("");
     } catch (x) { setAviso(`No se pudo guardar (${x.message}).`); }
     setGuardando(false);
@@ -187,6 +191,8 @@ export default function AltaRapida() {
           <L t="Dirección" ancho><input {...campoDireccion(punto)} className={inp} value={f.address} onChange={(e) => set("address", e.target.value)} placeholder="Av. San Martín 1200" /></L>
           <L t="Localidad / zona"><input {...campoDireccion(punto)} className={inp} value={f.localidad} onChange={(e) => { set("localidad", e.target.value); set("zone", e.target.value); }} placeholder="Ciudad" /></L>
           <L t="Provincia"><select className={inp} value={f.provincia} onChange={(e) => set("provincia", e.target.value)}>{PROVS.map((p) => <option key={p}>{p}</option>)}</select></L>
+          <div className="sm:col-span-2"><DentroDe valor={f.dentro} onChange={(v) => set("dentro", v)} lugares={lugaresPara(null, data.entities)} ubicacion={f} admin
+            onElegir={(l) => ubicar(completarUbicacion(f, l))} onUbicacion={ubicar} /></div>
           <div className="sm:col-span-2"><PuntoDireccion key={vuelta} ref={punto} direccion={f.address} zona={f.localidad} provincia={f.provincia} lat={Number(f.lat) || null} lng={Number(f.lng) || null}
             onCambio={(u) => setF((x) => ({ ...x, ...u, ...(u.zone ? { localidad: u.zone } : {}) }))} /></div>
           <L t="WhatsApp"><input className={inp} value={f.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="2615550000" /></L>
