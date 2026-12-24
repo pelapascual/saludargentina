@@ -139,18 +139,8 @@ export default function Remedios() {
               : <><p className="text-base">Te avisamos con un mensaje en el teléfono a la hora de cada remedio.</p>
                 <button className="min-h-[52px] px-6 rounded-xl text-lg font-extrabold bg-noche text-white dark:bg-menta dark:text-noche w-full sm:w-fit" disabled={push.cargando || !lista.length} onClick={() => (push.ok ? cambiarPush(true) : pedirPermiso())}>{lista.length ? "Avisarme" : "Primero cargá un remedio"}</button></>}
           {push.msg && <p className="text-sm">{push.msg}</p>}
-          <details className="border-t border-slate-100 dark:border-slate-800 pt-3">
-            <summary className="cursor-pointer text-base font-bold text-celeste-600 min-h-[44px] flex items-center">Más opciones de aviso</summary>
-            <div className="mt-3 space-y-3">
-          {permiso === "granted" && <p className="text-sm">Con la web o la app abiertas te avisamos a cada hora, y otra vez a los 15 minutos si no lo marcaste.</p>}
-          {permiso === "default" && !push.ok && <button className={btn(false)} onClick={pedirPermiso}>Activar avisos con la app abierta</button>}
-          {permiso === "no" && <p className="text-sm text-slate-500">Este navegador no permite notificaciones. Usá la opción del calendario.</p>}
-          {permiso === "granted" && <button className={btn(false)} onClick={async () => {
-            const ok = await avisar("Prueba de aviso", `Así te va a llegar el recordatorio · ${new Date().toTimeString().slice(0, 5)}`);
-            setPush((p) => ({ ...p, msg: ok ? "Aviso enviado. Si no lo ves, revisá que el teléfono permita notificaciones del navegador y que no esté en «No molestar»." : "El navegador no dejó mostrar el aviso. Revisá el permiso de notificaciones del sitio (el candado junto a la dirección)." }));
-          }}>Probar un aviso</button>}
           <div className="border-t border-slate-100 dark:border-slate-800 pt-3 text-sm">
-            <b>Avisos por mail</b>
+            <b>Avisos por mail</b> <span className="text-slate-500">(se activan aparte de los del teléfono)</span>
             {mail.estado === "sin-cuenta" && <p>Para recibirlos por mail, <a href="/registro/" className="font-bold text-celeste-600">creá una cuenta o ingresá</a>.</p>}
             {mail.estado === "off" && <><p>Te mandamos un mail a la hora de cada toma{mail.email ? ` a ${mail.email}` : ""}. El mail no dice qué remedio es: al servidor solo llegan tus horarios, nunca los nombres.</p>
               {mail.superadmin && !mail.email && <label className="grid gap-1 mt-2">Estás como superadmin: escribí tu mail<input type="email" value={mailAdmin} onChange={(e) => setMailAdmin(e.target.value)} className={inp} placeholder="tu mail" /></label>}
@@ -161,6 +151,16 @@ export default function Remedios() {
             {mail.estado === "baja" && <p><Tag tone="celeste">Listo</Tag> Ya no te vamos a mandar avisos por mail.</p>}
             {mail.estado === "error" && <p className="text-red-700">{mail.error}</p>}
           </div>
+          <details className="border-t border-slate-100 dark:border-slate-800 pt-3">
+            <summary className="cursor-pointer text-base font-bold text-celeste-600 min-h-[44px] flex items-center">Más opciones de aviso</summary>
+            <div className="mt-3 space-y-3">
+          {permiso === "granted" && <p className="text-sm">Con la web o la app abiertas te avisamos a cada hora, y otra vez a los 15 minutos si no lo marcaste.</p>}
+          {permiso === "default" && !push.ok && <button className={btn(false)} onClick={pedirPermiso}>Activar avisos con la app abierta</button>}
+          {permiso === "no" && <p className="text-sm text-slate-500">Este navegador no permite notificaciones. Usá la opción del calendario.</p>}
+          {permiso === "granted" && <button className={btn(false)} onClick={async () => {
+            const ok = await avisar("Prueba de aviso", `Así te va a llegar el recordatorio · ${new Date().toTimeString().slice(0, 5)}`);
+            setPush((p) => ({ ...p, msg: ok ? "Aviso enviado. Si no lo ves, revisá que el teléfono permita notificaciones del navegador y que no esté en «No molestar»." : "El navegador no dejó mostrar el aviso. Revisá el permiso de notificaciones del sitio (el candado junto a la dirección)." }));
+          }}>Probar un aviso</button>}
           <div className="border-t border-slate-100 dark:border-slate-800 pt-3">
             <p className="text-sm"><b>Avisos con la app cerrada</b> {push.on && <Tag tone="menta">Activados</Tag>}</p>
             {push.ok ? <>

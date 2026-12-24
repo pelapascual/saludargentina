@@ -8,6 +8,9 @@ import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
 const input = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm w-full";
 
 // Avisos automáticos (remedios) y prueba de mails. Mandar avisos a mano a todos llega más adelante.
+// El cron corre cada minuto: si no pasó por acá en los últimos 10, no está configurado o se cortó
+const cronAlDia = (iso) => !!iso && Date.now() - new Date(iso) < 10 * 60000;
+
 export default function Notificaciones() {
   const [rem, setRem] = useState(null);
   const [pm, setPm] = useState({ email: "", res: null, cargando: false });
@@ -23,7 +26,8 @@ export default function Notificaciones() {
           {rem?.ok && <div className="grid gap-2 text-sm">
             <p><b>{rem.dispositivos}</b> dispositivos con avisos activados. Solo se guardan horarios, nunca nombres de remedios.</p>
             <p>Avisos al celular, última revisión: {rem.ultimo ? <>{new Date(rem.ultimo).toLocaleString("es-AR")} {rem.ultimo_via === "web" ? <Tag tone="celeste">por una visita, falta el cron</Tag> : <Tag tone="menta">por el cron</Tag>}</> : <Tag tone="red">todavía no corrió</Tag>}</p>
-            <p>Avisos por mail, última revisión: {rem.mail ? <>{rem.mail.ultimo} {rem.mail.via === "web" ? <Tag tone="celeste">por una visita, falta el cron</Tag> : <Tag tone="menta">por el cron</Tag>} · {rem.mail.pendientes_hoy} horarios guardados</> : <Tag tone="red">todavía no corrió</Tag>}</p>
+            <p>Avisos por mail, última revisión: {rem.mail ? <>{rem.mail.ultimo} {cronAlDia(rem.mail.ultimo_cron) ? <Tag tone="menta">el cron funciona</Tag> : <Tag tone="red">falta el cron</Tag>} · {rem.mail.pendientes_hoy} horarios guardados</> : <Tag tone="red">todavía no corrió</Tag>}</p>
+            {rem.mail && <p>Último mail de remedios enviado: {rem.mail.ultimo_envio || "ninguno todavía"}{rem.mail.ultimo_fallo && <span className="text-red-700"> · último envío fallido: {rem.mail.ultimo_fallo}</span>}</p>}
             <p className="text-xs text-slate-500">Mientras alguien use el sitio, la web revisa los avisos una vez por minuto. Para que salgan a horario aunque nadie entre, en cPanel → Cron Jobs agregá estas dos líneas con frecuencia «Una vez por minuto» (* * * * *):</p>
             <code className="block text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 break-all select-all">{rem.cron}</code>
             <code className="block text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 break-all select-all">{rem.cron_mail}</code>
@@ -37,7 +41,7 @@ export default function Notificaciones() {
           {pm.res && !pm.res.error && <div className="text-sm grid gap-1">
             <p>{pm.res.enviado ? <Tag tone="menta">El servidor lo envió</Tag> : <Tag tone="red">El servidor no pudo enviarlo</Tag>} {pm.res.enviado && "Si no llega en 5 minutos (mirá spam), el problema es del correo del dominio."}</p>
             {!pm.res.mail_habilitado && <p className="text-red-700">La función de mail está deshabilitada en el hosting.</p>}
-            <p>Cron de remedios: {pm.res.cron ? `última vez ${pm.res.cron.ultimo} · enviados ${pm.res.cron.enviados} · fallidos ${pm.res.cron.fallos} · horarios activos ${pm.res.cron.pendientes_hoy}` : <span className="text-red-700">todavía no corrió nunca (revisá el comando en cPanel → Cron Jobs)</span>}</p>
+            <p>Cron de remedios: {pm.res.cron ? `${cronAlDia(pm.res.cron.ultimo_cron) ? "funciona" : "no está corriendo (lo reemplazan las visitas)"} · última revisión ${pm.res.cron.ultimo} · enviados ${pm.res.cron.enviados} · fallidos ${pm.res.cron.fallos} · horarios activos ${pm.res.cron.pendientes_hoy}` : <span className="text-red-700">todavía no corrió nunca (revisá el comando en cPanel → Cron Jobs)</span>}</p>
           </div>}
         </Card>
       </div>

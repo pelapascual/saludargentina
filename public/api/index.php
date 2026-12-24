@@ -891,12 +891,16 @@ switch ("$m $r") {
     [$uid, $email] = quien_recordatorios(true);
     tabla_recordatorios();
     $b = body();
+    // Al cambiar los horarios se guardan de nuevo: recordamos qué tomas ya se avisaron para no repetir el mail
+    $q = db()->prepare('SELECT hora, MAX(ultimo) FROM recordatorios_mail WHERE usuario_id = ? GROUP BY hora'); $q->execute([$uid]);
+    $avisadas = $q->fetchAll(PDO::FETCH_KEY_PAIR);
+    $ahora = new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires'));
     if ($uid === 0) db()->prepare('DELETE FROM recordatorios_mail WHERE usuario_id = 0')->execute();
     else db()->prepare('DELETE FROM recordatorios_mail WHERE usuario_id = ?')->execute([$uid]);
     if (empty($b['activo'])) out(['ok' => true, 'activo' => false]);
     if ($uid === 0 && !$email) fail('Escribí tu mail para recibir los avisos');
     $vistos = []; $baja = bin2hex(random_bytes(16));
-    $ins = db()->prepare('INSERT INTO recordatorios_mail (usuario_id, email, hora, dias, hasta, baja) VALUES (?,?,?,?,?,?)');
+    $ins = db()->prepare('INSERT INTO recordatorios_mail (usuario_id, email, hora, dias, hasta, ultimo, baja) VALUES (?,?,?,?,?,?,?)');
     foreach (array_slice((array)($b['horarios'] ?? []), 0, 40) as $h) {
       $hora = (string)($h['h'] ?? '');
       if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora)) continue;
@@ -904,7 +908,9 @@ switch ("$m $r") {
       sort($dias); $dias = $dias ? implode(',', $dias) : '0,1,2,3,4,5,6';
       $hasta = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($h['hasta'] ?? '')) ? $h['hasta'] : null;
       $k = "$hora|$dias|$hasta"; if (isset($vistos[$k])) continue; $vistos[$k] = 1;
-      $ins->execute([$uid, $uid === 0 ? $email : null, $hora, $dias, $hasta, $baja]);
+      // Horario nuevo: si la hora de hoy ya pasó, el primer aviso es el de la próxima toma
+      $ultimo = array_key_exists($hora, $avisadas) ? $avisadas[$hora] : ($hora < $ahora->format('H:i') ? $ahora : $ahora->modify('-1 day'))->format('Y-m-d');
+      $ins->execute([$uid, $uid === 0 ? $email : null, $hora, $dias, $hasta, $ultimo, $baja]);
     }
     out(['ok' => true, 'activo' => count($vistos) > 0, 'email' => $email]);
 
@@ -914,7 +920,7 @@ switch ("$m $r") {
     if (!$email) { tabla_recordatorios(); $q = db()->prepare('SELECT email FROM recordatorios_mail WHERE usuario_id = 0 AND email IS NOT NULL LIMIT 1'); $q->execute(); $email = (string)$q->fetchColumn(); }
     if (!$email) fail('Escribí tu mail para la prueba');
     $s = sesion();
-    $ok = mail_recordatorio($email, (string)($s['nombre'] ?? ''), date('H:i'), '', true);
+    $ok = mail_recordatorio($email, (string)($s['nombre'] ?? ''), (new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires')))->format('H:i'), '', true);
     out(['ok' => true, 'enviado' => $ok, 'email' => $email]);
 
   case 'POST recordatorios-baja':

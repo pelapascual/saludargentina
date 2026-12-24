@@ -10,40 +10,59 @@ function tabla_recordatorios(): void {
   if (!db()->query("SHOW COLUMNS FROM recordatorios_mail LIKE 'email'")->fetch()) db()->exec('ALTER TABLE recordatorios_mail ADD COLUMN email VARCHAR(190) NULL AFTER usuario_id');
 }
 
-// El mail del aviso: nunca dice qué remedio es
-function mail_recordatorio(string $email, string $nombre, string $hora, string $baja, bool $prueba = false): bool {
+// El mail del aviso: nunca dice qué remedio es. $atraso: minutos que pasaron desde la hora de la toma.
+function mail_recordatorio(string $email, string $nombre, string $hora, string $baja, bool $prueba = false, int $atraso = 0): bool {
   date_default_timezone_set('America/Argentina/Buenos_Aires');
   $nombre = trim($nombre) ?: 'Hola';
   $dias = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  $toma = time() - $atraso * 60;
   $texto = ($prueba ? "Este es un aviso de PRUEBA. Así te van a llegar los recordatorios.\n\n" : '')
-    . "$nombre, son las $hora: tenés un remedio para tomar.\n\n"
+    . ($atraso > 5
+      ? "$nombre, a las $hora tenías un remedio para tomar. Este aviso salió con demora: si ya lo tomaste, no lo tomes de nuevo.\n\n"
+      : "$nombre, son las $hora: tenés un remedio para tomar.\n\n")
     . "Marcalo como tomado en https://saludargentina.com.ar/panel/paciente/remedios/\n\n"
     . "Por tu privacidad, este mail no dice qué remedio es.\n"
     . ($baja ? "Para dejar de recibir estos avisos: https://saludargentina.com.ar/panel/paciente/remedios/?baja=$baja\n" : '');
   // Asunto distinto en cada mail (hora y fecha) para que no se agrupen en una sola conversación
-  return enviar_mail($email, ($prueba ? '[Prueba] ' : '') . "💊 Hora de tu remedio · $hora · {$dias[(int)date('w')]} " . date('d/m'), $texto);
+  return enviar_mail($email, ($prueba ? '[Prueba] ' : '') . "💊 Hora de tu remedio · $hora · {$dias[(int)date('w', $toma)]} " . date('d/m', $toma), $texto);
 }
 
-// Manda los mails de las tomas de los últimos 20 minutos que todavía no se avisaron hoy
+// Hasta cuántos minutos después de la hora todavía se manda el aviso
+const MAIL_VENTANA = 60;
+
+// Manda los mails de las tomas de la última hora que todavía no se avisaron. «ultimo» es el día de la última toma avisada.
 function mail_ronda(string $via = 'cron'): array {
   date_default_timezone_set('America/Argentina/Buenos_Aires');
   tabla_recordatorios();
-  $hoy = date('Y-m-d'); $dia = (int)date('w');
-  $ahora = date('H:i'); $desde = date('H:i', time() - 20 * 60);
-  $sql = 'SELECT r.id, r.hora, r.dias, r.baja, COALESCE(r.email, u.email) email, COALESCE(u.nombre, \'\') nombre FROM recordatorios_mail r LEFT JOIN usuarios u ON u.id = r.usuario_id
-          WHERE r.hora <= ? AND (r.ultimo IS NULL OR r.ultimo < ?) AND (r.hasta IS NULL OR r.hasta >= ?)';
-  $args = [$ahora, $hoy, $hoy];
-  if ($desde < $ahora) { $sql .= ' AND r.hora > ?'; $args[] = $desde; } // pasada la medianoche no filtramos el inicio
-  $q = db()->prepare($sql); $q->execute($args);
-  $marcar = db()->prepare('UPDATE recordatorios_mail SET ultimo = ? WHERE id = ?');
+  $ahora = new DateTimeImmutable(date('Y-m-d H:i')); $hoy = $ahora->format('Y-m-d'); $ayer = $ahora->modify('-1 day')->format('Y-m-d');
+  $q = db()->prepare('SELECT r.id, r.hora, r.dias, r.hasta, r.ultimo, r.baja, COALESCE(r.email, u.email) email, COALESCE(u.nombre, \'\') nombre FROM recordatorios_mail r LEFT JOIN usuarios u ON u.id = r.usuario_id
+          WHERE (r.ultimo IS NULL OR r.ultimo < ?) AND (r.hasta IS NULL OR r.hasta >= ?)');
+  $q->execute([$hoy, $ayer]);
+  // Primero marcamos y después mandamos: aunque el cron y una visita coincidan, sale un solo mail por toma
+  $marcar = db()->prepare('UPDATE recordatorios_mail SET ultimo = ? WHERE id = ? AND (ultimo IS NULL OR ultimo < ?)');
+  $desmarcar = db()->prepare('UPDATE recordatorios_mail SET ultimo = ? WHERE id = ?');
   $n = 0; $fallos = 0;
   foreach ($q->fetchAll() as $r) {
-    if (!$r['email'] || !in_array($dia, array_map('intval', explode(',', $r['dias'])), true)) continue;
-    $marcar->execute([$hoy, (int)$r['id']]); // primero marcamos: nunca dos mails por la misma toma
-    if (mail_recordatorio($r['email'], (string)$r['nombre'], $r['hora'], $r['baja'])) $n++; else $fallos++;
+    if (!$r['email']) continue;
+    // La toma puede ser de hoy o, pasada la medianoche, de anoche
+    foreach ([$hoy, $ayer] as $dia) {
+      $atraso = intdiv($ahora->getTimestamp() - strtotime("$dia {$r['hora']}"), 60);
+      if ($atraso < 0 || $atraso >= MAIL_VENTANA) continue;
+      if (($r['ultimo'] && $r['ultimo'] >= $dia) || ($r['hasta'] && $r['hasta'] < $dia)) continue;
+      if (!in_array((int)date('w', strtotime($dia)), array_map('intval', explode(',', $r['dias'])), true)) continue;
+      $marcar->execute([$dia, (int)$r['id'], $dia]);
+      if ($marcar->rowCount() !== 1) continue;
+      if (mail_recordatorio($r['email'], (string)$r['nombre'], $r['hora'], $r['baja'], false, $atraso)) { $n++; continue; }
+      $fallos++; $desmarcar->execute([$r['ultimo'], (int)$r['id']]); // no salió: se reintenta en la próxima ronda
+    }
   }
-  // Deja constancia de la última corrida (la muestra el superadmin en Notificaciones)
-  @file_put_contents(__DIR__ . '/cron-estado.json', json_encode(['ultimo' => date('d/m/Y H:i'), 'via' => $via, 'enviados' => $n, 'fallos' => $fallos, 'pendientes_hoy' => (int)db()->query('SELECT COUNT(*) FROM recordatorios_mail')->fetchColumn()]));
+  // Deja constancia de la última corrida (la muestra el superadmin en Notificaciones). El cron se anota aparte,
+  // porque las visitas también corren la ronda y si no taparían si el cron anda o no.
+  $f = __DIR__ . '/cron-estado.json'; $antes = json_decode((string)@file_get_contents($f), true) ?: []; $ts = date('d/m/Y H:i');
+  @file_put_contents($f, json_encode(['ultimo' => $ts, 'via' => $via, 'enviados' => $n, 'fallos' => $fallos,
+    'ultimo_cron' => $via === 'cron' ? date('c') : ($antes['ultimo_cron'] ?? null),
+    'ultimo_envio' => $n ? $ts : ($antes['ultimo_envio'] ?? null), 'ultimo_fallo' => $fallos ? $ts : ($antes['ultimo_fallo'] ?? null),
+    'pendientes_hoy' => (int)db()->query('SELECT COUNT(*) FROM recordatorios_mail')->fetchColumn()]), LOCK_EX);
   return ['enviados' => $n, 'fallos' => $fallos];
 }
 
@@ -54,10 +73,11 @@ function avisos_al_salir(): void {
   $lock = @fopen(__DIR__ . '/avisos.lock', 'c'); if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return;
   @touch($f);
   if (function_exists('litespeed_finish_request')) litespeed_finish_request(); elseif (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+  // Por separado: si fallan los avisos al celular, los mails salen igual
+  try { mail_ronda('web'); } catch (Throwable $e) { error_log('avisos_al_salir (mail): ' . $e->getMessage()); }
   try {
     $r = push_ronda();
     @file_put_contents(__DIR__ . '/push-estado.json', json_encode(['ultimo' => date('c'), 'via' => 'web'] + $r));
-    mail_ronda('web');
-  } catch (Throwable $e) { error_log('avisos_al_salir: ' . $e->getMessage()); }
+  } catch (Throwable $e) { error_log('avisos_al_salir (push): ' . $e->getMessage()); }
   flock($lock, LOCK_UN);
 }
