@@ -9,7 +9,7 @@ import { loadAppData } from "../lib/store";
 import { comoSede, completarUbicacion, lugaresPara } from "../lib/dentro";
 import { DEPARTAMENTOS } from "../lib/departamentos";
 import { filasHorario } from "../lib/horarios";
-import { TIPOS_LUGAR, armarPropuesta, claveTipo, completarFicha, guardarPase, parecidas, sugerirTipo, sumarOpcion } from "../lib/lugares";
+import { TIPOS_LUGAR, armarPropuesta, claveTipo, completarFicha, faltantes, guardarPase, parecidas, sugerirTipo, sumarOpcion } from "../lib/lugares";
 
 const BORRADORES = "salud_borradores_v1";
 const MAX = 10;
@@ -24,6 +24,16 @@ function Caja({ children }) {
   return <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-l-4 border-l-menta dark:border-l-menta rounded-2xl p-5 flex flex-col gap-3">{children}</section>;
 }
 const Titulo = ({ children }) => <h2 className="font-extrabold flex items-center gap-2"><Zap className="w-5 h-5 shrink-0" /> {children}</h2>;
+
+// Qué faltó y de dónde sacarlo
+function Falta({ lista, maps }) {
+  if (!lista.length) return null;
+  return (
+    <p className="text-sm bg-amber-50 text-amber-900 rounded-xl p-3">
+      <b>No encontré: {lista.join(", ")}.</b> {maps ? <>Google no deja copiar esos datos automáticamente. <a href={maps} target="_blank" rel="noopener noreferrer" className="font-bold underline">Miralos en Google Maps</a> y cargalos a mano, o probá con la web del negocio.</> : "Probá con la web del negocio o cargalos a mano."}
+    </p>
+  );
+}
 
 function Opciones({ lista, onElegir }) {
   return (
@@ -122,7 +132,7 @@ function Borrador({ b, fichas, cambiar, sacar, onGuardada }) {
     if (!d.name.trim()) { setMsg("Falta el nombre."); return; }
     setOcupado(true); setMsg("");
     try {
-      const { lat, lng, horarios: h, dentro, ...resto } = d;
+      const { lat, lng, horarios: h, puntoAprox, dentro, ...resto } = d;
       const fila = { ...Object.fromEntries(Object.entries(resto).filter(([, v]) => v)), name: d.name.trim(), type: tipo, subtipo: subtipo || undefined, category: tipo === "profesional" ? "" : etiqueta,
         provincia: "Mendoza", plan: "Básico", ...(lat ? { lat, lng } : {}), ...(Object.keys(h || {}).length ? { horarios: h } : {}),
         ...(!dentro ? {} : tipo === "profesional" ? comoSede(dentro, d.address) : { dentro }) };
@@ -163,7 +173,7 @@ function Borrador({ b, fichas, cambiar, sacar, onGuardada }) {
         <L t="Teléfono"><input className={inp} value={d.phone} onChange={(e) => set("phone", e.target.value)} /></L>
       </div>
       <DentroDe valor={d.dentro} onChange={(v) => set("dentro", v)} lugares={lugaresPara(null, fichas)} ubicacion={d} admin
-        onElegir={(l) => cambiar((x) => ({ datos: { ...x.datos, ...completarUbicacion(x.datos, l) } }))} onUbicacion={(u) => cambiar((x) => ({ datos: { ...x.datos, ...u } }))} />
+        onElegir={(l) => cambiar((x) => ({ datos: { ...x.datos, ...completarUbicacion(x.datos, l) } }))} onUbicacion={(u) => cambiar((x) => ({ datos: { ...x.datos, ...u, ...(u.lat ? { puntoAprox: false } : {}) } }))} />
       <datalist id="departamentos-carga">{DEPARTAMENTOS.map((x) => <option key={x} value={x} />)}</datalist>
       {otros.length > 0 && <p className="text-sm break-words">{otros.map(([k, v], i) => <span key={k}>{i > 0 && " · "}<b>{k}:</b> {v}</span>)}</p>}
       {d.bio && <p className="text-sm text-slate-500 line-clamp-2">{d.bio}</p>}
@@ -171,9 +181,10 @@ function Borrador({ b, fichas, cambiar, sacar, onGuardada }) {
       {d.lat ? (
         <div className="flex flex-col gap-2">
           <MiniMap key={`${d.lat},${d.lng}`} lat={d.lat} lng={d.lng} label={d.name} height={180} />
-          <p className="text-sm">¿El punto está bien? <button type="button" onClick={() => cambiar((x) => ({ datos: { ...x.datos, lat: null, lng: null } }))} className="font-bold underline py-1">No, sacalo</button></p>
+          <p className="text-sm">{d.puntoAprox ? "El punto es aproximado: está en la cuadra. ¿Sirve?" : "¿El punto está bien?"} <button type="button" onClick={() => cambiar((x) => ({ datos: { ...x.datos, lat: null, lng: null } }))} className="font-bold underline py-1">No, sacalo</button></p>
         </div>
       ) : b.opciones.length === 0 && <p className="text-sm text-slate-500">Sin punto en el mapa. Lo podés buscar de nuevo o marcarlo después de guardar.</p>}
+      {b.opciones.length === 0 && <Falta lista={faltantes(d)} maps={d.maps} />}
       {msg && <p role="alert" className="text-sm font-bold">{msg}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={guardar} disabled={ocupado} className={btn}>{ocupado ? "Un momento..." : "Guardar ficha"}</button>
@@ -189,16 +200,18 @@ export function CompletarDesdeLink({ ficha, onCompletar }) {
   const [ocupado, setOcupado] = useState(false);
   const [opciones, setOpciones] = useState([]);
   const [msg, setMsg] = useState("");
+  const [falta, setFalta] = useState(null);
   const aplicar = (datos) => {
     const n = onCompletar(datos); setOpciones([]);
+    setFalta({ lista: faltantes(completarFicha(ficha, datos).ficha), maps: datos.maps });
     setMsg(n.length ? `Completé: ${n.join(", ")}. Revisalo y tocá «Guardar cambios».` : "No trajo nada nuevo: esos datos ya estaban en la ficha.");
   };
   const buscar = async (e) => {
-    e.preventDefault(); setOcupado(true); setMsg(""); setOpciones([]);
+    e.preventDefault(); setOcupado(true); setMsg(""); setOpciones([]); setFalta(null);
     try {
       const p = await traer(linea.trim());
       const { name, ...resto } = p.datos;
-      const trajo = Object.entries(resto).some(([k, v]) => k !== "maps" && (k === "horarios" ? Object.keys(v).length : v));
+      const trajo = Object.entries(resto).some(([k, v]) => k !== "maps" && k !== "puntoAprox" && (k === "horarios" ? Object.keys(v).length : v));
       if (trajo) aplicar(p.datos);
       if (p.opciones.length) setOpciones(p.opciones);
       else if (!trajo) setMsg("No encontré ese lugar. Probá con la web del negocio o con la dirección.");
@@ -215,6 +228,7 @@ export function CompletarDesdeLink({ ficha, onCompletar }) {
       {ficha.name && !linea && <button type="button" onClick={() => setLinea(ficha.name)} className="self-start text-sm font-bold underline py-1">Buscar «{ficha.name}»</button>}
       {opciones.length > 0 && <Opciones lista={opciones} onElegir={(o) => aplicar(sumarOpcion({}, o))} />}
       {msg && <p role="status" className="text-sm font-bold">{msg}</p>}
+      {falta && <Falta {...falta} />}
       <p className="text-xs text-slate-500">Completa solo lo que está vacío y no guarda hasta que toques «Guardar cambios». El punto del mapa sale de {FUENTE}.</p>
     </Caja>
   );
