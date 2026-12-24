@@ -188,3 +188,23 @@ function horario_schema(array $o): string {
   }
   return implode('; ', array_filter((array)($o['openingHours'] ?? []), 'is_string'));
 }
+
+// «Está dentro de…»: { id, nombre, detalle } listo para guardar, o null si no está dentro de otro lugar.
+// $propia: la ficha que se está editando. No puede estar adentro de sí misma, ni de algo que está adentro de ella.
+function dentro_limpio($x, int $propia = 0): ?array {
+  if (!is_array($x)) return null;
+  $t = fn($k, $n) => mb_substr(trim(is_scalar($x[$k] ?? null) ? (string)$x[$k] : ''), 0, $n);
+  $nombre = $t('nombre', 190); $id = is_numeric($x['id'] ?? null) ? (int)$x['id'] : 0;
+  if ($id) {
+    $q = db()->prepare("SELECT nombre, datos FROM entidades WHERE id = ? AND tipo <> 'profesional'");
+    $q->execute([$id]); $lugar = $q->fetch();
+    if ($lugar) $nombre = $lugar['nombre'];
+    for ($sube = $id, $fila = $lugar, $i = 0; $propia && $sube && $i < 10; $i++) {
+      if ($sube === $propia) fail($i ? "«{$nombre}» ya figura dentro de esta ficha: no puede ser al revés también" : 'Un lugar no puede estar dentro de sí mismo');
+      $sube = $fila ? (int)((json_decode((string)$fila['datos'], true) ?: [])['dentro']['id'] ?? 0) : 0;
+      if ($sube) { $q->execute([$sube]); $fila = $q->fetch(); }
+    }
+    if (!$lugar) $id = 0; // esa ficha ya no existe: queda el nombre
+  }
+  return $nombre === '' ? null : ['id' => $id ?: null, 'nombre' => $nombre, 'detalle' => $t('detalle', 120)];
+}

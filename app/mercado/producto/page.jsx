@@ -11,6 +11,7 @@ import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
 import { useT } from "../../../lib/i18n";
 import { km, distanciaTexto, precioDe, ordenar, useOrden } from "../../../lib/cerca";
 import { linkLlamar } from "../../../lib/contacto";
+import { dentroDe, textoDentro } from "../../../lib/dentro";
 import { linkCompra, localidadCercana, mismoProducto, porCercania, soloOnline, textoEnvio, ventaDe, whatsappProducto } from "../../../lib/venta";
 import Envio from "../../../components/Envio";
 import { estadoStock, vendedorDe, caracteristicas, grupoDe, GRUPOS, necesitaReceta } from "../../../lib/productoCampos";
@@ -75,7 +76,7 @@ export default function Producto() {
                 </div>
                 {c && (envio || !soloOnline(c)) && (
                   <ul className="grid gap-1.5 text-sm">
-                    {!soloOnline(c) && <li className="flex items-start gap-2"><MapPin className="w-4 h-4 shrink-0 mt-0.5 text-celeste-600 dark:text-celeste" /><span><b>{c.type === "profesional" ? "Dónde atiende" : "En el local"}</b>{[c.address, c.zone].filter(Boolean).length > 0 && ` · ${[c.address, c.zone].filter(Boolean).join(", ")}`}{dist != null && ` · ${distanciaTexto(t, c, dist)}`}</span></li>}
+                    {!soloOnline(c) && <li className="flex items-start gap-2"><MapPin className="w-4 h-4 shrink-0 mt-0.5 text-celeste-600 dark:text-celeste" /><span><b>{c.type === "profesional" ? "Dónde atiende" : "En el local"}</b>{[textoDentro(dentroDe(c, data.entities)), c.address, c.zone].filter(Boolean).map((x, i) => (i ? `, ${x}` : ` · ${x}`)).join("")}{dist != null && ` · ${distanciaTexto(t, c, dist)}`}</span></li>}
                     {envio && <li className="flex items-start gap-2"><Truck className="w-4 h-4 shrink-0 mt-0.5 text-celeste-600 dark:text-celeste" /><span><b>{envio}</b>{ventaDe(c).costo && ` · ${ventaDe(c).costo}`}</span></li>}
                   </ul>
                 )}

@@ -4,6 +4,7 @@ import { TILE_URL, TILE_ATTR } from "../lib/leaflet";
 import Deslizar from "./Deslizar";
 import Columnas, { useColumnas, gridCols } from "./Columnas";
 import { esInfantil, esMaternidad } from "../lib/infantil";
+import { dentroDe, textoDentro } from "../lib/dentro";
 import { zonaCanonica } from "../lib/zonas";
 import { agruparPines, ZOOM_SIN_GRUPOS } from "../lib/agruparPines";
 import { entender, enZona } from "../lib/busqueda";
@@ -38,7 +39,7 @@ export function capaDe(e) {
   if (e.subtipo) {
     if (CAPAS.some(([k]) => k === e.subtipo)) return e.subtipo;
     if (e.subtipo === "maternidad") return "clinica";
-    return ["optica", "ortopedia", "insumos"].includes(e.subtipo) ? "comercio" : "centro";
+    return ["optica", "ortopedia", "insumos", "shopping"].includes(e.subtipo) ? "comercio" : "centro";
   }
   if (e.type === "profesional") return "profesional";
   if (e.type === "comerciante") return "comercio";
@@ -399,7 +400,7 @@ export default function InteractiveMapSection({
               </div>
               <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 flex items-center gap-1.5">
                 <MapPin className="w-4 h-4 text-noche shrink-0" />
-                <span>{activePoint.address}{activePoint.raw.ubicacionAprox && <span className="text-slate-400"> · ubicación aproximada</span>}</span>
+                <span>{[textoDentro(dentroDe(activePoint.raw, entities)), activePoint.address].filter(Boolean).join(" · ")}{activePoint.raw.ubicacionAprox && <span className="text-slate-400"> · ubicación aproximada</span>}</span>
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 {activePoint.kind === "farmacia" ? (
@@ -480,7 +481,7 @@ export default function InteractiveMapSection({
                     )}
                   </div>
                   <p className="text-xs font-semibold text-menta-700 dark:text-menta mt-0.5">{pt.subtitle}</p>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{pt.address}{!(pt.lat && pt.lng) && <span className="text-slate-400"> · sin punto en el mapa</span>}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{[textoDentro(dentroDe(pt.raw, entities)), pt.address].filter(Boolean).join(" · ")}{!(pt.lat && pt.lng) && <span className="text-slate-400"> · sin punto en el mapa</span>}</p>
                   <div className="mt-2.5 flex justify-end"><span className="text-xs font-bold text-menta-700 dark:text-menta">Ver ficha →</span></div>
                   </div>
                 </a>
