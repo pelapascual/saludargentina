@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { getRemedios, tomasDeHoy, diasRestantes } from "../../../lib/remedios";
 import Deslizar from "../../../components/Deslizar";
-import { Pill, Search, MapPin, Bell, Baby } from "lucide-react";
+import { Pill, Search, MapPin, Bell, Baby, User } from "lucide-react";
 import { NAV_PACIENTE } from "../../../lib/navPaciente";
 
 import PanelLayout, { Card, Row, Tag, Btn } from "../../../components/PanelLayout";
@@ -28,9 +28,9 @@ export default function PanelPaciente() {
     <PanelLayout role="Paciente" who="Tu perfil"
       nav={NAV_PACIENTE}
       title="Tu cuenta">
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {[["Mis remedios", "/panel/paciente/remedios", Pill], ["Mis hijos: vacunas, peso y talla", "/panel/paciente/hijos", Baby], ["Buscar un médico", "/buscar", Search], ["Farmacias cerca", "/mapa/?capa=farmacia", MapPin], ["Mis alertas", "/panel/alertas", Bell]].map(([l, h, I]) => (
-          <a key={h} href={h} className="min-h-[96px] rounded-2xl bg-noche text-white dark:bg-menta dark:text-noche p-4 flex flex-col justify-between text-lg font-extrabold leading-tight">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {[["Mis remedios", "/panel/paciente/remedios", Pill], ["Mis hijos: vacunas, peso y talla", "/panel/paciente/hijos", Baby], ["Buscar un médico", "/buscar", Search], ["Farmacias cerca", "/mapa/?capa=farmacia", MapPin], ["Mis alertas", "/panel/alertas", Bell], ["Mi perfil y hábitos", "/panel/paciente/perfil", User]].map(([l, h, I]) => (
+          <a key={h} href={h} className="min-h-[96px] rounded-2xl bg-noche text-white dark:bg-menta dark:text-noche p-4 flex flex-col justify-between gap-2 text-lg font-extrabold leading-tight">
             <I className="w-7 h-7" />{l}
           </a>
         ))}

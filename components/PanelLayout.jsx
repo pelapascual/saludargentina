@@ -16,7 +16,11 @@ const ROLES = [
   { href: "/panel/superadmin", label: "Superadmin" }
 ];
 
-export default function PanelLayout({ role, who, nav, title, action, children }) {
+export default function PanelLayout({ role, who, nav, title, action, enfocado, children }) {
+  // La cuenta de paciente tiene el menú más corto posible: sin la fila de paneles arriba y, en el celular,
+  // un solo botón para volver (los botones grandes de «Tu cuenta» ya son el menú). `enfocado` saca también ese.
+  const paciente = role === "Paciente";
+  const path = (usePathname() || "").replace(/\/$/, "");
   return (
     <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100">
       <SiteHeader subtitle={`Modo ${role}`} />
@@ -29,7 +33,7 @@ export default function PanelLayout({ role, who, nav, title, action, children })
             {ROLES.filter((r) => r.label !== "Superadmin").map((r) => <option key={r.href} value={r.href}>{r.label}</option>)}
           </select>
         </div>
-      ) : <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-4 flex gap-2 flex-wrap" aria-label="Cambiar de modo">
+      ) : !paciente && <div className="max-w-7xl mx-auto px-5 sm:px-8 pt-4 flex gap-2 flex-wrap" aria-label="Cambiar de modo">
         {ROLES.map((r) => (
           <Link key={r.href} href={r.href}
             className={`h-9 px-4 rounded-full text-sm font-semibold flex items-center ${r.label.toLowerCase() === role.toLowerCase() ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>
@@ -40,7 +44,7 @@ export default function PanelLayout({ role, who, nav, title, action, children })
       </div>}
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-wrap gap-6">
         {nav?.groups && <SideMenu groups={nav.groups} who={who} role={role} />}
-        {!nav?.groups && <aside className="flex-[1_1_200px] max-w-[240px] bg-noche text-white rounded-3xl p-4 self-start">
+        {!nav?.groups && !enfocado && <aside className={`${paciente ? "hidden lg:block" : ""} flex-[1_1_200px] max-w-[240px] bg-noche text-white rounded-3xl p-4 self-start`}>
           <div className="text-xs text-celeste px-3 pb-3">{who}</div>
           <nav className="flex flex-col gap-1">
             {nav.map((n) =>
@@ -61,11 +65,16 @@ export default function PanelLayout({ role, who, nav, title, action, children })
           <BotonSalir />
         </aside>}
         <main className="flex-1 basis-[560px] min-w-0 flex flex-col gap-5">
+          {paciente && !enfocado && path !== "/panel/paciente" && <a href="/panel/paciente/" className="lg:hidden w-fit min-h-[52px] px-5 rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-lg font-bold flex items-center">← Volver a tu cuenta</a>}
           <div className="flex justify-between items-center gap-3 flex-wrap">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{title}</h1>
             {action}
           </div>
           {children}
+          {paciente && !enfocado && <details className="mt-4 text-base">
+            <summary className="cursor-pointer min-h-[44px] flex items-center font-bold text-slate-600 dark:text-slate-300">¿Sos profesional o tenés un comercio?</summary>
+            <div className="flex flex-wrap gap-2 mt-2">{ROLES.filter((r) => r.label !== role).map((r) => <Link key={r.href} href={r.href} className="min-h-[44px] px-4 rounded-full font-semibold flex items-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">Panel de {r.label.toLowerCase()}</Link>)}</div>
+          </details>}
         </main>
       </div>
     </div>
