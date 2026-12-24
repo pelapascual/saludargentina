@@ -1,5 +1,5 @@
 <?php
-// Manda los avisos de remedios por mail. Lo corre el cron del hosting cada 5 minutos:
+// Manda los avisos de remedios por mail. Lo corre el cron del hosting cada minuto (* * * * *):
 //   php -q /home/USUARIO/public_html/api/cron-remedios.php
 // No se puede abrir desde la web (.htaccess lo bloquea y además exige línea de comandos).
 declare(strict_types=1);
