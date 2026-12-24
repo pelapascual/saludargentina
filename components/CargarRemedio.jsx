@@ -17,7 +17,7 @@ const DOSIS = [["Media pastilla", 0.5], ["1 pastilla", 1], ["2 pastillas", 2]];
 // [cómo se lee, hora que propone, desde, hasta]
 const MOMENTOS = [["A la mañana", "08:00", "05:00", "11:00"], ["Al mediodía", "13:00", "11:00", "15:00"], ["A la tarde", "17:00", "15:00", "20:00"], ["A la noche", "21:00", "20:00", "24:00"]];
 const enMomento = (h, [, , desde, hasta]) => !!h && h >= desde && h < hasta;
-const momentoDe = (h) => (MOMENTOS.find((m) => enMomento(h, m))?.[0] || "De madrugada").toLowerCase();
+export const momentoDe = (h) => (MOMENTOS.find((m) => enMomento(h, m))?.[0] || "De madrugada").toLowerCase();
 const DIAS_LARGOS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const cadaTantas = (n) => Array.from({ length: 24 / n }, (_, k) => `${String((8 + k * n) % 24).padStart(2, "0")}:00`).sort();
 const enDias = (n) => { const d = new Date(); d.setDate(d.getDate() + n - 1); return fechaKey(d); }; // contando hoy
