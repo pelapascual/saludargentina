@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Card, Tag } from "../../../../components/PanelLayout";
 import CategoriaSelect from "../../../../components/CategoriaSelect";
 import DentroDe from "../../../../components/DentroDe";
 import Etiquetas from "../../../../components/Etiquetas";
+import PuntoDireccion, { campoDireccion, esperarPuntos } from "../../../../components/PuntoDireccion";
 import { api, hasAdminToken, syncDirectorio } from "../../../../lib/api";
 import { comoSede, completarUbicacion, lugaresPara } from "../../../../lib/dentro";
 import { loadAppData } from "../../../../lib/store";
@@ -75,6 +76,9 @@ const L = ({ t, children, ancho }) => <label className={`flex flex-col gap-1 tex
 export default function AltaRapida() {
   const [tipo, setTipo] = useState("negocios");
   const [f, setF] = useState(VACIO);
+  const ultima = useRef(f); ultima.current = f; // al guardar, el punto puede haber llegado recién
+  const punto = useRef(null);
+  const [vuelta, setVuelta] = useState(0); // mapa nuevo para cada ficha
   const [link, setLink] = useState("");
   const [texto, setTexto] = useState("");
   const [aviso, setAviso] = useState("");
@@ -118,14 +122,16 @@ export default function AltaRapida() {
     if (!f.nombre.trim()) { setAviso("Falta el nombre."); return; }
     if (!hasAdminToken()) { setAviso("Ingresá como superadmin para guardar en la base."); return; }
     setGuardando(true); setAviso("");
+    if (await esperarPuntos()) { setAviso("Antes de guardar, mirá si el punto del mapa está bien."); setGuardando(false); return; }
     try {
+      const f = ultima.current;
       const fila = { nombre: f.nombre.trim(), category: f.category, phone: f.phone, whatsapp: (f.whatsapp || "").replace(/\D/g, "") || undefined, address: f.address, zone: f.zone || f.localidad,
         localidad: f.localidad, provincia: f.provincia, web: f.web || undefined, instagram: f.instagram || undefined, email: f.email || undefined, maps: f.maps || undefined, facebook: f.facebook || undefined, bio: f.bio || undefined,
         lat: f.lat ? Number(f.lat) : undefined, lng: f.lng ? Number(f.lng) : undefined, tags: f.tags.length ? f.tags : undefined, plan: "Básico", altaRapida: true,
         ...(!f.dentro ? {} : tipo === "profesionales" ? comoSede(f.dentro, f.address) : { dentro: f.dentro }) };
       const r = await api("admin/importar", { method: "POST", admin: true, body: { tipo, filas: [fila] } });
       await syncDirectorio(true);
-      setHecho({ nombre: fila.nombre, id: r.id }); setF({ ...VACIO, provincia: f.provincia }); setLink(""); setTexto("");
+      setHecho({ nombre: fila.nombre, id: r.id }); setF({ ...VACIO, provincia: f.provincia }); setVuelta((n) => n + 1); setLink(""); setTexto("");
     } catch (x) { setAviso(`No se pudo guardar (${x.message}).`); }
     setGuardando(false);
   };
@@ -182,18 +188,20 @@ export default function AltaRapida() {
               ? <input className={inp} value={f.category} onChange={(e) => set("category", e.target.value)} placeholder="Traumatología" />
               : <CategoriaSelect tipo={T[2] === "centro" ? "centro" : "comerciante"} valor={f.category} onChange={(v) => set("category", v)} className={inp} label={false} />}
           </div>
-          <L t="Dirección" ancho><input className={inp} value={f.address} onChange={(e) => set("address", e.target.value)} placeholder="Av. San Martín 1200" /></L>
-          <L t="Localidad / zona"><input className={inp} value={f.localidad} onChange={(e) => { set("localidad", e.target.value); set("zone", e.target.value); }} placeholder="Ciudad" /></L>
+          <L t="Dirección" ancho><input {...campoDireccion(punto)} className={inp} value={f.address} onChange={(e) => set("address", e.target.value)} placeholder="Av. San Martín 1200" /></L>
+          <L t="Localidad / zona"><input {...campoDireccion(punto)} className={inp} value={f.localidad} onChange={(e) => { set("localidad", e.target.value); set("zone", e.target.value); }} placeholder="Ciudad" /></L>
           <L t="Provincia"><select className={inp} value={f.provincia} onChange={(e) => set("provincia", e.target.value)}>{PROVS.map((p) => <option key={p}>{p}</option>)}</select></L>
           <div className="sm:col-span-2"><DentroDe valor={f.dentro} onChange={(v) => set("dentro", v)} lugares={lugaresPara(null, data.entities)} ubicacion={f} admin
             onElegir={(l) => ubicar(completarUbicacion(f, l))} onUbicacion={ubicar} /></div>
+          <div className="sm:col-span-2"><PuntoDireccion key={vuelta} ref={punto} direccion={f.address} zona={f.localidad} provincia={f.provincia} lat={Number(f.lat) || null} lng={Number(f.lng) || null}
+            onCambio={(u) => setF((x) => ({ ...x, ...u, ...(u.zone ? { localidad: u.zone } : {}) }))} /></div>
           <L t="WhatsApp"><input className={inp} value={f.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="2615550000" /></L>
           <L t="Instagram"><input className={inp} value={f.instagram} onChange={(e) => set("instagram", e.target.value)} placeholder="@cuenta" /></L>
           <L t="Mail"><input className={inp} value={f.email} onChange={(e) => set("email", e.target.value)} placeholder="ventas@..." /></L>
           <L t="Web"><input className={inp} value={f.web} onChange={(e) => set("web", e.target.value)} placeholder="www.sitio.com.ar" /></L>
           <L t="Facebook" ancho><input className={inp} value={f.facebook} onChange={(e) => set("facebook", e.target.value)} placeholder="facebook.com/..." /></L>
           <L t="Sobre el lugar" ancho><textarea rows={3} className={`${inp} h-auto py-2`} value={f.bio} onChange={(e) => set("bio", e.target.value)} /></L>
-          {f.maps && <p className="sm:col-span-2 text-xs text-slate-500">Link de Maps guardado{f.lat ? ` · ubicación ${Number(f.lat).toFixed(4)}, ${Number(f.lng).toFixed(4)} (ya aparece en el mapa)` : " · sin coordenadas (aparece en el mapa cuando se geolocalice)"}.</p>}
+          {f.maps && <p className="sm:col-span-2 text-xs text-slate-500">Link de Maps guardado.</p>}
           <div className="sm:col-span-2 flex flex-col gap-1 text-xs font-bold text-slate-500">
             Etiquetas (palabras con las que lo buscan)
             <Etiquetas valor={f.tags} onChange={(v) => set("tags", v)} sugerencias={sugeridas} />
@@ -201,7 +209,7 @@ export default function AltaRapida() {
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={guardar} disabled={guardando} className={`${btn} px-5 bg-noche text-white dark:bg-menta dark:text-noche disabled:opacity-60`}>{guardando ? "Guardando..." : "Guardar ficha"}</button>
-          <button onClick={() => { setF({ ...VACIO, provincia: f.provincia }); setLink(""); setTexto(""); setAviso(""); }} className={`${btn} border border-slate-300 dark:border-slate-700`}>Limpiar</button>
+          <button onClick={() => { setF({ ...VACIO, provincia: f.provincia }); setVuelta((n) => n + 1); setLink(""); setTexto(""); setAviso(""); }} className={`${btn} border border-slate-300 dark:border-slate-700`}>Limpiar</button>
         </div>
         <p className="text-xs text-slate-500">Se carga con plan Básico y sin verificar. Fotos, horarios y el resto los completa el dueño cuando pida administrar la ficha, o vos desde «Completar más datos».</p>
       </Card>
