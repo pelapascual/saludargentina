@@ -9,7 +9,6 @@ require __DIR__ . '/ubicaciones.php';
 require __DIR__ . '/altas.php';
 require __DIR__ . '/lugares.php';
 require __DIR__ . '/direcciones.php';
-require __DIR__ . '/catalogo.php';
 register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de remedios
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
@@ -295,9 +294,6 @@ switch ("$m $r") {
       db()->prepare('UPDATE productos SET datos = ? WHERE id = ?')->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $id]);
     }
     out(['ok' => true]);
-
-  case 'GET admin/catalogo-listo': solo_admin(); out(['ok' => true, 'listo' => catalogo_listo()]);
-  case 'POST admin/catalogo-leer': solo_admin(); catalogo_leer();
 
   case 'POST admin/productos-importar':
     // Carga masiva desde una planilla (filas ya leídas en el navegador). El superadmin no tiene tope de plan.

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Upload, Download } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Upload, Download, Crop, Plus } from "lucide-react";
 import { Card } from "../../../../components/PanelLayout";
 import CategoriaSelect from "../../../../components/CategoriaSelect";
 import { api, hasAdminToken, subirFotoProducto } from "../../../../lib/api";
-import { CAMPOS, abrirPDF, filasAProductos, leerPaginaPDF, leerPlanilla } from "../../../../lib/leerProductos";
+import { CAMPOS, filasAProductos, leerPlanilla } from "../../../../lib/leerProductos";
+import { abrirPDF, leerPagina, recortar } from "../../../../lib/leerPDF";
 
 const campo = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
 const chico = "h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm min-w-0";
@@ -32,11 +33,43 @@ export function ElegirFicha({ value, onChange }) {
   );
 }
 
+// La página del PDF para marcar una foto: se arrastra un cuadro alrededor del producto.
+function MarcarFoto({ hojas, inicial, onListo, onCerrar }) {
+  const [n, setN] = useState(inicial || hojas[0].n);
+  const [r, setR] = useState(null);
+  const img = useRef(null), desde = useRef(null);
+  const hoja = hojas.find((h) => h.n === n) || hojas[0];
+  const punto = (e) => { const b = img.current.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height].map((v) => Math.min(1, Math.max(0, v))); };
+  const mover = (e) => { if (!desde.current) return; const [x, y] = punto(e), [a, b] = desde.current; setR({ x0: Math.min(a, x), x1: Math.max(a, x), y0: Math.min(b, y), y1: Math.max(b, y) }); };
+  const usar = async () => {
+    const w = img.current.naturalWidth, h = img.current.naturalHeight;
+    onListo(await recortar(img.current, { x0: r.x0 * w, x1: r.x1 * w, y0: r.y0 * h, y1: r.y1 * h }));
+  };
+  const sirve = r && r.x1 - r.x0 > 0.02 && r.y1 - r.y0 > 0.01;
+  return (
+    <div className="mt-2 grid gap-2">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <b className="flex-[1_1_200px]">Arrastrá un cuadro alrededor del producto.</b>
+        {hojas.length > 1 && <select value={n} onChange={(e) => { setN(Number(e.target.value)); setR(null); }} aria-label="Página" className={chico}>{hojas.map((h) => <option key={h.n} value={h.n}>Página {h.n}</option>)}</select>}
+        <button type="button" disabled={!sirve} onClick={usar} className={lleno}>Usar esta foto</button>
+        <button type="button" onClick={onCerrar} className={btn}>Cancelar</button>
+      </div>
+      <div className="relative touch-none select-none cursor-crosshair w-full max-w-2xl" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); desde.current = punto(e); setR(null); }} onPointerMove={mover} onPointerUp={() => { desde.current = null; }} onPointerCancel={() => { desde.current = null; }}>
+        <img ref={img} src={hoja.url} alt={`Página ${hoja.n} del PDF`} draggable={false} className="w-full rounded-lg border border-slate-300" />
+        {r && <span className="absolute border-2 border-celeste-600 bg-celeste/20 pointer-events-none" style={{ left: `${r.x0 * 100}%`, top: `${r.y0 * 100}%`, width: `${(r.x1 - r.x0) * 100}%`, height: `${(r.y1 - r.y0) * 100}%` }} />}
+      </div>
+    </div>
+  );
+}
+
 // La lista para revisar antes de cargar: a qué negocio van, cuáles, con qué precio y stock.
 // Cada fila: los datos del producto + usar (tildada) y ya (la ficha ya lo tiene). Con «editable» se corrigen nombre, categoría y demás.
-function Revisar({ filas, setFilas, onListo, editable = false }) {
+function Revisar({ filas, setFilas, onListo, editable = false, hojas = [] }) {
   const [ficha, setFicha] = useState(null);
   const [stock, setStock] = useState("");
+  const [marca, setMarca] = useState(""); // marca y categoría para las filas que no tienen
+  const [categoria, setCategoria] = useState("");
+  const [marcando, setMarcando] = useState(null); // la fila a la que se le está eligiendo la foto
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState("");
   const [listo, setListo] = useState(false); // ya se sabe qué productos tiene la ficha
@@ -61,6 +94,9 @@ function Revisar({ filas, setFilas, onListo, editable = false }) {
     return () => { vigente = false; };
   }, [ficha, setFilas]);
   const cambiar = (i, cambios) => setFilas((fs) => fs.map((f, j) => (j === i ? { ...f, ...cambios } : f)));
+  // La foto marcada sirve también para las otras presentaciones del mismo producto que no tienen
+  const ponerFoto = (i, recorte) => { if (recorte) setFilas((fs) => fs.map((f, j) => (j === i || (f.grupo && f.grupo === fs[i].grupo && !f.recorte && !f.ya) ? { ...f, recorte } : f))); setMarcando(null); };
+  const agregar = () => { setFilas((fs) => [{ nombre: "", tipo: "producto", usar: true, ya: false }, ...fs]); setMarcando(null); };
   const elegidas = filas.filter((f) => f.usar && !f.ya && f.nombre.trim());
   const sinStock = elegidas.filter((f) => f.tipo !== "servicio" && !f.link && !(Number(f.stock || stock) > 0)).length;
   const faltaFicha = elegidas.some((f) => !suFicha(f)), verificando = !!ficha && !listo;
@@ -71,9 +107,9 @@ function Revisar({ filas, setFilas, onListo, editable = false }) {
         const grupo = elegidas.slice(d, d + 50), envio = [];
         for (const f of grupo) {
           setOcupado(`Cargando ${d + envio.length + 1} de ${elegidas.length}...`);
-          const { usar, ya, recorte, duda, vista, ...p } = f, id = suFicha(f), k = recorte && `${id} ${recorte.vista}`;
+          const { usar, ya, recorte, duda, hoja, grupo, ...p } = f, id = suFicha(f), k = recorte && `${id} ${recorte.vista}`;
           if (recorte && !subidas.has(k)) subidas.set(k, await subirFotoProducto(id, recorte.blob).catch((x) => { errores.push(`${f.nombre}: sin foto (${x.message})`); return ""; }));
-          envio.push({ ...p, ficha: id, stock: f.stock || stock, foto: recorte ? subidas.get(k) : f.foto?.startsWith("/") ? window.location.origin + f.foto : f.foto || "" });
+          envio.push({ ...p, marca: f.marca || marca, categoria: f.categoria || categoria, ficha: id, stock: f.stock || stock, foto: recorte ? subidas.get(k) : f.foto?.startsWith("/") ? window.location.origin + f.foto : f.foto || "" });
         }
         const x = await api("admin/productos-importar", { method: "POST", admin: true, body: { filas: envio } });
         // La API responde «Fila N: ...», donde la 2 es la primera del grupo
@@ -94,7 +130,14 @@ function Revisar({ filas, setFilas, onListo, editable = false }) {
           <label className="flex items-center gap-2 text-sm font-bold">Stock de cada uno <input type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} className={`${chico} w-24`} /></label>
           <button type="button" onClick={() => setFilas((fs) => fs.map((f) => ({ ...f, usar: !f.ya })))} className={btn}>Tildar todos</button>
           <button type="button" onClick={() => setFilas((fs) => fs.map((f) => ({ ...f, usar: false })))} className={btn}>Destildar todos</button>
+          {editable && <button type="button" onClick={agregar} className={btn}><Plus className="w-4 h-4" /> Agregar un producto</button>}
         </div>
+        {editable && (
+          <div className="grid sm:grid-cols-3 gap-2 items-end">
+            <label className="flex flex-col gap-1 text-xs font-bold text-slate-500">Marca de los que no tienen<input value={marca} onChange={(e) => setMarca(e.target.value)} className={chico} /></label>
+            <CategoriaSelect tipo="producto" valor={categoria} onChange={setCategoria} className={chico} />
+          </div>
+        )}
       </div>
       <ul className="mt-3 grid gap-2 max-h-[60vh] overflow-y-auto pr-1">
         {filas.slice(0, VISIBLES).map((f, i) => {
@@ -105,7 +148,7 @@ function Revisar({ filas, setFilas, onListo, editable = false }) {
                 <div className="flex items-center gap-3 flex-[1_1_240px] min-w-0">
                   <input id={`usar-${i}`} type="checkbox" checked={f.usar} disabled={f.ya} onChange={(e) => cambiar(i, { usar: e.target.checked })} aria-label={`Cargar ${f.nombre}`} />
                   {img ? <img src={img} alt="" loading="lazy" className="w-14 h-14 rounded-lg object-cover shrink-0 bg-slate-100" /> : editable ? null : <span className="w-14" />}
-                  {abierto ? <input value={f.nombre} onChange={(e) => cambiar(i, { nombre: e.target.value })} aria-label="Nombre" className={`${chico} flex-1 font-bold`} />
+                  {abierto ? <input value={f.nombre} onChange={(e) => cambiar(i, { nombre: e.target.value })} placeholder="Nombre del producto" aria-label="Nombre" className={`${chico} flex-1 font-bold`} />
                     : <label htmlFor={`usar-${i}`} className="min-w-0"><b className="block text-sm leading-snug">{f.nombre}</b><span className="text-xs text-slate-500">{f.ya ? "Ya está cargado" : f.categoria}</span></label>}
                 </div>
                 {!f.ya && <span className="flex gap-1.5">
@@ -113,10 +156,12 @@ function Revisar({ filas, setFilas, onListo, editable = false }) {
                   {f.tipo !== "servicio" && <input type="number" min="0" value={f.stock || ""} onChange={(e) => cambiar(i, { stock: e.target.value })} placeholder={stock ? `Stock ${stock}` : "Stock"} aria-label={`Stock de ${f.nombre}`} className={`${chico} w-24`} />}
                 </span>}
               </div>
+              {abierto && hojas.length > 0 && (marcando === i ? <MarcarFoto hojas={hojas} inicial={f.hoja} onListo={(x) => ponerFoto(i, x)} onCerrar={() => setMarcando(null)} />
+                : <button type="button" onClick={() => setMarcando(i)} className={`${btn} mt-1.5`}><Crop className="w-4 h-4" /> {f.recorte ? "Cambiar la foto" : "Marcar la foto"}</button>)}
               {abierto && f.duda && <p className="text-xs font-bold text-amber-800 dark:text-amber-300 mt-1.5">Revisá: {f.duda}</p>}
               {abierto && (
                 <details className="mt-1.5 text-sm">
-                  <summary className="cursor-pointer text-xs text-slate-500">{f.categoria || "Sin categoría"}{f.ficha ? ` · ficha ${f.ficha}` : ""} · <b className="text-celeste-600">Editar más datos</b></summary>
+                  <summary className="cursor-pointer text-xs text-slate-500">{f.categoria || categoria || "Sin categoría"}{f.ficha ? ` · ficha ${f.ficha}` : ""} · <b className="text-celeste-600">Editar más datos</b></summary>
                   <div className="grid grid-cols-2 gap-2 mt-2">
                     <CategoriaSelect tipo={f.tipo === "servicio" ? "servicio" : "producto"} valor={f.categoria || ""} onChange={(v) => cambiar(i, { categoria: v })} className={chico} />
                     {["marca", "presentacion", "talle", "codigo"].map((k) => <input key={k} value={f[k] || ""} onChange={(e) => cambiar(i, { [k]: e.target.value })} placeholder={CAMPOS[k][0]} aria-label={CAMPOS[k][0]} className={chico} />)}
@@ -163,6 +208,7 @@ export function ImportarArchivo({ onListo }) {
   const [vuelta, setVuelta] = useState(0); // cada archivo empieza una revisión nueva
   const [tabla, setTabla] = useState(null);
   const [pdf, setPdf] = useState(null);
+  const [hojas, setHojas] = useState([]);
   const [rango, setRango] = useState([1, 1]);
   const [archivo, setArchivo] = useState("");
   const [msg, setMsg] = useState("");
@@ -171,10 +217,9 @@ export function ImportarArchivo({ onListo }) {
   const armar = (t) => { setTabla(t); setFilas(nuevas(filasAProductos(t))); setVuelta((v) => v + 1); };
   const elegir = async (e) => {
     const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
-    setArchivo(f.name); setMsg(""); setTabla(null); setPdf(null); setFilas([]); setLeyendo("Abriendo el archivo...");
+    setArchivo(f.name); setMsg(""); setTabla(null); setPdf(null); setHojas([]); setFilas([]); setLeyendo("Abriendo el archivo...");
     try {
       if (/\.pdf$/i.test(f.name)) {
-        if (!(await api("admin/catalogo-listo", { admin: true })).listo) throw new Error("Para leer PDF falta cargar la clave de Anthropic (ANTHROPIC_API_KEY) en GitHub. Mientras tanto podés subir un Excel.");
         const d = await abrirPDF(f); setPdf(d); setRango([1, d.numPages]);
       } else armar(await leerPlanilla(f));
     } catch (x) { setMsg(x.message || "No pudimos leer el archivo."); }
@@ -182,14 +227,18 @@ export function ImportarArchivo({ onListo }) {
   };
   const [desde, hasta] = rango, paginas = Math.max(0, hasta - desde + 1);
   const leerPdf = async () => {
-    setMsg(""); const todos = [], fallas = [];
+    setMsg(""); const todos = [], leidas = [], fallas = [];
     for (let n = desde; n <= hasta; n++) {
-      setLeyendo(`Leyendo la página ${n}${paginas > 1 ? ` (${n - desde + 1} de ${paginas})` : ""}. Puede tardar un par de minutos por página; no cierres esta pantalla.`);
-      try { todos.push(...(await leerPaginaPDF(pdf, n))); } catch (x) { fallas.push(`Página ${n}: ${x.message}`); if (!todos.length && n === desde) break; } // si falla la primera, no se gasta en las demás
+      const cual = `Leyendo la página ${n}${paginas > 1 ? ` (${n - desde + 1} de ${paginas})` : ""}`;
+      setLeyendo(`${cual}...`);
+      try { const r = await leerPagina(pdf, n, (t) => setLeyendo(`${cual}: ${t}. La primera vez tarda un poco más...`)); todos.push(...r.productos); leidas.push(r.hoja); }
+      catch (x) { console.error(x); fallas.push(`No pudimos leer la página ${n}.`); }
     }
-    // Se suman a lo ya leído: así se puede volver a leer solo la página que falló
-    setFilas((fs) => [...fs, ...nuevas(todos)]); setVuelta((v) => v + 1); setLeyendo("");
-    setMsg([todos.length ? `Encontramos ${todos.length} productos. Revisalos antes de cargarlos.` : fallas.length ? "" : "No encontramos productos en esas páginas.", ...fallas].filter(Boolean).join(" "));
+    // Volver a leer una página reemplaza lo que había de ella y no estaba cargado
+    const otra = (n) => !leidas.some((h) => h.n === n);
+    setHojas((hs) => [...hs.filter((h) => otra(h.n)), ...leidas].sort((x, y) => x.n - y.n));
+    setFilas((fs) => [...fs.filter((f) => f.ya || !f.hoja || otra(f.hoja)), ...nuevas(todos)]); setVuelta((v) => v + 1); setLeyendo("");
+    setMsg([todos.length ? `Encontramos ${todos.length} productos. Revisalos y agregá los que falten.` : leidas.length ? "No pudimos separar los productos solos. Tocá «Agregar un producto» y marcá la foto en la página." : "", ...fallas].filter(Boolean).join(" "));
   };
   const plantilla = async () => {
     const XLSX = await import("xlsx"), wb = XLSX.utils.book_new();
@@ -213,7 +262,7 @@ export function ImportarArchivo({ onListo }) {
             {pdf.numPages > 1 && <><label>De la página <input type="number" min="1" max={pdf.numPages} value={desde} onChange={(e) => setRango([n(e.target.value), hasta])} className={`${chico} w-16 ml-1`} /></label><label>a la <input type="number" min="1" max={pdf.numPages} value={hasta} onChange={(e) => setRango([desde, n(e.target.value)])} className={`${chico} w-16 ml-1`} /></label></>}
             <button type="button" disabled={!paginas} onClick={leerPdf} className={lleno}>Leer {paginas} {paginas === 1 ? "página" : "páginas"}</button>
           </div>
-          <p className="text-xs text-slate-500">Cada página se lee con inteligencia artificial y se descuenta de tu cuenta de Anthropic.</p>
+          <p className="text-xs text-slate-500">Se lee gratis en tu computadora. Las listas con precios salen mejor que los folletos con muchas fotos.</p>
         </div>
       )}
       {tabla && (
@@ -233,7 +282,7 @@ export function ImportarArchivo({ onListo }) {
       )}
       {leyendo && <p role="status" className="text-sm font-bold mt-3">{leyendo}</p>}
       {msg && <p role="status" className="text-sm font-bold mt-3">{msg}</p>}
-      {filas.length > 0 && <Revisar key={vuelta} filas={filas} setFilas={setFilas} onListo={onListo} editable />}
+      {(filas.length > 0 || hojas.length > 0) && !leyendo && <Revisar key={vuelta} filas={filas} setFilas={setFilas} onListo={onListo} editable hojas={hojas} />}
     </Card>
   );
 }
