@@ -93,7 +93,7 @@ export default function FichaView({ id: idBuild }) {
   const parecidos = (item.type === "farmacia" ? (data.pharmacies || []).map((p) => ({ ...p, type: "farmacia", zone: p.area, category: p.hours })) : ents)
     .filter((x) => x.id !== item.id && (item.type === "farmacia" || capaDe(x) === capa) && (x.zone || "") === (item.zone || ""))
     .slice(0, 4);
-  const suyos = (data.products || []).filter((p) => (item.type === "farmacia" ? p.farmaciaId === item.id : p.comercioId === item.id)).slice(0, 8);
+  const todos = (data.products || []).filter((p) => (item.type === "farmacia" ? p.farmaciaId === item.id : p.comercioId === item.id)), suyos = todos.slice(0, 8);
   const envio = ventaDe(item).envio ? textoEnvio(t, {}, item) : "", tienda = linkWeb(ventaDe(item).tienda);
   const fotos = item.fotos || [];
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([item.address, item.zone, item.provincia || "Mendoza"].filter(Boolean).join(", "))}`;
@@ -176,7 +176,7 @@ export default function FichaView({ id: idBuild }) {
                 ))}</div>
               </div>
             )}
-            {esLugar && (equipo.length > 0 || item.subtipo !== "shopping") && (
+            {esLugar && (equipo.length > 0 || (item.subtipo !== "shopping" && !item.tiendaPropia)) && (
               <div className={B}>
                 <h2 className="font-extrabold">Profesionales que atienden acá {equipo.length > 0 && <span className="text-slate-400 font-medium">({equipo.length})</span>}</h2>
                 {equipo.length ? (
@@ -213,17 +213,17 @@ export default function FichaView({ id: idBuild }) {
               </div>
             )}
             {(item.mediosPago || []).length > 0 && <div className={B}><h2 className="font-extrabold">Medios de pago</h2><MediosPago medios={item.mediosPago} obrasSociales={item.insurances || []} /></div>}
-            <div className={B}>
+            {(fotos.length > 0 || !item.tiendaPropia) && <div className={B}>
               <h2 className="font-extrabold">Fotos {fotos.length > 0 && <span className="text-slate-400 font-medium">{fotos.length}</span>}</h2>
               {fotos.length ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{fotos.map((f, i) => (
                   <a key={i} href={f} target="_blank" rel="noopener noreferrer"><img src={f} alt={`${item.name}, foto ${i + 1}`} loading="lazy" className="w-full aspect-[4/3] object-cover rounded-xl" /></a>
                 ))}</div>
               ) : <p className="text-sm text-slate-500 flex items-center gap-2"><ImagePlus className="w-5 h-5 shrink-0" /> Todavía no hay fotos. Si sos responsable, pedí administrar la ficha y sumalas.</p>}
-            </div>
+            </div>}
             {(item.tags || []).length > 0 && <div className={B}><h2 className="font-extrabold">Etiquetas</h2><div className="flex flex-wrap gap-2">{item.tags.map((t) => <a key={t} href={`/buscar/?q=${encodeURIComponent(t)}`} className="text-sm px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:underline">{t}</a>)}</div></div>}
             <Resenas ficha={id} demo={!!item.demo} className={B} />
-            {!item.demo && <PedirAdministrar ficha={id} nombre={item.name} />}
+            {!item.demo && !item.tiendaPropia && <PedirAdministrar ficha={id} nombre={item.name} />}
           </section>
 
           <aside className="flex flex-col gap-4">
@@ -247,6 +247,7 @@ export default function FichaView({ id: idBuild }) {
                     <span className="shrink-0 font-extrabold">{Number(p.price) > 0 ? `$${Number(p.price).toLocaleString("es-AR")}` : "Consultar"}</span>
                   </a>
                 ))}
+                {todos.length > suyos.length && <a href={`/mercado/?negocio=${id}`} className="font-bold text-celeste-600 dark:text-celeste hover:underline">Ver los {todos.length} en el Market →</a>}
               </div>
             )}
             {(soloOnline(item) || envio || tienda) && (

@@ -38,7 +38,7 @@ export default function Mercado() {
   const [entrega, setEntrega] = useState("");
   const { orden, cambiarOrden, cercaSiYaPuede, yo, aviso } = useOrden();
   const [cols, setCols, colsOk] = useColumnas("mercado", 3);
-  useEffect(() => { const sp = new URLSearchParams(window.location.search); setQ(sp.get("q") || ""); setCat(sp.get("categoria") || ""); if (["envio", "local"].includes(sp.get("entrega"))) setEntrega(sp.get("entrega")); if (!sp.get("q")) cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const sp = new URLSearchParams(window.location.search); setQ(sp.get("q") || ""); setCat(sp.get("categoria") || ""); if (/^[ef]\d+$/.test(sp.get("negocio") || "")) setNegocio(`/ficha/${sp.get("negocio")}`); if (["envio", "local"].includes(sp.get("entrega"))) setEntrega(sp.get("entrega")); if (!sp.get("q")) cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const productos = data.products || [];
   const categorias = useMemo(() => [...new Set(productos.map((p) => p.category).filter(Boolean))].sort(), [productos]);

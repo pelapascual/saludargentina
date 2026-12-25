@@ -5,7 +5,7 @@ import { Search, Link2 } from "lucide-react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import Columnas, { useColumnas, gridCols } from "../../../../components/Columnas";
 import Compartir from "../../../../components/Compartir";
-import { ElegirFicha, ImportarArchivo, ImportarCatalogo } from "./Cargar";
+import { BotonTienda, ElegirFicha, ImportarArchivo, ImportarCatalogo } from "./Cargar";
 import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
 import { api, hasAdminToken, pedirIngreso } from "../../../../lib/api";
 
@@ -125,8 +125,9 @@ function CargarA() {
   }, [q]);
   return (
     <Card>
-      <h2 id="cargar" className="font-extrabold scroll-mt-24">Publicar un producto o servicio: ¿de qué negocio o profesional es?</h2>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Escribí el nombre del negocio, profesional o institución" className={`${campo} w-full mt-2`} />
+      <h2 id="cargar" className="font-extrabold scroll-mt-24">Publicar un producto o servicio: ¿de quién es?</h2>
+      <div className="mt-2"><BotonTienda onElegir={(f) => { window.location.href = `/panel/mi-ficha/?id=${f.id}#productos`; }} /></div>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="O escribí el nombre del negocio, profesional o institución" className={`${campo} w-full mt-2`} />
       {res.length > 0 && <div className="mt-2 grid gap-1.5">{res.map((f) => (
         <a key={f.id} href={`/panel/mi-ficha/?id=${f.id}#productos`} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-celeste-600 text-sm flex justify-between gap-2">
           <span className="min-w-0 truncate"><b>{f.nombre}</b> <span className="text-slate-500">· {f.zona || f.provincia || "sin zona"} · ficha {f.id}</span></span><span className="shrink-0 font-bold text-celeste-600">Cargar →</span>
@@ -192,7 +193,7 @@ function ImportarLink({ onListo }) {
             </div>
           ))}
           <div className="flex flex-wrap gap-2">
-            <button disabled={ocupado || !ficha} onClick={guardar} className="h-9 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold disabled:opacity-60">{ficha ? "Guardar elegidos" : "Elegí primero la ficha"}</button>
+            <button disabled={ocupado || !ficha} onClick={guardar} className="h-9 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold disabled:opacity-60">{ficha ? "Guardar elegidos" : "Elegí primero dónde van"}</button>
             <button onClick={() => setItems(null)} className={btn}>Descartar</button>
           </div>
         </div>

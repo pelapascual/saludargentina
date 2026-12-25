@@ -42,7 +42,7 @@ export default function Producto() {
   const compra = p && linkCompra(p, c), wa = p && c && whatsappProducto(p, c), tel = linkLlamar(c?.phone), envio = p ? textoEnvio(t, p, c) : "", dist = km(yo, c);
   const boton = "h-11 px-4 rounded-xl font-bold text-sm flex items-center gap-1.5";
   const otros = p ? (data.products || []).filter((x) => x.id !== p.id && !mismo(x) && !iguales.includes(x) && x.category === p.category).slice(0, 4) : [];
-  const quien = c ? (p.farmaciaId != null ? "Farmacia" : c.type === "profesional" ? "Profesional" : c.type === "centro" ? "Institución" : "Negocio") : "";
+  const quien = c ? (p.farmaciaId != null ? "Farmacia" : c.type === "profesional" ? "Profesional" : c.type === "centro" ? "Institución" : c.tiendaPropia ? "Tienda" : "Negocio") : "";
   const tarjeta = (o) => (
     <Link key={o.id} href={`/mercado/producto?id=${o.id}`} onClick={() => { setId(String(o.id)); window.scrollTo(0, 0); }} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 hover:border-celeste-600">
       <div className="text-xs font-bold text-celeste-600 dark:text-celeste">{o.tipo === "servicio" ? "Servicio" : o.category}</div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Upload, Download, Crop, Plus } from "lucide-react";
+import { Upload, Download, Crop, Plus, Store } from "lucide-react";
 import { Card } from "../../../../components/PanelLayout";
 import CategoriaSelect from "../../../../components/CategoriaSelect";
 import { api, hasAdminToken, subirFotoProducto } from "../../../../lib/api";
@@ -15,7 +15,23 @@ const lleno = "h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-
 const clave = (n) => String(n || "").trim().toLowerCase();
 const VISIBLES = 200;
 
-// Elegir a qué ficha van los productos: buscar por nombre o poner el número.
+// Los productos que no son de ningún negocio van a la tienda de Salud Argentina.
+export function BotonTienda({ onElegir }) {
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const elegir = async () => {
+    setOcupado(true); setMsg("");
+    try { onElegir((await api("admin/tienda-propia", { method: "POST", admin: true, body: {} })).ficha); } catch (x) { setMsg(x.message); setOcupado(false); }
+  };
+  return (
+    <>
+      <button type="button" disabled={ocupado} onClick={elegir} className={`${btn} disabled:opacity-60`}><Store className="w-4 h-4" /> Tienda de Salud Argentina</button>
+      {msg && <p role="status" className="text-sm font-bold">{msg}</p>}
+    </>
+  );
+}
+
+// Elegir a qué ficha van los productos: la tienda propia o un negocio, buscado por nombre o por número.
 export function ElegirFicha({ value, onChange }) {
   const [q, setQ] = useState("");
   const [res, setRes] = useState([]);
@@ -24,11 +40,17 @@ export function ElegirFicha({ value, onChange }) {
     const t = setTimeout(() => api("admin/entidades", { method: "POST", admin: true, body: { lista: "", q } }).then((x) => setRes(x.filas.slice(0, 6))).catch(() => setRes([])), 300);
     return () => clearTimeout(t);
   }, [q]);
-  if (value) return <p className="text-sm">Van a la ficha <b>{value.nombre}</b> (nº {value.id}) <button onClick={() => onChange(null)} className="ml-2 font-bold text-celeste-600 hover:underline">Cambiar</button></p>;
+  if (value) return (
+    <div className="text-sm">
+      <p>Van a la ficha <b>{value.nombre}</b> (nº {value.id}) <button onClick={() => onChange(null)} className="ml-2 font-bold text-celeste-600 hover:underline">Cambiar</button></p>
+      {value.sinContacto && <p className="mt-1">La tienda todavía no tiene WhatsApp ni teléfono, así que nadie puede consultar por los productos. <a href={`/panel/mi-ficha/?id=${value.id}`} target="_blank" rel="noopener noreferrer" className="font-bold text-celeste-600 hover:underline">Cargar el WhatsApp</a></p>}
+    </div>
+  );
   return (
-    <div>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="¿A qué negocio o profesional van? Escribí el nombre" className={`${campo} w-full`} />
-      {res.length > 0 && <div className="mt-1.5 grid gap-1">{res.map((f) => <button key={f.id} onClick={() => { onChange(f); setQ(""); }} className="text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-celeste-600 text-sm truncate"><b>{f.nombre}</b> <span className="text-slate-500">· {f.zona || f.provincia || "sin zona"} · nº {f.id}</span></button>)}</div>}
+    <div className="grid gap-2 justify-items-start">
+      <BotonTienda onElegir={onChange} />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="O escribí el nombre del negocio o profesional" className={`${campo} w-full`} />
+      {res.length > 0 && <div className="w-full grid gap-1">{res.map((f) => <button key={f.id} onClick={() => { onChange(f); setQ(""); }} className="text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-celeste-600 text-sm truncate"><b>{f.nombre}</b> <span className="text-slate-500">· {f.zona || f.provincia || "sin zona"} · nº {f.id}</span></button>)}</div>}
     </div>
   );
 }
@@ -176,7 +198,7 @@ function Revisar({ filas, setFilas, onListo, editable = false, hojas = [] }) {
       </ul>
       {filas.length > VISIBLES && <p className="text-xs text-slate-500 mt-2">Se ven los primeros {VISIBLES} de {filas.length}. Se cargan todos los tildados.</p>}
       {sinStock > 0 && <p className="text-xs font-bold text-amber-800 dark:text-amber-300 mt-2">{sinStock === elegidas.length ? "Todavía no pusiste stock" : `Hay ${sinStock} sin stock`}: en el Market van a decir «Sin stock».</p>}
-      <button disabled={!!ocupado || faltaFicha || verificando || !elegidas.length} onClick={guardar} className={`mt-3 ${lleno}`}>{ocupado || (faltaFicha ? "Elegí primero el negocio" : verificando ? "Un momento..." : `Cargar ${elegidas.length} ${elegidas.length === 1 ? "producto" : "productos"}`)}</button>
+      <button disabled={!!ocupado || faltaFicha || verificando || !elegidas.length} onClick={guardar} className={`mt-3 ${lleno}`}>{ocupado || (faltaFicha ? "Elegí primero dónde van" : verificando ? "Un momento..." : `Cargar ${elegidas.length} ${elegidas.length === 1 ? "producto" : "productos"}`)}</button>
       {msg && <p role="status" className="text-sm font-bold mt-2">{msg}</p>}
     </>
   );
@@ -194,7 +216,7 @@ export function ImportarCatalogo({ onListo }) {
   return (
     <Card>
       <h2 className="font-extrabold">Cargar desde un catálogo</h2>
-      <p className="text-sm text-slate-500 mt-1">Elegí el negocio que los vende y tildá los que tiene. Sin precio, el producto dice «Consultar precio».</p>
+      <p className="text-sm text-slate-500 mt-1">Elegí la tienda de Salud Argentina o el negocio que los vende, y tildá los que tiene. Sin precio, el producto dice «Consultar precio».</p>
       <select value={cual} onChange={(e) => setCual(Number(e.target.value))} aria-label="Catálogo" className={`${campo} w-full mt-3`}>{catalogos.map((c, i) => <option key={c.nombre} value={i}>{c.nombre} ({c.productos.length} productos)</option>)}</select>
       {catalogo.nota && <p className="text-xs text-slate-500 mt-2">{catalogo.nota}</p>}
       <Revisar key={cual} filas={filas} setFilas={setFilas} onListo={onListo} />
