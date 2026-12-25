@@ -1,0 +1,239 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Upload, Download } from "lucide-react";
+import { Card } from "../../../../components/PanelLayout";
+import CategoriaSelect from "../../../../components/CategoriaSelect";
+import { api, hasAdminToken, subirFotoProducto } from "../../../../lib/api";
+import { CAMPOS, abrirPDF, filasAProductos, leerPaginaPDF, leerPlanilla } from "../../../../lib/leerProductos";
+
+const campo = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
+const chico = "h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm min-w-0";
+const btn = "h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center gap-1.5";
+const lleno = "h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold disabled:opacity-60";
+const clave = (n) => String(n || "").trim().toLowerCase();
+const VISIBLES = 200;
+
+// Elegir a qué ficha van los productos: buscar por nombre o poner el número.
+export function ElegirFicha({ value, onChange }) {
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState([]);
+  useEffect(() => {
+    if (q.trim().length < 2 || !hasAdminToken()) { setRes([]); return; }
+    const t = setTimeout(() => api("admin/entidades", { method: "POST", admin: true, body: { lista: "", q } }).then((x) => setRes(x.filas.slice(0, 6))).catch(() => setRes([])), 300);
+    return () => clearTimeout(t);
+  }, [q]);
+  if (value) return <p className="text-sm">Van a la ficha <b>{value.nombre}</b> (nº {value.id}) <button onClick={() => onChange(null)} className="ml-2 font-bold text-celeste-600 hover:underline">Cambiar</button></p>;
+  return (
+    <div>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="¿A qué negocio o profesional van? Escribí el nombre" className={`${campo} w-full`} />
+      {res.length > 0 && <div className="mt-1.5 grid gap-1">{res.map((f) => <button key={f.id} onClick={() => { onChange(f); setQ(""); }} className="text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-celeste-600 text-sm truncate"><b>{f.nombre}</b> <span className="text-slate-500">· {f.zona || f.provincia || "sin zona"} · nº {f.id}</span></button>)}</div>}
+    </div>
+  );
+}
+
+// La lista para revisar antes de cargar: a qué negocio van, cuáles, con qué precio y stock.
+// Cada fila: los datos del producto + usar (tildada) y ya (la ficha ya lo tiene). Con «editable» se corrigen nombre, categoría y demás.
+function Revisar({ filas, setFilas, onListo, editable = false }) {
+  const [ficha, setFicha] = useState(null);
+  const [stock, setStock] = useState("");
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState("");
+  const [listo, setListo] = useState(false); // ya se sabe qué productos tiene la ficha
+  const suFicha = (f) => f.ficha || (ficha ? String(ficha.id) : "");
+  // Lo que la ficha ya tiene se destilda, para no cargarlo dos veces
+  useEffect(() => {
+    if (!ficha) return;
+    let vigente = true; setListo(false);
+    (async () => {
+      const ya = new Set();
+      for (let pagina = 1, paginas = 1; pagina <= paginas; pagina++) {
+        const x = await api("admin/productos", { method: "POST", admin: true, body: { ficha: ficha.id, pagina } });
+        x.filas.forEach((f) => ya.add(clave(f.nombre))); paginas = Math.ceil(x.total / x.por_pagina);
+      }
+      if (!vigente) return;
+      setFilas((fs) => fs.map((f) => {
+        if (f.ficha && f.ficha !== String(ficha.id)) return f;
+        const esta = ya.has(clave(f.nombre)); return { ...f, ya: esta, usar: esta ? false : f.ya ? true : f.usar };
+      }));
+      setListo(true);
+    })().catch((x) => vigente && setMsg(x.message));
+    return () => { vigente = false; };
+  }, [ficha, setFilas]);
+  const cambiar = (i, cambios) => setFilas((fs) => fs.map((f, j) => (j === i ? { ...f, ...cambios } : f)));
+  const elegidas = filas.filter((f) => f.usar && !f.ya && f.nombre.trim());
+  const sinStock = elegidas.filter((f) => f.tipo !== "servicio" && !f.link && !(Number(f.stock || stock) > 0)).length;
+  const faltaFicha = elegidas.some((f) => !suFicha(f)), verificando = !!ficha && !listo;
+  const guardar = async () => {
+    setMsg(""); let cargados = 0; const errores = [], subidas = new Map();
+    try {
+      for (let d = 0; d < elegidas.length; d += 50) {
+        const grupo = elegidas.slice(d, d + 50), envio = [];
+        for (const f of grupo) {
+          setOcupado(`Cargando ${d + envio.length + 1} de ${elegidas.length}...`);
+          const { usar, ya, recorte, duda, vista, ...p } = f, id = suFicha(f), k = recorte && `${id} ${recorte.vista}`;
+          if (recorte && !subidas.has(k)) subidas.set(k, await subirFotoProducto(id, recorte.blob).catch((x) => { errores.push(`${f.nombre}: sin foto (${x.message})`); return ""; }));
+          envio.push({ ...p, ficha: id, stock: f.stock || stock, foto: recorte ? subidas.get(k) : f.foto?.startsWith("/") ? window.location.origin + f.foto : f.foto || "" });
+        }
+        const x = await api("admin/productos-importar", { method: "POST", admin: true, body: { filas: envio } });
+        // La API responde «Fila N: ...», donde la 2 es la primera del grupo
+        const mal = new Set(x.errores.map((e) => { const m = e.match(/^Fila (\d+): (.*)/), f = m && grupo[m[1] - 2]; errores.push(f ? `${f.nombre}: ${m[2]}` : e); return f; }));
+        cargados += x.cargados;
+        const bien = new Set(grupo.filter((f) => !mal.has(f)));
+        setFilas((fs) => fs.map((f) => (bien.has(f) ? { ...f, ya: true, usar: false } : f)));
+      }
+      setMsg(`Cargamos ${cargados} de ${elegidas.length}.${errores.length ? " Revisá: " + errores.join(" · ") : ""}`);
+    } catch (x) { setMsg(`${x.message}${cargados ? ` Antes del error se cargaron ${cargados}.` : ""}`); }
+    setOcupado(""); if (cargados) onListo();
+  };
+  return (
+    <>
+      <div className="grid gap-2 mt-3">
+        <ElegirFicha value={ficha} onChange={(f) => { setFicha(f); setMsg(""); }} />
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-sm font-bold">Stock de cada uno <input type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} className={`${chico} w-24`} /></label>
+          <button type="button" onClick={() => setFilas((fs) => fs.map((f) => ({ ...f, usar: !f.ya })))} className={btn}>Tildar todos</button>
+          <button type="button" onClick={() => setFilas((fs) => fs.map((f) => ({ ...f, usar: false })))} className={btn}>Destildar todos</button>
+        </div>
+      </div>
+      <ul className="mt-3 grid gap-2 max-h-[60vh] overflow-y-auto pr-1">
+        {filas.slice(0, VISIBLES).map((f, i) => {
+          const img = f.recorte?.vista || f.foto, abierto = editable && !f.ya;
+          return (
+            <li key={i} className={`p-2 rounded-xl border border-slate-200 dark:border-slate-700 ${f.usar ? "" : "opacity-60"}`}>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-3 flex-[1_1_240px] min-w-0">
+                  <input id={`usar-${i}`} type="checkbox" checked={f.usar} disabled={f.ya} onChange={(e) => cambiar(i, { usar: e.target.checked })} aria-label={`Cargar ${f.nombre}`} />
+                  {img ? <img src={img} alt="" loading="lazy" className="w-14 h-14 rounded-lg object-cover shrink-0 bg-slate-100" /> : editable ? null : <span className="w-14" />}
+                  {abierto ? <input value={f.nombre} onChange={(e) => cambiar(i, { nombre: e.target.value })} aria-label="Nombre" className={`${chico} flex-1 font-bold`} />
+                    : <label htmlFor={`usar-${i}`} className="min-w-0"><b className="block text-sm leading-snug">{f.nombre}</b><span className="text-xs text-slate-500">{f.ya ? "Ya está cargado" : f.categoria}</span></label>}
+                </div>
+                {!f.ya && <span className="flex gap-1.5">
+                  <input value={f.precio || ""} onChange={(e) => cambiar(i, { precio: e.target.value })} inputMode="decimal" placeholder="Precio $" aria-label={`Precio de ${f.nombre}`} className={`${chico} w-24`} />
+                  {f.tipo !== "servicio" && <input type="number" min="0" value={f.stock || ""} onChange={(e) => cambiar(i, { stock: e.target.value })} placeholder={stock ? `Stock ${stock}` : "Stock"} aria-label={`Stock de ${f.nombre}`} className={`${chico} w-24`} />}
+                </span>}
+              </div>
+              {abierto && f.duda && <p className="text-xs font-bold text-amber-800 dark:text-amber-300 mt-1.5">Revisá: {f.duda}</p>}
+              {abierto && (
+                <details className="mt-1.5 text-sm">
+                  <summary className="cursor-pointer text-xs text-slate-500">{f.categoria || "Sin categoría"}{f.ficha ? ` · ficha ${f.ficha}` : ""} · <b className="text-celeste-600">Editar más datos</b></summary>
+                  <div className="grid grid-cols-2 gap-2 mt-2">
+                    <CategoriaSelect tipo={f.tipo === "servicio" ? "servicio" : "producto"} valor={f.categoria || ""} onChange={(v) => cambiar(i, { categoria: v })} className={chico} />
+                    {["marca", "presentacion", "talle", "codigo"].map((k) => <input key={k} value={f[k] || ""} onChange={(e) => cambiar(i, { [k]: e.target.value })} placeholder={CAMPOS[k][0]} aria-label={CAMPOS[k][0]} className={chico} />)}
+                    <textarea value={f.descripcion || ""} onChange={(e) => cambiar(i, { descripcion: e.target.value })} rows={2} placeholder="Descripción" aria-label="Descripción" className={`${chico} h-auto py-1.5 col-span-2`} />
+                    {f.recorte && <button type="button" onClick={() => cambiar(i, { recorte: null })} className={`${btn} justify-self-start`}>Quitar la foto</button>}
+                  </div>
+                </details>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {filas.length > VISIBLES && <p className="text-xs text-slate-500 mt-2">Se ven los primeros {VISIBLES} de {filas.length}. Se cargan todos los tildados.</p>}
+      {sinStock > 0 && <p className="text-xs font-bold text-amber-800 dark:text-amber-300 mt-2">{sinStock === elegidas.length ? "Todavía no pusiste stock" : `Hay ${sinStock} sin stock`}: en el Market van a decir «Sin stock».</p>}
+      <button disabled={!!ocupado || faltaFicha || verificando || !elegidas.length} onClick={guardar} className={`mt-3 ${lleno}`}>{ocupado || (faltaFicha ? "Elegí primero el negocio" : verificando ? "Un momento..." : `Cargar ${elegidas.length} ${elegidas.length === 1 ? "producto" : "productos"}`)}</button>
+      {msg && <p role="status" className="text-sm font-bold mt-2">{msg}</p>}
+    </>
+  );
+}
+
+// Catálogos de marcas ya preparados (data/catalogos.js): se elige el negocio que los vende, se tildan y se cargan.
+export function ImportarCatalogo({ onListo }) {
+  const [catalogos, setCatalogos] = useState([]);
+  const [cual, setCual] = useState(0);
+  const [filas, setFilas] = useState([]);
+  useEffect(() => { import("../../../../data/catalogos").then((m) => setCatalogos(m.CATALOGOS)); }, []);
+  const catalogo = catalogos[cual];
+  useEffect(() => { if (catalogo) setFilas(catalogo.productos.map((p) => ({ ...p, precio: "", stock: "", usar: true, ya: false }))); }, [catalogo]);
+  if (!catalogo) return <Card><p className="text-sm">Cargando...</p></Card>;
+  return (
+    <Card>
+      <h2 className="font-extrabold">Cargar desde un catálogo</h2>
+      <p className="text-sm text-slate-500 mt-1">Elegí el negocio que los vende y tildá los que tiene. Sin precio, el producto dice «Consultar precio».</p>
+      <select value={cual} onChange={(e) => setCual(Number(e.target.value))} aria-label="Catálogo" className={`${campo} w-full mt-3`}>{catalogos.map((c, i) => <option key={c.nombre} value={i}>{c.nombre} ({c.productos.length} productos)</option>)}</select>
+      {catalogo.nota && <p className="text-xs text-slate-500 mt-2">{catalogo.nota}</p>}
+      <Revisar key={cual} filas={filas} setFilas={setFilas} onListo={onListo} />
+    </Card>
+  );
+}
+
+// Subir un PDF, un Excel o un CSV: se leen los productos, se revisan y recién ahí se cargan.
+export function ImportarArchivo({ onListo }) {
+  const [filas, setFilas] = useState([]);
+  const [vuelta, setVuelta] = useState(0); // cada archivo empieza una revisión nueva
+  const [tabla, setTabla] = useState(null);
+  const [pdf, setPdf] = useState(null);
+  const [rango, setRango] = useState([1, 1]);
+  const [archivo, setArchivo] = useState("");
+  const [msg, setMsg] = useState("");
+  const [leyendo, setLeyendo] = useState("");
+  const nuevas = (ps) => ps.map((p) => ({ ...p, usar: true, ya: false }));
+  const armar = (t) => { setTabla(t); setFilas(nuevas(filasAProductos(t))); setVuelta((v) => v + 1); };
+  const elegir = async (e) => {
+    const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
+    setArchivo(f.name); setMsg(""); setTabla(null); setPdf(null); setFilas([]); setLeyendo("Abriendo el archivo...");
+    try {
+      if (/\.pdf$/i.test(f.name)) {
+        if (!(await api("admin/catalogo-listo", { admin: true })).listo) throw new Error("Para leer PDF falta cargar la clave de Anthropic (ANTHROPIC_API_KEY) en GitHub. Mientras tanto podés subir un Excel.");
+        const d = await abrirPDF(f); setPdf(d); setRango([1, d.numPages]);
+      } else armar(await leerPlanilla(f));
+    } catch (x) { setMsg(x.message || "No pudimos leer el archivo."); }
+    setLeyendo("");
+  };
+  const [desde, hasta] = rango, paginas = Math.max(0, hasta - desde + 1);
+  const leerPdf = async () => {
+    setMsg(""); const todos = [], fallas = [];
+    for (let n = desde; n <= hasta; n++) {
+      setLeyendo(`Leyendo la página ${n}${paginas > 1 ? ` (${n - desde + 1} de ${paginas})` : ""}. Puede tardar un par de minutos por página; no cierres esta pantalla.`);
+      try { todos.push(...(await leerPaginaPDF(pdf, n))); } catch (x) { fallas.push(`Página ${n}: ${x.message}`); if (!todos.length && n === desde) break; } // si falla la primera, no se gasta en las demás
+    }
+    // Se suman a lo ya leído: así se puede volver a leer solo la página que falló
+    setFilas((fs) => [...fs, ...nuevas(todos)]); setVuelta((v) => v + 1); setLeyendo("");
+    setMsg([todos.length ? `Encontramos ${todos.length} productos. Revisalos antes de cargarlos.` : fallas.length ? "" : "No encontramos productos en esas páginas.", ...fallas].filter(Boolean).join(" "));
+  };
+  const plantilla = async () => {
+    const XLSX = await import("xlsx"), wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Nombre", "Precio", "Stock", "Categoría", "Marca", "Presentación", "Descripción", "Código"],
+      ["Tensiómetro digital de brazo", 45000, 10, "Aparatos de control / Tensiómetros", "Omron", "Caja x 1", "Con brazalete universal", ""]]), "Productos");
+    XLSX.writeFile(wb, "plantilla-productos.xlsx");
+  };
+  const n = (v) => Math.min(pdf.numPages, Math.max(1, Number(v) || 1));
+  return (
+    <Card>
+      <h2 className="font-extrabold">Cargar desde un PDF o un Excel</h2>
+      <p className="text-sm text-slate-500 mt-1">Subí el catálogo o la lista de precios. Te mostramos los productos que encontramos para que los corrijas, y se cargan recién cuando tocás «Cargar». También sirve un CSV.</p>
+      <div className="flex flex-wrap items-center gap-2 mt-3">
+        <label className={`${btn} cursor-pointer ${leyendo ? "opacity-60 pointer-events-none" : ""}`}><Upload className="w-4 h-4" /> Elegir archivo<input type="file" accept=".pdf,.xlsx,.xls,.csv" disabled={!!leyendo} onChange={elegir} className="hidden" /></label>
+        <button type="button" onClick={plantilla} className={btn}><Download className="w-4 h-4" /> Bajar Excel de ejemplo</button>
+        {archivo && <span className="text-sm text-slate-500 min-w-0 break-words">{archivo}</span>}
+      </div>
+      {pdf && !leyendo && (
+        <div className="mt-3 grid gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-sm font-bold">
+            {pdf.numPages > 1 && <><label>De la página <input type="number" min="1" max={pdf.numPages} value={desde} onChange={(e) => setRango([n(e.target.value), hasta])} className={`${chico} w-16 ml-1`} /></label><label>a la <input type="number" min="1" max={pdf.numPages} value={hasta} onChange={(e) => setRango([desde, n(e.target.value)])} className={`${chico} w-16 ml-1`} /></label></>}
+            <button type="button" disabled={!paginas} onClick={leerPdf} className={lleno}>Leer {paginas} {paginas === 1 ? "página" : "páginas"}</button>
+          </div>
+          <p className="text-xs text-slate-500">Cada página se lee con inteligencia artificial y se descuenta de tu cuenta de Anthropic.</p>
+        </div>
+      )}
+      {tabla && (
+        <details className="mt-3 text-sm" open={tabla.mapa.nombre == null}>
+          <summary className="cursor-pointer font-bold">{tabla.mapa.nombre == null ? "¿Qué columna tiene el nombre del producto?" : "Revisar qué es cada columna"}</summary>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+            {Object.entries(CAMPOS).map(([k, [l]]) => (
+              <label key={k} className="flex flex-col gap-1 text-xs font-bold text-slate-500">{l}
+                <select value={tabla.mapa[k] ?? ""} className={chico} onChange={(e) => { const mapa = { ...tabla.mapa }; if (e.target.value === "") delete mapa[k]; else mapa[k] = Number(e.target.value); armar({ ...tabla, mapa }); }}>
+                  <option value="">No está</option>
+                  {tabla.filas[tabla.cab].map((c, i) => <option key={i} value={i}>{String(c || `Columna ${i + 1}`)}</option>)}
+                </select>
+              </label>
+            ))}
+          </div>
+        </details>
+      )}
+      {leyendo && <p role="status" className="text-sm font-bold mt-3">{leyendo}</p>}
+      {msg && <p role="status" className="text-sm font-bold mt-3">{msg}</p>}
+      {filas.length > 0 && <Revisar key={vuelta} filas={filas} setFilas={setFilas} onListo={onListo} editable />}
+    </Card>
+  );
+}
