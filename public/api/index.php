@@ -230,6 +230,21 @@ switch ("$m $r") {
     if (isset($b['plan'])) { if (!isset(PLANES[$b['plan']])) fail('Plan inválido'); db()->prepare('UPDATE entidades SET plan = ? WHERE id = ?')->execute([$b['plan'], $id]); }
     out(['ok' => true]);
 
+  case 'POST admin/tienda-propia':
+    // La tienda de Salud Argentina, para los productos que no son de ningún negocio. Se crea la primera vez que se usa.
+    solo_admin();
+    db()->query("SELECT GET_LOCK('tienda_propia', 10)")->fetchAll(); // dos clics seguidos no crean dos tiendas
+    $q = "SELECT id, nombre, telefono, datos FROM entidades WHERE JSON_UNQUOTE(JSON_EXTRACT(datos, '$.tiendaPropia')) = 'true' ORDER BY id LIMIT 1";
+    $e = db()->query($q)->fetch();
+    if (!$e) {
+      db()->prepare("INSERT INTO entidades (tipo, nombre, categoria, plan, verificado, datos) VALUES ('comerciante','Tienda Salud Argentina','Tienda online','Tienda',1,?)")
+        ->execute([json_encode(['tiendaPropia' => true, 'venta' => venta_limpia(['local' => false])], JSON_UNESCAPED_UNICODE)]);
+      $e = db()->query($q)->fetch();
+    }
+    db()->query("SELECT RELEASE_LOCK('tienda_propia')")->fetchAll();
+    $d = json_decode((string)$e['datos'], true) ?: [];
+    out(['ok' => true, 'ficha' => ['id' => (int)$e['id'], 'nombre' => $e['nombre'], 'sinContacto' => trim(($d['whatsapp'] ?? '') . $e['telefono']) === '']]);
+
   // ---------- Productos y servicios de todas las fichas (superadmin) ----------
   case 'POST admin/productos':
     solo_admin();
