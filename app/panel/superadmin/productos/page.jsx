@@ -109,14 +109,14 @@ export default function Page() {
   );
 }
 
-// Las tres formas de cargar, en pestañas: se ve una sola por vez y la lista queda a mano.
+// Las formas de cargar, en pestañas: se ve una sola por vez y la lista queda a mano.
 function Herramientas({ onListo }) {
   const [t, setT] = useState(null);
   useEffect(() => {
     const ver = () => window.location.hash === "#cargar" && setT("uno");
     ver(); window.addEventListener("hashchange", ver); return () => window.removeEventListener("hashchange", ver);
   }, []);
-  const tabs = [["uno", "+ Agregar uno"], ["planilla", "Desde planilla"], ["link", "Desde un link"]];
+  const tabs = [["uno", "+ Agregar uno"], ["planilla", "Desde planilla"], ["link", "Desde un link"], ["catalogo", "Desde un catálogo"]];
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Cargar productos o servicios">
@@ -128,6 +128,7 @@ function Herramientas({ onListo }) {
       {t === "uno" && <CargarA />}
       {t === "planilla" && <Importar onListo={onListo} />}
       {t === "link" && <ImportarLink onListo={onListo} />}
+      {t === "catalogo" && <ImportarCatalogo onListo={onListo} />}
     </div>
   );
 }
@@ -268,6 +269,86 @@ function ImportarLink({ onListo }) {
           </div>
         </div>
       )}
+      {msg && <p role="status" className="text-sm font-bold mt-2">{msg}</p>}
+    </Card>
+  );
+}
+
+// Catálogos de marcas ya preparados (data/catalogos.js): se elige el negocio que los vende, se tildan y se cargan.
+function ImportarCatalogo({ onListo }) {
+  const [catalogos, setCatalogos] = useState([]);
+  const [cual, setCual] = useState(0);
+  const [ficha, setFicha] = useState(null);
+  const [filas, setFilas] = useState([]);
+  const [stock, setStock] = useState("");
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [listo, setListo] = useState(false); // ya se sabe qué productos tiene la ficha
+  const [vuelta, setVuelta] = useState(0);
+  const clave = (n) => String(n || "").trim().toLowerCase();
+  useEffect(() => { import("../../../../data/catalogos").then((m) => setCatalogos(m.CATALOGOS)); }, []);
+  const catalogo = catalogos[cual];
+  useEffect(() => { if (catalogo) setFilas(catalogo.productos.map((p) => ({ ...p, precio: "", stock: "", usar: true, ya: false }))); }, [catalogo]);
+  // Lo que la ficha ya tiene se destilda, para no cargarlo dos veces
+  useEffect(() => {
+    if (!ficha || !catalogo) return;
+    let vigente = true; setListo(false);
+    (async () => {
+      const ya = new Set();
+      for (let pagina = 1, paginas = 1; pagina <= paginas; pagina++) {
+        const x = await api("admin/productos", { method: "POST", admin: true, body: { ficha: ficha.id, pagina } });
+        x.filas.forEach((f) => ya.add(clave(f.nombre))); paginas = Math.ceil(x.total / x.por_pagina);
+      }
+      if (!vigente) return;
+      setFilas((fs) => fs.map((f) => { const esta = ya.has(clave(f.nombre)); return { ...f, ya: esta, usar: esta ? false : f.ya ? true : f.usar }; }));
+      setListo(true);
+    })().catch((x) => vigente && setMsg(x.message));
+    return () => { vigente = false; };
+  }, [ficha, catalogo, vuelta]);
+  const cambiar = (i, k, v) => setFilas((fs) => fs.map((f, j) => (j === i ? { ...f, [k]: v } : f)));
+  const elegidas = filas.filter((f) => f.usar && !f.ya);
+  const sinStock = elegidas.filter((f) => !(Number(f.stock || stock) > 0)).length;
+  const guardar = async () => {
+    setOcupado(true); setMsg("");
+    try {
+      const x = await api("admin/productos-importar", { method: "POST", admin: true, body: { filas: elegidas.map(({ usar, ya, ...f }) => ({ ...f, stock: f.stock || stock, foto: window.location.origin + f.foto, ficha: ficha.id })) } });
+      setMsg(`Cargamos ${x.cargados} en ${ficha.nombre}.${x.errores.length ? " Revisá: " + x.errores.join(" · ") : ""}`); setListo(false); setVuelta((v) => v + 1); onListo();
+    } catch (x) { setMsg(x.message); }
+    setOcupado(false);
+  };
+  const t = "h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm min-w-0 w-24";
+  if (!catalogo) return <Card><p className="text-sm">Cargando...</p></Card>;
+  return (
+    <Card>
+      <h2 className="font-extrabold">Cargar desde un catálogo</h2>
+      <p className="text-sm text-slate-500 mt-1">Elegí el negocio que los vende y tildá los que tiene. Sin precio, el producto dice «Consultar precio».</p>
+      <div className="grid gap-2 mt-3">
+        <select value={cual} onChange={(e) => setCual(Number(e.target.value))} aria-label="Catálogo" className={`${campo} w-full`}>{catalogos.map((c, i) => <option key={c.nombre} value={i}>{c.nombre} ({c.productos.length} productos)</option>)}</select>
+        {catalogo.nota && <p className="text-xs text-slate-500">{catalogo.nota}</p>}
+        <ElegirFicha value={ficha} onChange={(f) => { setFicha(f); setMsg(""); }} />
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-sm font-bold">Stock de cada uno <input type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} className={t} /></label>
+          <button type="button" onClick={() => setFilas((fs) => fs.map((f) => ({ ...f, usar: !f.ya })))} className={btn}>Tildar todos</button>
+          <button type="button" onClick={() => setFilas((fs) => fs.map((f) => ({ ...f, usar: false })))} className={btn}>Destildar todos</button>
+        </div>
+      </div>
+      <ul className="mt-3 grid gap-2 max-h-[60vh] overflow-y-auto pr-1">
+        {filas.map((f, i) => (
+          <li key={f.nombre} className={`flex flex-wrap items-center gap-3 p-2 rounded-xl border border-slate-200 dark:border-slate-700 ${f.usar ? "" : "opacity-60"}`}>
+            <label className="flex items-center gap-3 flex-[1_1_240px] min-w-0">
+              <input type="checkbox" checked={f.usar} disabled={f.ya} onChange={(e) => cambiar(i, "usar", e.target.checked)} />
+              <img src={f.foto} alt="" loading="lazy" className="w-14 h-14 rounded-lg object-cover shrink-0" />
+              <span className="min-w-0"><b className="block text-sm leading-snug">{f.nombre}</b><span className="text-xs text-slate-500">{f.ya ? "Ya está cargado en esta ficha" : f.categoria}</span></span>
+            </label>
+            {!f.ya && <span className="flex gap-1.5">
+              <input value={f.precio} onChange={(e) => cambiar(i, "precio", e.target.value)} inputMode="decimal" placeholder="Precio $" aria-label={`Precio de ${f.nombre}`} className={t} />
+              <input type="number" min="0" value={f.stock} onChange={(e) => cambiar(i, "stock", e.target.value)} placeholder={stock ? `Stock ${stock}` : "Stock"} aria-label={`Stock de ${f.nombre}`} className={t} />
+            </span>}
+          </li>
+        ))}
+      </ul>
+      {elegidas.length > 0 && sinStock > 0 && <p className="text-xs font-bold text-amber-800 dark:text-amber-300 mt-2">{sinStock === elegidas.length ? "Todavía no pusiste stock" : `Hay ${sinStock} sin stock`}: en el Market van a decir «Sin stock».</p>}
+      <button disabled={ocupado || !ficha || !listo || !elegidas.length} onClick={guardar} className="mt-3 h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold disabled:opacity-60">{ocupado ? "Cargando..." : !ficha ? "Elegí primero el negocio" : `Cargar ${elegidas.length} ${elegidas.length === 1 ? "producto" : "productos"}`}</button>
       {msg && <p role="status" className="text-sm font-bold mt-2">{msg}</p>}
     </Card>
   );
