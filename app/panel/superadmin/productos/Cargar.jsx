@@ -95,6 +95,7 @@ function Revisar({ filas, setFilas, onListo, editable = false, hojas = [] }) {
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState("");
   const [listo, setListo] = useState(false); // ya se sabe qué productos tiene la ficha
+  const stockDe = (f) => f.stock ?? stock; // el de todos, salvo que se le haya escrito uno propio
   const suFicha = (f) => f.ficha || (ficha ? String(ficha.id) : "");
   // Lo que la ficha ya tiene se destilda, para no cargarlo dos veces
   useEffect(() => {
@@ -120,7 +121,7 @@ function Revisar({ filas, setFilas, onListo, editable = false, hojas = [] }) {
   const ponerFoto = (i, recorte) => { if (recorte) setFilas((fs) => fs.map((f, j) => (j === i || (f.grupo && f.grupo === fs[i].grupo && !f.recorte && !f.ya) ? { ...f, recorte } : f))); setMarcando(null); };
   const agregar = () => { setFilas((fs) => [{ nombre: "", tipo: "producto", usar: true, ya: false }, ...fs]); setMarcando(null); };
   const elegidas = filas.filter((f) => f.usar && !f.ya && f.nombre.trim());
-  const sinStock = elegidas.filter((f) => f.tipo !== "servicio" && !f.link && !(Number(f.stock || stock) > 0)).length;
+  const sinStock = elegidas.filter((f) => f.tipo !== "servicio" && !f.link && !(Number(stockDe(f)) > 0)).length;
   const faltaFicha = elegidas.some((f) => !suFicha(f)), verificando = !!ficha && !listo;
   const guardar = async () => {
     setMsg(""); let cargados = 0; const errores = [], subidas = new Map();
@@ -131,7 +132,7 @@ function Revisar({ filas, setFilas, onListo, editable = false, hojas = [] }) {
           setOcupado(`Cargando ${d + envio.length + 1} de ${elegidas.length}...`);
           const { usar, ya, recorte, duda, hoja, grupo, ...p } = f, id = suFicha(f), k = recorte && `${id} ${recorte.vista}`;
           if (recorte && !subidas.has(k)) subidas.set(k, await subirFotoProducto(id, recorte.blob).catch((x) => { errores.push(`${f.nombre}: sin foto (${x.message})`); return ""; }));
-          envio.push({ ...p, marca: f.marca || marca, categoria: f.categoria || categoria, ficha: id, stock: f.stock || stock, foto: recorte ? subidas.get(k) : f.foto?.startsWith("/") ? window.location.origin + f.foto : f.foto || "" });
+          envio.push({ ...p, marca: f.marca || marca, categoria: f.categoria || categoria, ficha: id, stock: stockDe(f), foto: recorte ? subidas.get(k) : f.foto?.startsWith("/") ? window.location.origin + f.foto : f.foto || "" });
         }
         const x = await api("admin/productos-importar", { method: "POST", admin: true, body: { filas: envio } });
         // La API responde «Fila N: ...», donde la 2 es la primera del grupo
@@ -144,12 +145,15 @@ function Revisar({ filas, setFilas, onListo, editable = false, hojas = [] }) {
     } catch (x) { setMsg(`${x.message}${cargados ? ` Antes del error se cargaron ${cargados}.` : ""}`); }
     setOcupado(""); if (cargados) onListo();
   };
+  const elegirFicha = <ElegirFicha value={ficha} onChange={(f) => { setFicha(f); setMsg(""); }} />;
   return (
     <>
       <div className="grid gap-2 mt-3">
-        <ElegirFicha value={ficha} onChange={(f) => { setFicha(f); setMsg(""); }} />
+        <b className="text-sm">¿Dónde los cargamos?</b>
+        {elegirFicha}
+        <label className="flex items-center gap-2 text-sm font-bold mt-1">El mismo stock para todos <input type="number" min="0" inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value)} placeholder="Ej: 10" className={`${chico} w-24`} /></label>
+        <p className="text-xs text-slate-500">Después podés cambiar el de alguno en la lista. También se puede dejar vacío.</p>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-sm font-bold">Stock de cada uno <input type="number" min="0" value={stock} onChange={(e) => setStock(e.target.value)} className={`${chico} w-24`} /></label>
           <button type="button" onClick={() => setFilas((fs) => fs.map((f) => ({ ...f, usar: !f.ya })))} className={btn}>Tildar todos</button>
           <button type="button" onClick={() => setFilas((fs) => fs.map((f) => ({ ...f, usar: false })))} className={btn}>Destildar todos</button>
           {editable && <button type="button" onClick={agregar} className={btn}><Plus className="w-4 h-4" /> Agregar un producto</button>}
@@ -175,7 +179,7 @@ function Revisar({ filas, setFilas, onListo, editable = false, hojas = [] }) {
                 </div>
                 {!f.ya && <span className="flex gap-1.5">
                   <input value={f.precio || ""} onChange={(e) => cambiar(i, { precio: e.target.value })} inputMode="decimal" placeholder="Precio $" aria-label={`Precio de ${f.nombre}`} className={`${chico} w-24`} />
-                  {f.tipo !== "servicio" && <input type="number" min="0" value={f.stock || ""} onChange={(e) => cambiar(i, { stock: e.target.value })} placeholder={stock ? `Stock ${stock}` : "Stock"} aria-label={`Stock de ${f.nombre}`} className={`${chico} w-24`} />}
+                  {f.tipo !== "servicio" && <input type="number" min="0" value={stockDe(f)} onChange={(e) => cambiar(i, { stock: e.target.value })} placeholder="Stock" aria-label={`Stock de ${f.nombre}`} className={`${chico} w-24`} />}
                 </span>}
               </div>
               {abierto && hojas.length > 0 && (marcando === i ? <MarcarFoto hojas={hojas} inicial={f.hoja} onListo={(x) => ponerFoto(i, x)} onCerrar={() => setMarcando(null)} />
@@ -198,7 +202,8 @@ function Revisar({ filas, setFilas, onListo, editable = false, hojas = [] }) {
       </ul>
       {filas.length > VISIBLES && <p className="text-xs text-slate-500 mt-2">Se ven los primeros {VISIBLES} de {filas.length}. Se cargan todos los tildados.</p>}
       {sinStock > 0 && <p className="text-xs font-bold text-amber-800 dark:text-amber-300 mt-2">{sinStock === elegidas.length ? "Todavía no pusiste stock" : `Hay ${sinStock} sin stock`}: en el Market van a decir «Sin stock».</p>}
-      <button disabled={!!ocupado || faltaFicha || verificando || !elegidas.length} onClick={guardar} className={`mt-3 ${lleno}`}>{ocupado || (faltaFicha ? "Elegí primero dónde van" : verificando ? "Un momento..." : `Cargar ${elegidas.length} ${elegidas.length === 1 ? "producto" : "productos"}`)}</button>
+      {faltaFicha && !ocupado ? <div className="mt-3 grid gap-2 p-3 rounded-xl border-2 border-celeste-600"><b className="text-sm">Para cargarlos, falta elegir dónde van:</b>{elegirFicha}</div>
+        : <button disabled={!!ocupado || verificando || !elegidas.length} onClick={guardar} className={`mt-3 ${lleno}`}>{ocupado || (verificando ? "Un momento..." : `Cargar ${elegidas.length} ${elegidas.length === 1 ? "producto" : "productos"}`)}</button>}
       {msg && <p role="status" className="text-sm font-bold mt-2">{msg}</p>}
     </>
   );
@@ -211,7 +216,7 @@ export function ImportarCatalogo({ onListo }) {
   const [filas, setFilas] = useState([]);
   useEffect(() => { import("../../../../data/catalogos").then((m) => setCatalogos(m.CATALOGOS)); }, []);
   const catalogo = catalogos[cual];
-  useEffect(() => { if (catalogo) setFilas(catalogo.productos.map((p) => ({ ...p, precio: "", stock: "", usar: true, ya: false }))); }, [catalogo]);
+  useEffect(() => { if (catalogo) setFilas(catalogo.productos.map((p) => ({ ...p, precio: "", usar: true, ya: false }))); }, [catalogo]);
   if (!catalogo) return <Card><p className="text-sm">Cargando...</p></Card>;
   return (
     <Card>
@@ -235,7 +240,7 @@ export function ImportarArchivo({ onListo }) {
   const [archivo, setArchivo] = useState("");
   const [msg, setMsg] = useState("");
   const [leyendo, setLeyendo] = useState("");
-  const nuevas = (ps) => ps.map((p) => ({ ...p, usar: true, ya: false }));
+  const nuevas = (ps) => ps.map((p) => ({ ...p, stock: p.stock === "" ? undefined : p.stock, usar: true, ya: false }));
   const armar = (t) => { setTabla(t); setFilas(nuevas(filasAProductos(t))); setVuelta((v) => v + 1); };
   const elegir = async (e) => {
     const f = e.target.files?.[0]; e.target.value = ""; if (!f) return;
