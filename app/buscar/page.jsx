@@ -126,10 +126,51 @@ export default function Buscar() {
       <span className="absolute bottom-3 right-3"><Compartir titulo={titulo} url={href} /></span>
     </Link>
   ); };
-  const Grupo = ({ titulo, vacio, children, n }) => (!n && sinVacios ? null :
+  // En «Lista» la foto va al costado; en columnas, grande arriba y los datos abajo
+  const TarjetaProducto = ({ p }) => {
+    const enLista = colsOk && cols === 1;
+    const url = `/mercado/producto?id=${p.id}`, v = p._v, est = v && estadoAhora(v), dist = km(yo, v), hay = Number(p.stock) > 0;
+    const precio = precioDe(p) ? <b className="text-noche dark:text-white">${Number(p.price).toLocaleString(locale)}</b> : t("Consultar precio");
+    const stock = <span className={hay ? "text-menta-700 dark:text-menta" : "text-slate-400"}>{t({ servicio: "Servicio", hay: "Hay stock", web: "Stock en su web", sin: "Sin stock" }[estadoStock(p)])}</span>;
+    const vendedor = <>{v && <Link href={v.href} className="text-celeste-600 dark:text-celeste hover:underline">{v.name}</Link>}{est && <span className={est.abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}> · {est.abierto ? t("Abierto") : t("Cerrado")}</span>}{dist != null && <span className="text-slate-500"> · {distanciaTexto(t, v, dist)}</span>}</>;
+    // Con 3 o 4 columnas en el celular solo entran los íconos
+    const chico = angosta ? "max-sm:h-8" : "";
+    const botones = (
+      <div className={`flex gap-1.5 min-w-0 max-w-full ${enLista ? "grow sm:grow-0" : "mt-auto pt-2"}`}>
+        <Compartir titulo={p.name} url={url} className={`h-9 w-9 shrink-0 rounded-lg border border-slate-300 dark:border-slate-700 flex items-center justify-center ${chico} ${angosta ? "max-sm:w-auto max-sm:flex-1 max-sm:min-w-0" : ""}`} />
+        <Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link={url} precio={p.price} wrapClass={angosta ? "grow min-w-0 max-sm:flex-1" : "grow min-w-0"} className={`w-full min-w-0 h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center justify-center gap-1 overflow-hidden ${chico} ${angosta ? "max-sm:px-0 max-sm:gap-0 max-sm:text-[0px]" : ""}`} />
+      </div>
+    );
+    if (enLista) return (
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0 basis-[10rem] grow">
+          {p.foto && <img src={p.foto} alt="" loading="lazy" className="w-14 h-14 rounded-xl object-cover shrink-0" />}
+          <div className="min-w-0"><Link href={url} className="font-bold hover:underline">{p.name}</Link><div className="text-sm text-slate-500">{p.category} · {precio}</div><div className="text-xs font-bold mt-1">{vendedor} · {stock}</div><Envio p={p} v={v} className="text-xs mt-1" /></div>
+        </div>
+        {botones}
+      </div>
+    );
+    return (
+      <div className="h-full min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex flex-col">
+        <Link href={url} tabIndex={-1} aria-hidden="true" className="block aspect-square sm:aspect-[4/3] rounded-t-2xl overflow-hidden bg-white border-b border-slate-100 dark:border-slate-800">
+          {p.foto ? <img src={p.foto} alt="" loading="lazy" className={`w-full h-full object-contain ${angosta ? "p-1 sm:p-3" : "p-2 sm:p-3"}`} /> : <span className="w-full h-full grid place-items-center text-center text-slate-400 text-xs font-bold bg-slate-100 dark:bg-slate-800">{t("Sin foto")}</span>}
+        </Link>
+        <div className={`flex-1 min-w-0 flex flex-col gap-1 break-words ${angosta ? "p-2 sm:p-4" : "p-3 sm:p-4"}`}>
+          <Link href={url} className={`font-bold leading-snug hover:underline ${angosta ? "max-sm:text-xs" : "max-sm:text-sm"}`}>{p.name}</Link>
+          <div className={`text-xs text-slate-500 ${angosta ? "max-sm:hidden" : ""}`}>{p.category}</div>
+          <div className={precioDe(p) ? `font-extrabold ${angosta ? "text-sm sm:text-lg" : "text-lg"}` : `font-bold ${angosta ? "text-xs sm:text-sm" : "text-sm"}`}>{precio}</div>
+          <div className="text-xs font-bold">{stock}</div>
+          {v && <div className={`text-xs font-bold ${angosta ? "max-sm:hidden" : ""}`}>{vendedor}</div>}
+          <Envio p={p} v={v} className={`text-xs ${angosta ? "max-sm:hidden" : ""}`} />
+          {botones}
+        </div>
+      </div>
+    );
+  };
+  const Grupo = ({ titulo, vacio, children, n, base = "grid-cols-[minmax(0,1fr)] sm:grid-cols-[repeat(2,minmax(0,1fr))]" }) => (!n && sinVacios ? null :
     <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <div className="flex items-center justify-between gap-3 flex-wrap"><h2 className="text-xl font-extrabold">{titulo} <span className="text-slate-400 font-medium">({n})</span></h2>{n > 1 && <Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} />}</div>
-      {n ? <div className={`${gridCols(cols, "grid-cols-[minmax(0,1fr)] sm:grid-cols-[repeat(2,minmax(0,1fr))]", colsOk)} gap-3`}>{children}</div> : <p className="text-sm text-slate-500">{vacio}</p>}
+      {n ? <div className={`${gridCols(cols, base, colsOk)} gap-3`}>{children}</div> : <p className="text-sm text-slate-500">{vacio}</p>}
     </section>
   );
 
@@ -192,14 +233,8 @@ export default function Buscar() {
           {servicios.map((e) => <Tarjeta key={e.id} item={e} href={`/ficha/e${e.id}`} titulo={e.name} sub={[e.category, dentroTexto(e, data), e.zone].filter(Boolean).join(" · ")} extra={<Estado x={e} />} />)}
         </Grupo>}
         {!soloFarm && (productos.length > 0 || tipo === "productos") && gruposProd.map(([titulo, l]) => (
-          <Grupo key={titulo} titulo={titulo} n={l.length} vacio={t(donde || rubro || entrega ? "No encontramos productos con esos filtros." : "No encontramos productos con eso. Probá en el Market.")}>
-            {l.map((p) => (
-              <div key={p.id} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
-                <div className="flex items-center gap-3 min-w-0 basis-[10rem] grow">{p.foto && <img src={p.foto} alt="" loading="lazy" className="w-14 h-14 rounded-xl object-cover shrink-0" />}<div className="min-w-0"><Link href={`/mercado/producto?id=${p.id}`} className="font-bold hover:underline">{p.name}</Link><div className="text-sm text-slate-500">{p.category} · {precioDe(p) ? <b className="text-noche dark:text-white">${Number(p.price).toLocaleString(locale)}</b> : t("Consultar precio")}</div>
-                  <div className="text-xs font-bold mt-1">{p._v && <Link href={p._v.href} className="text-celeste-600 dark:text-celeste hover:underline">{p._v.name}</Link>}{p._v && estadoAhora(p._v) && <span className={estadoAhora(p._v).abierto ? "text-menta-700 dark:text-menta" : "text-slate-400"}> · {estadoAhora(p._v).abierto ? t("Abierto") : t("Cerrado")}</span>}{km(yo, p._v) != null && <span className="text-slate-500"> · {distanciaTexto(t, p._v, km(yo, p._v))}</span>} · <span className={Number(p.stock) > 0 ? "text-menta-700 dark:text-menta" : "text-slate-400"}>{t({ servicio: "Servicio", hay: "Hay stock", web: "Stock en su web", sin: "Sin stock" }[estadoStock(p)])}</span></div><Envio p={p} v={p._v} className="text-xs mt-1" /></div></div>
-                <div className="flex gap-1.5 grow sm:grow-0 min-w-0 max-w-full"><Compartir titulo={p.name} url={`/mercado/producto?id=${p.id}`} className="h-9 w-9 shrink-0 rounded-lg border border-slate-300 dark:border-slate-700 flex items-center justify-center" /><Avisarme objetoTipo="producto" objetoId={`p${p.id}`} nombre={p.name} link={`/mercado/producto?id=${p.id}`} precio={p.price} wrapClass="grow min-w-0" className="w-full min-w-0 h-9 px-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-bold flex items-center justify-center gap-1 overflow-hidden" /></div>
-              </div>
-            ))}
+          <Grupo key={titulo} titulo={titulo} n={l.length} base="grid-cols-[repeat(2,minmax(0,1fr))]" vacio={t(donde || rubro || entrega ? "No encontramos productos con esos filtros." : "No encontramos productos con eso. Probá en el Market.")}>
+            {l.map((p) => <TarjetaProducto key={p.id} p={p} />)}
           </Grupo>
         ))}
         {hayTexto && nada && (
