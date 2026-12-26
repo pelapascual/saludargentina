@@ -45,6 +45,7 @@ export default function Producto() {
   const quien = c ? (p.farmaciaId != null ? "Farmacia" : c.type === "profesional" ? "Profesional" : c.type === "centro" ? "Institución" : c.tiendaPropia ? "Tienda" : "Negocio") : "";
   const tarjeta = (o) => (
     <Link key={o.id} href={`/mercado/producto?id=${o.id}`} onClick={() => { setId(String(o.id)); window.scrollTo(0, 0); }} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 hover:border-celeste-600">
+      {o.foto && <img src={o.foto} alt="" loading="lazy" className="w-full h-28 object-contain bg-white rounded-xl mb-2" />}
       <div className="text-xs font-bold text-celeste-600 dark:text-celeste">{o.tipo === "servicio" ? "Servicio" : o.category}</div>
       <div className="font-bold text-sm leading-snug">{o.name}</div>
       <div className="font-extrabold mt-1">{precioDe(o) ? pesos(o.price) : t("Consultar precio")}</div>
