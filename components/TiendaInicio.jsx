@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import Compartir from "./Compartir";
+import DibujoCategoria from "./DibujoCategoria";
 import { ordenar, precioDe } from "../lib/cerca";
 import { estadoStock, vendedorDe } from "../lib/productoCampos";
 import { whatsappProducto } from "../lib/venta";
@@ -15,11 +16,11 @@ const urlCategoria = (c) => `/mercado/?categoria=${encodeURIComponent(c)}`;
 // «Adultos mayores / Apósitos» → «Apósitos»
 const corta = (c) => c.split("/").pop().trim();
 
-// Categorías con más productos, cada una con la foto de uno de ellos
+// Categorías con más productos
 export function categoriasVidriera(data, max = 6) {
   const m = new Map();
-  enVidriera(data).forEach((p) => { if (p.category) m.set(p.category, [...(m.get(p.category) || []), p]); });
-  return [...m].sort((a, b) => b[1].length - a[1].length).slice(0, max).map(([c, ps]) => ({ c, foto: (ps.find((p) => p.destacado) || ps[0]).foto }));
+  enVidriera(data).forEach((p) => { if (p.category) m.set(p.category, (m.get(p.category) || 0) + 1); });
+  return [...m].sort((a, b) => b[1] - a[1]).slice(0, max).map(([c]) => c);
 }
 
 // «Apósitos x 10» y «Apósitos x 20», o dos con la misma foto, son el mismo producto en otro tamaño: va uno solo
@@ -50,6 +51,8 @@ export function productosVidriera(data, max = 8) {
   return elegidos;
 }
 
+const FONDOS = ["bg-menta-50", "bg-celeste-50", "bg-amber-50"];
+
 export function CategoriasTienda({ data }) {
   const { t } = useT();
   const cats = categoriasVidriera(data);
@@ -61,10 +64,10 @@ export function CategoriasTienda({ data }) {
         <Link href="/mercado/" className="shrink-0 text-sm font-bold text-menta">{t("Ver todos")} →</Link>
       </div>
       <div className="flex lg:grid lg:grid-cols-3 gap-2.5 overflow-x-auto snap-x scroll-px-4 sm:scroll-px-8 -mx-4 px-4 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0 pb-1">
-        {cats.map(({ c, foto }) => (
+        {cats.map((c, i) => (
           <Link key={c} href={urlCategoria(c)} className="snap-start shrink-0 w-[128px] sm:w-[150px] lg:w-auto rounded-2xl bg-white text-noche overflow-hidden flex flex-col hover:ring-2 hover:ring-menta">
-            <img src={foto} alt="" className="w-full h-[92px] lg:h-[104px] object-contain p-1.5" />
-            <span className="px-2 pb-2.5 text-sm font-extrabold leading-tight text-center flex-1 flex items-center justify-center">{corta(c)}</span>
+            <span className={`flex justify-center py-3 ${FONDOS[i % 3]}`}><DibujoCategoria categoria={c} className="w-[72px] h-[72px] lg:w-20 lg:h-20" /></span>
+            <span className="px-2 py-2.5 text-sm font-extrabold leading-tight text-center flex-1 flex items-center justify-center">{corta(c)}</span>
           </Link>
         ))}
       </div>
