@@ -250,8 +250,13 @@ switch ("$m $r") {
     solo_admin();
     $b = body(); $w = ['1']; $a = [];
     $q = trim((string)($b['q'] ?? ''));
-    if ($q !== '') { $w[] = '(p.nombre LIKE ? OR p.categoria LIKE ? OR e.nombre LIKE ?)'; array_push($a, "%$q%", "%$q%", "%$q%"); }
-    if (!empty($b['ficha'])) { $w[] = 'p.comercio_id = ?'; $a[] = (int)$b['ficha']; }
+    if ($q !== '') { $w[] = '(p.nombre LIKE ? OR p.categoria LIKE ? OR e.nombre LIKE ? OR JSON_UNQUOTE(JSON_EXTRACT(p.datos, \'$.marca\')) COLLATE utf8mb4_unicode_ci LIKE ?)'; array_push($a, "%$q%", "%$q%", "%$q%", "%$q%"); }
+    if (($b['ficha'] ?? '') === '-') $w[] = 'e.id IS NULL'; elseif (!empty($b['ficha'])) { $w[] = 'p.comercio_id = ?'; $a[] = (int)$b['ficha']; }
+    $cat = trim(is_scalar($b['categoria'] ?? null) ? (string)$b['categoria'] : ''); // «Adultos mayores» trae también «Adultos mayores / Apósitos»
+    if ($cat === '-') $w[] = "COALESCE(p.categoria, '') = ''"; elseif ($cat !== '') { $w[] = '(p.categoria = ? OR p.categoria LIKE ?)'; array_push($a, $cat, addcslashes($cat, '%_\\') . ' / %'); }
+    $marca = trim(is_scalar($b['marca'] ?? null) ? (string)$b['marca'] : '');
+    $colMarca = "TRIM(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.marca')), '')) COLLATE utf8mb4_unicode_ci"; // «comodin» y «Comodín» son la misma
+    if ($marca === '-') $w[] = "$colMarca = ''"; elseif ($marca !== '') { $w[] = "$colMarca = ?"; $a[] = $marca; }
     if (in_array($b['tipo'] ?? '', ['producto', 'servicio'], true)) { $w[] = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.tipo')), 'producto') = ?"; $a[] = $b['tipo']; }
     if (in_array($b['estado'] ?? '', ['activo', 'pausado'], true)) { $w[] = 'p.estado = ?'; $a[] = $b['estado']; }
     if (!empty($b['destacados'])) $w[] = "JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.destacado')) = 'true'";
@@ -263,7 +268,11 @@ switch ("$m $r") {
       FROM productos p LEFT JOIN entidades e ON e.id = p.comercio_id WHERE $where ORDER BY e.nombre, p.nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
     $s->execute($a);
     $filas = array_map(function ($f) { $f['datos'] = json_decode((string)$f['datos'], true) ?: []; return $f; }, $s->fetchAll());
-    out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $filas]);
+    $marcas = db()->query("SELECT MIN($colMarca) marca, COUNT(*) n FROM productos p GROUP BY $colMarca ORDER BY 1")->fetchAll();
+    out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $filas,
+      'marcas' => array_map(fn($m) => ['marca' => $m['marca'], 'n' => (int)$m['n']], $marcas),
+      'categorias' => db()->query("SELECT COALESCE(categoria, '') categoria, COUNT(*) n FROM productos GROUP BY 1 ORDER BY 1")->fetchAll(),
+      'negocios' => db()->query('SELECT e.id, MAX(e.nombre) nombre, COUNT(*) n FROM productos p LEFT JOIN entidades e ON e.id = p.comercio_id GROUP BY e.id ORDER BY 2')->fetchAll()]);
 
   case 'POST admin/producto-borrar':
     // Borra un producto o servicio de cualquier ficha (solo superadmin)
