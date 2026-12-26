@@ -517,8 +517,8 @@ switch ("$m $r") {
     solo_admin(); push_tablas();
     $est = json_decode((string)@file_get_contents(__DIR__ . '/push-estado.json'), true) ?: [];
     out(['ok' => true, 'dispositivos' => (int)db()->query('SELECT COUNT(*) FROM push_subs')->fetchColumn(),
-      'cron' => 'php -q ' . __DIR__ . '/push-cron.php', 'ultimo' => $est['ultimo'] ?? null, 'ultimo_via' => $est['via'] ?? null,
-      'cron_mail' => 'php -q ' . __DIR__ . '/cron-remedios.php', 'mail' => @json_decode((string)@file_get_contents(__DIR__ . '/cron-estado.json'), true) ?: null]);
+      'cron' => avisos_linea_cron(), 'ultimo' => $est['ultimo'] ?? null, 'ultimo_cron' => $est['ultimo_cron'] ?? null,
+      'mail' => @json_decode((string)@file_get_contents(__DIR__ . '/cron-estado.json'), true) ?: null]);
 
   case 'POST reclamo':
     $b = body();

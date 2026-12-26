@@ -31,7 +31,7 @@ self.addEventListener("push", (e) => {
       const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       if (cs.some((c) => c.visibilityState === "visible")) return;
     }
-    const d = data || { title: "Salud Argentina", body: "Hora de tu medicación", url: "/panel/paciente/remedios/" };
+    const d = data || { title: "Salud Argentina", body: "Hora de tu medicación. Si ya la tomaste, marcala en la app.", url: "/panel/paciente/remedios/" };
     return self.registration.showNotification(d.title || "Salud Argentina", {
       body: d.body || "", icon: "/icon.svg", tag: remedio ? "remedio" : undefined, renotify: remedio,
       data: { url: d.url || "/" }
