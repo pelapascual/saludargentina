@@ -5,12 +5,12 @@ import { edadTexto } from "../../../../lib/familia";
 import { useEffect, useState } from "react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import { estimar, COMPARAR } from "../../../../lib/comidas";
-import { getPerfil, savePerfil, borrarTodo, indiceSalud, PREGUNTAS } from "../../../../lib/perfil";
+import { getPerfil, savePerfil, borrarTodo, indiceSalud, actividadTotal, PREGUNTAS } from "../../../../lib/perfil";
 
 const inp = "h-10 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
 const btn = (on = true) => `h-10 px-4 rounded-xl text-sm font-bold ${on ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`;
 const hoy = () => new Date().toISOString().slice(0, 10);
-const HITOS = [["10.000 pasos en un día", (a) => a.some((x) => Number(x.pasos) >= 10000)], ["150 minutos en una semana", (a) => a.filter((x) => (Date.now() - new Date(x.fecha)) / 864e5 <= 7).reduce((s, x) => s + Number(x.minutos || 0), 0) >= 150], ["5 días seguidos con actividad", (a) => { const d = new Set(a.map((x) => x.fecha)); for (let i = 0; i < 5; i++) if (!d.has(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10))) return false; return true; }]];
+const HITOS = [["10.000 pasos en un día", (a) => a.some((x) => Number(x.pasos) >= 10000)], ["150 minutos en una semana", (a) => a.filter((x) => (Date.now() - new Date(x.fecha)) / 864e5 <= 7).reduce((s, x) => s + Number(x.minutos || 0), 0) >= 150], ["5 días seguidos con actividad", (a) => { const d = new Set(a.filter((x) => x.tipo !== "Reloj" || Number(x.minutos) > 0 || Number(x.pasos) >= 5000).map((x) => x.fecha)); for (let i = 0; i < 5; i++) if (!d.has(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10))) return false; return true; }]];
 
 export default function Perfil() {
   const [p, setP] = useState({});
@@ -22,6 +22,7 @@ export default function Perfil() {
   const upd = (k, v) => { const n = { ...p }; if (v === undefined) delete n[k]; else n[k] = v; savePerfil(n); setP(n); };
   const I = indiceSalud(p);
   const actividad = p.actividad || [];
+  const conReloj = actividadTotal(p);
   const Borrar = ({ k }) => p[k] !== undefined && <button onClick={() => upd(k, undefined)} className="text-xs font-bold text-red-700">Borrar</button>;
   const edad = (f) => f ? Math.floor((Date.now() - new Date(f)) / 3.15576e10) : "";
 
@@ -40,7 +41,7 @@ export default function Perfil() {
           ))}
         </Card>
         <Card title="Logros">
-          {HITOS.map(([l, f]) => <div key={l} className="flex justify-between text-sm py-1"><span>{l}</span><Tag tone={f(actividad) ? "menta" : "celeste"}>{f(actividad) ? "¡Logrado!" : "Pendiente"}</Tag></div>)}
+          {HITOS.map(([l, f]) => <div key={l} className="flex justify-between text-sm py-1"><span>{l}</span><Tag tone={f(conReloj) ? "menta" : "celeste"}>{f(conReloj) ? "¡Logrado!" : "Pendiente"}</Tag></div>)}
         </Card>
         <Card title="Peso">
           <form onSubmit={(e) => { e.preventDefault(); if (kg) { upd("peso", [...(p.peso || []), { fecha: hoy(), kg: Number(kg) }]); setKg(""); } }} className="flex gap-2">
@@ -61,6 +62,7 @@ export default function Perfil() {
         </form>
         {actividad.slice(-6).reverse().map((a, i) => <div key={i} className="flex justify-between text-sm border-b border-slate-100 dark:border-slate-800 py-1.5"><span>{a.fecha} · {a.tipo}</span><span>{a.minutos} min{a.pasos ? ` · ${Number(a.pasos).toLocaleString("es-AR")} pasos` : ""}</span></div>)}
         <Borrar k="actividad" />
+        <p className="text-sm">¿Tenés un reloj Amazfit? <a href="/panel/paciente/reloj" className="font-bold text-celeste-600">Traé tus pasos, tu sueño y tu pulso</a></p>
       </Card>
 
 
