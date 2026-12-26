@@ -25,12 +25,11 @@ export default function Notificaciones() {
           {rem?.error && <p className="text-sm text-red-700">{rem.error}</p>}
           {rem?.ok && <div className="grid gap-2 text-sm">
             <p><b>{rem.dispositivos}</b> dispositivos con avisos activados. Solo se guardan horarios, nunca nombres de remedios.</p>
-            <p>Avisos al celular, última revisión: {rem.ultimo ? <>{new Date(rem.ultimo).toLocaleString("es-AR")} {rem.ultimo_via === "web" ? <Tag tone="celeste">por una visita, falta el cron</Tag> : <Tag tone="menta">por el cron</Tag>}</> : <Tag tone="red">todavía no corrió</Tag>}</p>
+            <p>Avisos al celular, última revisión: {rem.ultimo ? <>{new Date(rem.ultimo).toLocaleString("es-AR")} {cronAlDia(rem.ultimo_cron) ? <Tag tone="menta">el cron funciona</Tag> : <Tag tone="red">falta el cron</Tag>}</> : <Tag tone="red">todavía no corrió</Tag>}</p>
             <p>Avisos por mail, última revisión: {rem.mail ? <>{rem.mail.ultimo} {cronAlDia(rem.mail.ultimo_cron) ? <Tag tone="menta">el cron funciona</Tag> : <Tag tone="red">falta el cron</Tag>} · {rem.mail.pendientes_hoy} horarios guardados</> : <Tag tone="red">todavía no corrió</Tag>}</p>
             {rem.mail && <p>Último mail de remedios enviado: {rem.mail.ultimo_envio || "ninguno todavía"}{rem.mail.ultimo_fallo && <span className="text-red-700"> · último envío fallido: {rem.mail.ultimo_fallo}</span>}</p>}
-            <p className="text-xs text-slate-500">Mientras alguien use el sitio, la web revisa los avisos una vez por minuto. Para que salgan a horario aunque nadie entre, en cPanel → Cron Jobs agregá estas dos líneas con frecuencia «Una vez por minuto» (* * * * *):</p>
+            <p className="text-xs text-slate-500">Sin el cron, los avisos salen recién cuando alguien entra al sitio: tarde, o nunca si pasa más de una hora. Para que salgan a horario, en cPanel → Cron Jobs agregá esta línea (sirve para el celular y el mail) con frecuencia «Una vez por minuto» (* * * * *):</p>
             <code className="block text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 break-all select-all">{rem.cron}</code>
-            <code className="block text-xs p-2 rounded-lg bg-slate-100 dark:bg-slate-800 break-all select-all">{rem.cron_mail}</code>
             <a href="/panel/paciente/remedios/" className="font-bold text-celeste-600">Cargar un remedio de prueba y probar los avisos →</a>
           </div>}
         </Card>

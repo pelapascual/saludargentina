@@ -66,18 +66,32 @@ function mail_ronda(string $via = 'cron'): array {
   return ['enviados' => $n, 'fallos' => $fallos];
 }
 
+// Corre los avisos por mail y al celular. Un candado evita que el cron y una visita los manden a la vez.
+function avisos_ronda(string $via): ?array {
+  $lock = @fopen(__DIR__ . '/avisos.lock', 'c'); if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return null;
+  @touch(__DIR__ . '/avisos-tic.txt');
+  $r = ['mail' => null, 'push' => null];
+  // Por separado: si falla uno, el otro sale igual
+  try { $r['mail'] = mail_ronda($via); } catch (Throwable $e) { error_log('avisos_ronda (mail): ' . $e->getMessage()); }
+  try {
+    $r['push'] = push_ronda();
+    $f = __DIR__ . '/push-estado.json'; $antes = json_decode((string)@file_get_contents($f), true) ?: [];
+    @file_put_contents($f, json_encode(['ultimo' => date('c'), 'via' => $via, 'ultimo_cron' => $via === 'cron' ? date('c') : ($antes['ultimo_cron'] ?? null)] + $r['push']), LOCK_EX);
+  } catch (Throwable $e) { error_log('avisos_ronda (push): ' . $e->getMessage()); }
+  flock($lock, LOCK_UN);
+  return $r;
+}
+
 // Respaldo del cron: como mucho una vez por minuto, después de contestar la visita
 function avisos_al_salir(): void {
   $f = __DIR__ . '/avisos-tic.txt';
   if (is_file($f) && time() - (int)@filemtime($f) < 60) return;
-  $lock = @fopen(__DIR__ . '/avisos.lock', 'c'); if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) return;
-  @touch($f);
   if (function_exists('litespeed_finish_request')) litespeed_finish_request(); elseif (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
-  // Por separado: si fallan los avisos al celular, los mails salen igual
-  try { mail_ronda('web'); } catch (Throwable $e) { error_log('avisos_al_salir (mail): ' . $e->getMessage()); }
-  try {
-    $r = push_ronda();
-    @file_put_contents(__DIR__ . '/push-estado.json', json_encode(['ultimo' => date('c'), 'via' => 'web'] + $r));
-  } catch (Throwable $e) { error_log('avisos_al_salir (push): ' . $e->getMessage()); }
-  flock($lock, LOCK_UN);
+  avisos_ronda('web');
+}
+
+// La línea para cPanel → Cron Jobs, con el PHP de este sitio (el «php» a secas del hosting puede ser otra versión)
+function avisos_linea_cron(): string {
+  $php = PHP_BINDIR . '/php';
+  return (@is_executable($php) ? $php : 'php') . ' -q ' . __DIR__ . '/cron-remedios.php';
 }
