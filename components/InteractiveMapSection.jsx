@@ -489,7 +489,7 @@ export default function InteractiveMapSection({
             })}
             {previa > 0 && filteredPoints.length > mostrar && (
               <a href={mapFilter === "todos" ? "/mapa/" : `/mapa/?capa=${mapFilter}`} className="col-span-full h-11 rounded-2xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center justify-center">
-                Ver {mapFilter === "todos" ? "todo" : `todos: ${(CAPAS.find(([k]) => k === mapFilter) || [, { chicos: "para chicos", maternidad: "maternidades" }[mapFilter] || "lugares"])[1].toLowerCase()}`} ({filteredPoints.length}) →
+                Ver {mapFilter === "todos" ? "todos" : `todos: ${(CAPAS.find(([k]) => k === mapFilter) || [, { chicos: "para chicos", maternidad: "maternidades" }[mapFilter] || "lugares"])[1].toLowerCase()}`} ({filteredPoints.length}) →
               </a>
             )}
             {!previa && filteredPoints.length > mostrar && (
