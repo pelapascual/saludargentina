@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Search, Link2 } from "lucide-react";
+import { Search, Link2, Tags } from "lucide-react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import Columnas, { useColumnas, gridCols } from "../../../../components/Columnas";
 import Compartir from "../../../../components/Compartir";
@@ -127,11 +127,14 @@ function Herramientas({ onListo }) {
   const tabs = [["uno", "+ Agregar uno"], ["archivo", "Desde un PDF o Excel"], ["link", "Desde un link"], ["catalogo", "Desde un catálogo"]];
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Cargar productos o servicios">
-        {tabs.map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={t === k} onClick={() => setT(t === k ? null : k)}
-            className={`h-10 px-4 rounded-xl text-sm font-bold ${t === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`}>{l}</button>
-        ))}
+      <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Cargar productos o servicios">
+          {tabs.map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={t === k} onClick={() => setT(t === k ? null : k)}
+              className={`h-10 px-4 rounded-xl text-sm font-bold ${t === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`}>{l}</button>
+          ))}
+        </div>
+        <a href="/panel/superadmin/marcas/" className="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center gap-1.5"><Tags className="w-4 h-4" aria-hidden="true" /> Marcas</a>
       </div>
       {t === "uno" && <CargarA />}
       {t === "archivo" && <ImportarArchivo onListo={onListo} />}
