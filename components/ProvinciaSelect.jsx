@@ -54,7 +54,7 @@ export default function ProvinciaSelect({ className = "" }) {
       ) : (
         <span className="flex items-center gap-1 text-sm text-celeste border border-[#2E5A7A] rounded-full pl-2.5 pr-2 h-9"><MapPin className="w-4 h-4 shrink-0" />{p}</span>
       )}
-      {aviso && <span className="text-xs text-celeste">{aviso}</span>}
+      {aviso && <span className="hidden sm:inline text-xs text-celeste">{aviso}</span>}
     </div>
   );
 }
