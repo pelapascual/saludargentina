@@ -14,6 +14,7 @@ import { useOrden, ordenar, km, distanciaTexto, precioDe } from "../../lib/cerca
 import { localidad, enLocalidad, listaLocalidades } from "../../lib/zonas";
 import { dentroDe } from "../../lib/dentro";
 import { rubrosDe } from "../../lib/rubros";
+import { categoriaFiltro } from "../../lib/categorias";
 import BarraOrden, { claseChip, claseSelect } from "../../components/BarraOrden";
 import Deslizar from "../../components/Deslizar";
 import { estadoStock, vendedorDe } from "../../lib/productoCampos";
@@ -87,7 +88,7 @@ export default function Buscar() {
     return e.type !== "profesional" && !esComercio(e) && (tipo === "maternidades" || (capaDe(e) === "hospital") === (tipo === "hospitales"));
   };
   const entsTipo = ents0.filter(enPestana);
-  const rubros = [...new Set([...entsTipo.flatMap(rubrosDe), ...(tipo === "todo" || tipo === "productos" ? prodsZona.map((p) => p.category) : []), ...(tipo === "todo" && farm0.length ? ["Farmacias"] : [])].filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const rubros = [...new Set([...entsTipo.flatMap(rubrosDe), ...(tipo === "todo" || tipo === "productos" ? prodsZona.map((p) => categoriaFiltro(p.category)) : []), ...(tipo === "todo" && farm0.length ? ["Farmacias"] : [])].filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const conPrecio = [...entsTipo, ...(tipo === "todo" || tipo === "productos" ? prodsZona : [])].some(precioDe);
   const ents = ordenar(entsTipo.filter((e) => !rubro || rubrosDe(e).includes(rubro)), orden, yo);
   // Filtro de farmacias de turno (o tipo farmacias): solo farmacias, sin las secciones vacías de profesionales, clínicas, comercios y productos
@@ -100,7 +101,7 @@ export default function Buscar() {
   const hospitales = tipo === "hospitales" ? lugaresTodos.filter((e) => capaDe(e) === "hospital") : [];
   const maternidades = tipo === "maternidades" ? lugaresTodos : [];
   const servicios = ver("servicios") ? ents.filter(esComercio) : [];
-  const productos = tipo === "productos" || (tipo === "todo" && hayTexto) ? ordenar(prodsZona.filter((p) => (!conStock || Number(p.stock) > 0) && entregaOk(p, p._v, entrega) && (!marcaSel || p.marca === marcaSel) && (!rubro || p.category === rubro) && (!abiertos || estadoAhora(p._v)?.abierto)), orden, yo, (p) => p._v) : [];
+  const productos = tipo === "productos" || (tipo === "todo" && hayTexto) ? ordenar(prodsZona.filter((p) => (!conStock || Number(p.stock) > 0) && entregaOk(p, p._v, entrega) && (!marcaSel || p.marca === marcaSel) && (!rubro || categoriaFiltro(p.category) === rubro) && (!abiertos || estadoAhora(p._v)?.abierto)), orden, yo, (p) => p._v) : [];
   // «Más cerca»: los locales por distancia y, aparte, lo que llega a domicilio a la zona de la persona
   const miZona = useMemo(() => donde || localidadCercana(yo, data), [donde, yo, data]);
   const pc = orden === "cerca" && yo && productos.length ? porCercania(productos, yo, miZona, (p) => p._v) : null;
