@@ -290,7 +290,7 @@ function pagina_guia(string $titulo, string $desc, string $h1, string $ruta, arr
 .dark{--bg:#020617;--tx:#f1f5f9;--card:#0f172a;--mu:#94a3b8;--bd:#1e293b}
 *{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
 a{color:inherit}header{background:var(--n);color:#fff}header .w{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.w{max-width:1100px;margin:0 auto;padding:14px 18px}.logo{font-weight:800;text-decoration:none;font-size:1.1em}.logo i{font-family:Fraunces,serif;color:var(--m)}
+.w{max-width:1100px;margin:0 auto;padding:14px 18px}.logo img{display:block;height:40px;width:auto}
 .bt{background:none;border:1px solid #ffffff44;color:#fff;border-radius:10px;padding:6px 10px;font-weight:700;cursor:pointer}
 nav.m{font-size:.85em;color:var(--mu)}nav.m a{text-decoration:none}h1{font-size:1.9em;line-height:1.15;margin:.3em 0}h1 i{font-family:Fraunces,serif;color:var(--c)}
 .lead{color:var(--mu);max-width:65ch}.cta{display:inline-block;margin:6px 6px 0 0;padding:10px 16px;border-radius:12px;background:var(--m);color:var(--n);font-weight:800;text-decoration:none}
@@ -303,7 +303,7 @@ footer{margin-top:40px;border-top:1px solid var(--bd);color:var(--mu);font-size:
 </style>
 <script>try{var d=localStorage.getItem("sa_guia_dark");if(d==="1"||(d===null&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark");document.documentElement.style.fontSize=(localStorage.getItem("sa_guia_aa")||"16")+"px"}catch(e){}</script>
 </head><body>
-<header><div class="w"><a class="logo" href="/">Salud <i>Argentina</i></a><span>
+<header><div class="w"><a class="logo" href="/"><img src="/logo.svg" alt="Salud Argentina" height="40"/></a><span>
 <button class="bt" aria-label="Achicar texto" onclick="aa(-1)">A−</button> <button class="bt" aria-label="Agrandar texto" onclick="aa(1)">A+</button> <button class="bt" aria-label="Modo claro u oscuro" onclick="tema()">◐</button></span></div></header>
 <main class="w">
 <nav class="m" aria-label="Migas"><?= implode(' › ', array_map(fn($m) => '<a href="' . e($m[1]) . '">' . e($m[0]) . '</a>', $migas)) ?></nav>

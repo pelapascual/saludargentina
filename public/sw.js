@@ -1,7 +1,7 @@
 // Service worker de Salud Argentina: caché básica para uso sin conexión y notificaciones push.
-const CACHE = "salud-ar-v3";
+const CACHE = "salud-ar-v4";
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/icon.svg", "/manifest.webmanifest"])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/icon.svg", "/logo.svg", "/manifest.webmanifest"])));
   self.skipWaiting();
 });
 self.addEventListener("activate", (e) => e.waitUntil(
