@@ -20,6 +20,8 @@ import Deslizar from "../../components/Deslizar";
 import { estadoStock, vendedorDe } from "../../lib/productoCampos";
 import { entregaOk, localidadCercana, porCercania, seConsigueEn, segunLoEscrito } from "../../lib/venta";
 import Envio from "../../components/Envio";
+import Marca from "../../components/Marca";
+import { unificarMarcas } from "../../lib/marcas";
 import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
 import { capaDe, CAPAS } from "../../components/InteractiveMapSection";
 import { loadAppData } from "../../lib/store";
@@ -37,7 +39,8 @@ const capaLabel = (k) => (CAPAS.find((c) => c[0] === k) || [])[1];
 const TIPOS = [["todo", "Todo"], ["profesionales", "Profesionales y especialidades"], ["lugares", "Clínicas y centros"], ["hospitales", "Hospitales"], ["maternidades", "Maternidades"], ["farmacias", "Farmacias"], ["servicios", "Comercios y servicios"], ["productos", "Productos"]];
 
 export default function Buscar() {
-  const [data] = useAppData();
+  const [datos] = useAppData();
+  const data = useMemo(() => ({ ...datos, products: unificarMarcas(datos.products) }), [datos]);
   const [q, setQ] = useState("");
   const [donde, setDonde] = useState("");
   const localidades = useMemo(() => listaLocalidades([...(data.entities || []), ...(data.pharmacies || [])]), [data]);
@@ -146,7 +149,7 @@ export default function Buscar() {
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
         <div className="flex items-center gap-3 min-w-0 basis-[10rem] grow">
           {p.foto && <img src={p.foto} alt="" loading="lazy" className="w-14 h-14 rounded-xl object-cover shrink-0" />}
-          <div className="min-w-0"><Link href={url} className="font-bold hover:underline">{p.name}</Link><div className="text-sm text-slate-500">{p.category} · {precio}</div><div className="text-xs font-bold mt-1">{vendedor} · {stock}</div><Envio p={p} v={v} className="text-xs mt-1" /></div>
+          <div className="min-w-0"><Link href={url} className="font-bold hover:underline">{p.name}</Link><div className="text-sm text-slate-500">{p.category}{p.marca && <> · <Marca marca={p.marca} /></>} · {precio}</div><div className="text-xs font-bold mt-1">{vendedor} · {stock}</div><Envio p={p} v={v} className="text-xs mt-1" /></div>
         </div>
         {botones}
       </div>
@@ -158,6 +161,7 @@ export default function Buscar() {
         </Link>
         <div className={`flex-1 min-w-0 flex flex-col gap-1 break-words ${angosta ? "p-2 sm:p-4" : "p-3 sm:p-4"}`}>
           <Link href={url} className={`font-bold leading-snug hover:underline ${angosta ? "max-sm:text-xs" : "max-sm:text-sm"}`}>{p.name}</Link>
+          <Marca marca={p.marca} className="text-xs max-w-full break-words" />
           <div className={`text-xs text-slate-500 ${angosta ? "max-sm:hidden" : ""}`}>{p.category}</div>
           <div className={precioDe(p) ? `font-extrabold ${angosta ? "text-sm sm:text-lg" : "text-lg"}` : `font-bold ${angosta ? "text-xs sm:text-sm" : "text-sm"}`}>{precio}</div>
           <div className="text-xs font-bold">{stock}</div>

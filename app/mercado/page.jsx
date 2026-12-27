@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import Banner from "../../components/Banner";
+import Marca from "../../components/Marca";
+import { claveMarca, unificarMarcas } from "../../lib/marcas";
 import { useEffect, useMemo, useState } from "react";
-import { Search, Store } from "lucide-react";
+import { Search, Store, X } from "lucide-react";
 import useAppData from "../../lib/useAppData";
 import SiteHeader from "../../components/SiteHeader";
 import Avisarme from "../../components/Avisarme";
@@ -27,7 +29,8 @@ const ORDENES = [["relevancia", "Más relevantes"], ["nuevo", "Lo más nuevo"], 
 
 export default function Mercado() {
   const { t } = useT();
-  const [data] = useAppData();
+  const [datos] = useAppData();
+  const data = useMemo(() => ({ ...datos, products: unificarMarcas(datos.products) }), [datos]);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
   const [max, setMax] = useState("");
@@ -35,7 +38,7 @@ export default function Mercado() {
   const [negocio, setNegocio] = useState("");
   const [abiertos, setAbiertos] = useState(false);
   const [zona, setZona] = useState("");
-  const [marca, setMarca] = useState("");
+  const [marcaElegida, setMarca] = useState("");
   const [entrega, setEntrega] = useState("");
   const { orden, cambiarOrden, cercaSiYaPuede, yo, aviso } = useOrden();
   const [cols, setCols, colsOk] = useColumnas("mercado", 3);
@@ -45,6 +48,16 @@ export default function Mercado() {
   const categorias = useMemo(() => [...new Set(productos.map((p) => categoriaFiltro(p.category)).filter(Boolean))].sort(), [productos]);
   const tiendas = useMemo(() => { const m = new Map(); productos.forEach((p) => { const v = vendedorDe(p, data); if (v) m.set(v.href, v); }); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name)); }, [productos, data]);
   const marcas = useMemo(() => [...new Set(productos.map((p) => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [productos]);
+  const marca = marcaElegida && (marcas.find((m) => claveMarca(m) === claveMarca(marcaElegida)) || marcaElegida);
+  // La marca va en la dirección (/mercado/?marca=…), así se puede compartir y «atrás» funciona
+  useEffect(() => {
+    const leer = () => setMarca(new URLSearchParams(window.location.search).get("marca") || "");
+    leer(); window.addEventListener("popstate", leer);
+    return () => window.removeEventListener("popstate", leer);
+  }, []);
+  const elegirMarca = (m) => { setMarca(m); const u = new URL(window.location.href); if (m) u.searchParams.set("marca", m); else u.searchParams.delete("marca"); window.history.replaceState(null, "", u); };
+  // Al tocar la marca de un producto se ven todos los de esa marca, sin los otros filtros
+  const verMarca = (m) => { setMarca(m); setQ(""); setCat(""); setMax(""); setStock(false); setNegocio(""); setAbiertos(false); setZona(""); setEntrega(""); window.scrollTo(0, 0); };
   const zonas = useMemo(() => localidadesVenta(tiendas), [tiendas]);
   const lista = useMemo(() => {
     const b = entender(q, data);
@@ -54,7 +67,7 @@ export default function Mercado() {
     // Sin nada escrito, primero lo que tiene foto
     if (orden === "relevancia" && b.vacia) return [...r].sort((x, y) => !!y.foto - !!x.foto);
     return ordenar(r, orden, yo, (p) => vendedorDe(p, data));
-  }, [productos, q, cat, max, stock, orden, negocio, zona, entrega, yo, abiertos, data]);
+  }, [productos, q, cat, max, stock, orden, negocio, zona, entrega, yo, abiertos, marca, data]);
   // «Más cerca»: los locales por distancia y, aparte, lo que llega a domicilio a la zona de la persona
   const miZona = useMemo(() => zona || localidadCercana(yo, data), [zona, yo, data]);
   const g = orden === "cerca" && yo ? porCercania(lista, yo, miZona, (p) => vendedorDe(p, data)) : null;
@@ -66,9 +79,14 @@ export default function Mercado() {
       <main className="max-w-6xl mx-auto px-4 sm:px-8 py-5 sm:py-8 flex flex-col gap-5">
         <div>
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">Market <span className="font-serif italic font-medium text-menta-700 dark:text-menta">de salud</span></h1>
-          <p className="text-sm text-slate-500 dark:text-slate-300 mt-1">Ortopedia, insumos y bienestar en comercios cerca tuyo o con envío a tu casa. Activá "Avisarme" y te contamos cuando baje el precio o vuelva el stock.</p>
+          {marca ? (
+            <div className="flex items-center gap-3 flex-wrap mt-3">
+              <h2 className="text-xl font-extrabold">{t("Productos de {m}", { m: marca })}</h2>
+              <button type="button" onClick={() => elegirMarca("")} className={claseChip(false)}><X className="w-4 h-4" aria-hidden="true" /> {t("Ver todas las marcas")}</button>
+            </div>
+          ) : <p className="text-sm text-slate-500 dark:text-slate-300 mt-1">Ortopedia, insumos y bienestar en comercios cerca tuyo o con envío a tu casa. Activá "Avisarme" y te contamos cuando baje el precio o vuelva el stock.</p>}
         </div>
-        <Banner espacio="mercado" className="max-w-xs" />
+        {!marca && <Banner espacio="mercado" className="max-w-xs" />}
         <div className="flex flex-wrap gap-2">
           <label className="relative flex-[1_1_240px]">
             <Search className="w-4 h-4 absolute left-3 top-3.5 text-slate-400" />
@@ -80,7 +98,7 @@ export default function Mercado() {
             <option value="">Todos los negocios</option>
             {tiendas.map((c) => <option key={c.href} value={c.href}>{c.name}</option>)}
           </select>
-          {marcas.length > 0 && <select value={marca} onChange={(e) => setMarca(e.target.value)} aria-label="Marca" className={claseSelect}><option value="">Todas las marcas</option>{marcas.map((m) => <option key={m}>{m}</option>)}</select>}
+          {marcas.length > 0 && <select value={marca} onChange={(e) => elegirMarca(e.target.value)} aria-label="Marca" className={claseSelect}><option value="">Todas las marcas</option>{marcas.map((m) => <option key={m}>{m}</option>)}</select>}
           <select value={max} onChange={(e) => setMax(e.target.value)} aria-label="Precio máximo" className={claseSelect}>
             <option value="">Cualquier precio</option>
             {[10000, 25000, 50000, 100000, 300000].map((n) => <option key={n} value={n}>Hasta {pesos(n)}</option>)}
@@ -110,6 +128,7 @@ export default function Mercado() {
                     </div>
                   </div>
                   <Link href={`/mercado/producto?id=${p.id}`} className="font-bold leading-snug hover:underline">{p.name}</Link>
+                  <Marca marca={p.marca} onClick={() => verMarca(p.marca)} />
                   {p.descripcion && <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{p.descripcion}</p>}
                   <div className="flex items-baseline justify-between gap-2">
                     <span className={precioDe(p) ? "text-xl font-extrabold" : "text-sm font-bold text-slate-500"}>{precioDe(p) ? pesos(p.price) : t("Consultar precio")}</span>

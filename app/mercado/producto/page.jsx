@@ -14,6 +14,7 @@ import { linkLlamar } from "../../../lib/contacto";
 import { dentroDe, textoDentro } from "../../../lib/dentro";
 import { linkCompra, localidadCercana, mismoProducto, porCercania, soloOnline, textoEnvio, ventaDe, whatsappProducto } from "../../../lib/venta";
 import Envio from "../../../components/Envio";
+import Marca from "../../../components/Marca";
 import { estadoStock, vendedorDe, caracteristicas, grupoDe, GRUPOS, necesitaReceta } from "../../../lib/productoCampos";
 
 // Ficha de un producto: /mercado/producto?id=1001
@@ -68,6 +69,7 @@ export default function Producto() {
               <div className="flex flex-col gap-3">
                 <p className="text-sm font-bold text-celeste-600 dark:text-celeste">{p.category} · {GRUPOS[grupoDe(p)].nombre}</p>
                 <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">{p.name}</h1>
+                <Marca marca={p.marca} className="text-base py-1">{t("Ver más productos de {m}", { m: p.marca })}</Marca>
                 {p.demo && <span className="self-start text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}
                 <div className="flex items-baseline gap-3 flex-wrap">
                   {Number(p.precioAnterior) > Number(p.price) && <span className="text-lg text-slate-400 line-through">{pesos(p.precioAnterior)}</span>}
@@ -125,7 +127,7 @@ export default function Producto() {
                 <dl className="grid sm:grid-cols-2 gap-x-8">
                   {filas.map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-4 py-2.5 border-b border-slate-100 dark:border-slate-800 text-sm">
-                      <dt className="text-slate-500 dark:text-slate-400">{k}</dt><dd className="font-bold text-right">{v}</dd>
+                      <dt className="text-slate-500 dark:text-slate-400">{k}</dt><dd className="font-bold text-right">{k === "Marca" ? <Marca marca={v} /> : v}</dd>
                     </div>
                   ))}
                 </dl>
