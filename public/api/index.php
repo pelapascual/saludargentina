@@ -15,6 +15,7 @@ register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de
 const ADMIN_EMAIL_SHA256 = '53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962';
 const SUBTIPOS_OK = ['hospital', 'clinica', 'salita', 'centro', 'vacunatorio', 'geriatrico', 'maternidad', 'consultorio', 'guardia', 'laboratorio', 'farmacia', 'optica', 'ortopedia', 'insumos', 'shopping'];
 
+const COL_MARCA = "TRIM(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.marca')), '')) COLLATE utf8mb4_unicode_ci"; // «comodin» y «Comodín» son la misma
 
 $r = $_GET['r'] ?? '';
 $m = $_SERVER['REQUEST_METHOD'];
@@ -255,7 +256,7 @@ switch ("$m $r") {
     $cat = trim(is_scalar($b['categoria'] ?? null) ? (string)$b['categoria'] : ''); // «Adultos mayores» trae también «Adultos mayores / Apósitos»
     if ($cat === '-') $w[] = "COALESCE(p.categoria, '') = ''"; elseif ($cat !== '') { $w[] = '(p.categoria = ? OR p.categoria LIKE ?)'; array_push($a, $cat, addcslashes($cat, '%_\\') . ' / %'); }
     $marca = trim(is_scalar($b['marca'] ?? null) ? (string)$b['marca'] : '');
-    $colMarca = "TRIM(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.marca')), '')) COLLATE utf8mb4_unicode_ci"; // «comodin» y «Comodín» son la misma
+    $colMarca = COL_MARCA;
     if ($marca === '-') $w[] = "$colMarca = ''"; elseif ($marca !== '') { $w[] = "$colMarca = ?"; $a[] = $marca; }
     if (in_array($b['tipo'] ?? '', ['producto', 'servicio'], true)) { $w[] = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.tipo')), 'producto') = ?"; $a[] = $b['tipo']; }
     if (in_array($b['estado'] ?? '', ['activo', 'pausado'], true)) { $w[] = 'p.estado = ?'; $a[] = $b['estado']; }
@@ -848,6 +849,47 @@ switch ("$m $r") {
     $rows = db()->query("SELECT DISTINCT categoria, JSON_UNQUOTE(JSON_EXTRACT(datos, '$.tipo')) AS tipo FROM productos WHERE categoria IS NOT NULL AND categoria <> ''")->fetchAll();
     out(['ok' => true, 'filas' => array_map(fn($r) => ['tipo' => $r['tipo'] === 'servicio' ? 'servicio' : 'producto', 'valor' => $r['categoria']], $rows)]);
 
+  // ---------- Marcas: las que se agregan en el superadmin más las que ya usan los productos ----------
+  case 'GET marcas':
+    // Nombres para sugerir al cargar un producto (público)
+    tabla_marcas(); $col = COL_MARCA;
+    out(['ok' => true, 'marcas' => db()->query("SELECT nombre FROM marcas UNION SELECT DISTINCT $col FROM productos p WHERE p.estado = 'activo' AND $col <> '' ORDER BY 1")->fetchAll(PDO::FETCH_COLUMN)]);
+
+  case 'GET admin/marcas':
+    // «usadas» va con cada forma en que está escrita: la pantalla junta «comodin» y «Comodín»
+    solo_admin(); tabla_marcas(); $col = COL_MARCA . ' COLLATE utf8mb4_bin';
+    $usadas = db()->query("SELECT $col marca, COUNT(*) n FROM productos p GROUP BY 1 HAVING marca <> '' ORDER BY 1")->fetchAll();
+    out(['ok' => true, 'guardadas' => db()->query('SELECT nombre FROM marcas ORDER BY nombre')->fetchAll(PDO::FETCH_COLUMN),
+      'usadas' => array_map(fn($m) => ['marca' => $m['marca'], 'n' => (int)$m['n']], $usadas)]);
+
+  case 'POST admin/marca':
+    // Sin «formas» agrega una marca. Con «formas» (cómo está escrita hoy) le cambia el nombre en todos sus productos.
+    solo_admin(); tabla_marcas();
+    $b = body(); $nombre = trim(preg_replace('/\s+/u', ' ', is_scalar($b['nombre'] ?? null) ? (string)$b['nombre'] : '') ?? '');
+    if (!preg_match('/[\p{L}\p{N}]/u', $nombre)) fail('Escribí el nombre de la marca');
+    if (mb_strlen($nombre) > ATRIBUTOS_PRODUCTO['marca']) fail('El nombre puede tener hasta ' . ATRIBUTOS_PRODUCTO['marca'] . ' letras');
+    $formas = formas_marca($b); $n = 0;
+    db()->beginTransaction();
+    if ($formas) {
+      $en = implode(',', array_fill(0, count($formas), '?'));
+      $u = db()->prepare("UPDATE productos p SET p.datos = JSON_SET(p.datos, '$.marca', ?) WHERE " . COL_MARCA . " IN ($en)");
+      $u->execute([$nombre, ...$formas]); $n = $u->rowCount();
+      db()->prepare("DELETE FROM marcas WHERE nombre IN ($en)")->execute($formas);
+    }
+    db()->prepare('INSERT INTO marcas (nombre) VALUES (?) ON DUPLICATE KEY UPDATE nombre = VALUES(nombre)')->execute([$nombre]);
+    db()->commit();
+    out(['ok' => true, 'productos' => $n]);
+
+  case 'POST admin/marca-borrar':
+    // Solo las que no tienen productos
+    solo_admin(); tabla_marcas();
+    $formas = formas_marca(body()); if (!$formas) fail('Falta la marca');
+    $en = implode(',', array_fill(0, count($formas), '?'));
+    $q = db()->prepare('SELECT COUNT(*) FROM productos p WHERE ' . COL_MARCA . " IN ($en)"); $q->execute($formas);
+    if ((int)$q->fetchColumn()) fail('Esa marca tiene productos: no se puede borrar', 409);
+    db()->prepare("DELETE FROM marcas WHERE nombre IN ($en)")->execute($formas);
+    out(['ok' => true]);
+
   // ---------- Inicio del superadmin: números reales en una sola llamada ----------
   case 'GET admin/resumen':
     solo_admin();
@@ -1039,6 +1081,14 @@ function tabla_resenas(): void {
 }
 function tabla_categorias(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS categorias (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, tipo VARCHAR(20) NOT NULL, cat VARCHAR(120) NOT NULL, sub VARCHAR(120) NOT NULL DEFAULT '', UNIQUE KEY tipo_cat_sub (tipo, cat, sub)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+function tabla_marcas(): void {
+  db()->exec("CREATE TABLE IF NOT EXISTS marcas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, nombre VARCHAR(80) NOT NULL, UNIQUE KEY nombre (nombre)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+// Las formas en que está escrita una marca, como las manda la pantalla de Marcas
+function formas_marca(array $b): array {
+  $f = array_map('trim', array_filter((array)($b['formas'] ?? []), 'is_string'));
+  return array_slice(array_values(array_unique(array_filter($f, fn($x) => $x !== ''))), 0, 200);
 }
 function tabla_claves_codigos(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS claves_codigos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, code_hash CHAR(64) NOT NULL, expira DATETIME NOT NULL, intentos INT NOT NULL DEFAULT 0, usado TINYINT NOT NULL DEFAULT 0, INDEX (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
