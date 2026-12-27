@@ -57,6 +57,8 @@ export default function Mercado() {
   const tiendas = useMemo(() => { const m = new Map(); productos.forEach((p) => { const v = vendedorDe(p, data); if (v) m.set(v.href, v); }); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name)); }, [productos, data]);
   const marcas = useMemo(() => [...new Set(productos.map((p) => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [productos]);
   const marca = marcaElegida && (marcas.find((m) => claveMarca(m) === claveMarca(marcaElegida)) || marcaElegida);
+  // Con una categoría elegida, solo las marcas que tienen algo ahí
+  const marcasVisibles = cat ? marcas.filter((m) => productos.some((p) => p.marca === m && enCategoria(p.category, cat))) : marcas;
   // La marca va en la dirección (/mercado/?marca=…), así se puede compartir y «atrás» funciona
   useEffect(() => {
     const leer = () => setMarca(new URLSearchParams(window.location.search).get("marca") || "");
@@ -112,12 +114,11 @@ export default function Mercado() {
             );
           })}
         </Deslizar>
-        <BarraOrden orden={orden} cambiarOrden={cambiarOrden} conPrecio localidad={zona} setLocalidad={setZona} localidades={zonas} rubro={cat} setRubro={setCat} rubros={categorias} entrega={entrega} setEntrega={setEntrega} aviso={aviso} otros={ORDENES} activos={[negocio, marca, max, abiertos, stock].filter(Boolean).length}>
+        <BarraOrden orden={orden} cambiarOrden={cambiarOrden} conPrecio localidad={zona} setLocalidad={setZona} localidades={zonas} rubro={cat} setRubro={setCat} rubros={categorias} marca={marca} setMarca={elegirMarca} marcas={marcasVisibles} entrega={entrega} setEntrega={setEntrega} aviso={aviso} otros={ORDENES} activos={[negocio, max, abiertos, stock].filter(Boolean).length}>
           <select value={negocio} onChange={(e) => setNegocio(e.target.value)} aria-label="Negocio" className={claseSelect}>
             <option value="">Todos los negocios</option>
             {tiendas.map((c) => <option key={c.href} value={c.href}>{c.name}</option>)}
           </select>
-          {marcas.length > 0 && <select value={marca} onChange={(e) => elegirMarca(e.target.value)} aria-label="Marca" className={claseSelect}><option value="">Todas las marcas</option>{marcas.map((m) => <option key={m}>{m}</option>)}</select>}
           <select value={max} onChange={(e) => setMax(e.target.value)} aria-label="Precio máximo" className={claseSelect}>
             <option value="">Cualquier precio</option>
             {[10000, 25000, 50000, 100000, 300000].map((n) => <option key={n} value={n}>Hasta {pesos(n)}</option>)}
@@ -127,6 +128,7 @@ export default function Mercado() {
         </BarraOrden>
         <div className="flex items-center justify-between gap-3 flex-wrap"><p className="text-sm font-bold text-slate-500">{lista.length} {lista.length === 1 ? "producto" : "productos"}</p><Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} /></div>
         {lista.length === 0 && <p className="text-sm">{t(catVacia ? "Todavía no hay productos en esta categoría." : "No encontramos productos con esos filtros.")}</p>}
+        {lista.length === 0 && productos.length > 0 && <button type="button" onClick={() => { verMarca(""); elegirMarca(""); }} className={`${claseChip(false)} self-start`}>{t("Ver todos los productos")}</button>}
         {grupos.map(([titulo, l]) => (
           <section key={titulo} className="flex flex-col gap-3">
             {titulo && <h2 className="text-xl font-extrabold">{t(titulo)} <span className="text-slate-400 font-medium">({l.length})</span></h2>}

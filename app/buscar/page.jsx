@@ -15,7 +15,7 @@ import { localidad, enLocalidad, listaLocalidades } from "../../lib/zonas";
 import { dentroDe } from "../../lib/dentro";
 import { rubrosDe } from "../../lib/rubros";
 import { categoriaFiltro } from "../../lib/categorias";
-import BarraOrden, { claseChip, claseSelect } from "../../components/BarraOrden";
+import BarraOrden, { claseChip } from "../../components/BarraOrden";
 import Deslizar from "../../components/Deslizar";
 import { estadoStock, vendedorDe } from "../../lib/productoCampos";
 import { entregaOk, localidadCercana, porCercania, seConsigueEn, segunLoEscrito } from "../../lib/venta";
@@ -53,9 +53,8 @@ export default function Buscar() {
   const [chicos, setChicos] = useState(false);
   const [marcaSel, setMarcaSel] = useState("");
   const [entrega, setEntrega] = useState("");
-  const marcas = [...new Set((data.products || []).map((p) => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const { orden, cambiarOrden, cercaSiYaPuede, yo, aviso } = useOrden();
-  const activos = [abiertos, turnoSel, chicos, conStock, marcaSel].filter(Boolean).length;
+  const activos = [abiertos, turnoSel, chicos, conStock].filter(Boolean).length;
   const { t, locale } = useT();
   useEffect(() => {
     const sp = new URLSearchParams(window.location.search);
@@ -81,6 +80,7 @@ export default function Buscar() {
   const amplio = hayTexto && !!(donde || b.hayZona) && !enEsaZona.ents0.length && !enEsaZona.farm0.length && !prods0.some((p) => seConsigueEn(p, p._v, donde));
   const { ents0, farm0 } = amplio ? buscarEn(true) : enEsaZona;
   const prodsZona = amplio ? prods0 : donde ? prods0.filter((p) => seConsigueEn(p, p._v, donde)) : segunLoEscrito(prods0, b, (p) => p._v);
+  const marcas = tipo === "todo" || tipo === "productos" ? [...new Set(prodsZona.map((p) => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b)) : [];
   const esComercio = (e) => e.type === "comerciante" || e.type === "servicio";
   // Lo que entra en cada pestaña; de ahí salen los rubros para elegir
   const enPestana = (e) => {
@@ -190,14 +190,13 @@ export default function Buscar() {
           <Link href={`/mapa/?${new URLSearchParams({ ...(q && { q }), ...(donde && { zona: donde }) })}`} className="h-12 px-4 rounded-2xl bg-celeste text-noche font-bold flex items-center gap-2"><MapPin className="w-4 h-4" /> {q ? t("Ver en el mapa") : t("Mapa")}</Link>
         </form>
         <Deslizar className="flex gap-2 -mt-2 pb-1" role="tablist" aria-label={t("Qué buscás")}>
-          {TIPOS.map(([k, l]) => <button key={k} role="tab" aria-selected={tipo === k} onClick={() => { setTipo(k); setRubro(""); setEntrega(""); if (soloTurnos) setDeTurno(false); }} className={`shrink-0 h-10 px-4 rounded-full text-sm font-bold ${tipo === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{t(l)}</button>)}
+          {TIPOS.map(([k, l]) => <button key={k} role="tab" aria-selected={tipo === k} onClick={() => { setTipo(k); setRubro(""); setMarcaSel(""); setEntrega(""); if (soloTurnos) setDeTurno(false); }} className={`shrink-0 h-10 px-4 rounded-full text-sm font-bold ${tipo === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700"}`}>{t(l)}</button>)}
         </Deslizar>
         {!soloTurnos && (
-          <BarraOrden orden={orden} cambiarOrden={cambiarOrden} conPrecio={conPrecio} localidad={donde} setLocalidad={setDonde} localidades={localidades} rubro={rubro} setRubro={setRubro} rubros={rubros} entrega={entrega} setEntrega={tipo === "productos" ? setEntrega : undefined} aviso={aviso} activos={activos}>
+          <BarraOrden orden={orden} cambiarOrden={cambiarOrden} conPrecio={conPrecio} localidad={donde} setLocalidad={setDonde} localidades={localidades} rubro={rubro} setRubro={setRubro} rubros={rubros} marca={marcaSel} setMarca={setMarcaSel} marcas={marcas} entrega={entrega} setEntrega={tipo === "productos" ? setEntrega : undefined} aviso={aviso} activos={activos}>
             {[[t("Abierto ahora"), abiertos, () => setAbiertos(!abiertos)], [t("De turno / guardia"), deTurno, () => setDeTurno(!deTurno)], [t("Para chicos y maternidad"), chicos, () => setChicos(!chicos)], [t("Con stock"), conStock, () => { setConStock(!conStock); if (!conStock && tipo !== "productos") { setTipo("productos"); setRubro(""); } }]].map(([l, on, fn]) => (
               <button key={l} type="button" onClick={fn} aria-pressed={on} className={claseChip(on)}>{on ? "✓ " : ""}{l}</button>
             ))}
-            {marcas.length > 0 && <select value={marcaSel} onChange={(e) => setMarcaSel(e.target.value)} aria-label={t("Marca")} className={claseSelect}><option value="">{t("Todas las marcas")}</option>{marcas.map((m) => <option key={m} value={m}>{m}</option>)}</select>}
           </BarraOrden>
         )}
         {!soloTurnos && <h1 className="text-3xl font-extrabold tracking-tight -mb-3">{q ? <>{t("Resultados para")} <span className="font-serif italic font-medium text-menta-700 dark:text-menta">{q}</span></> : chicos ? t("Para chicos y maternidad") : t("Toda la guía")}{donde && t(" en {d}", { d: donde })}</h1>}
