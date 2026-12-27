@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import Compartir from "./Compartir";
 import DibujoCategoria from "./DibujoCategoria";
+import { categoriaFiltro } from "../lib/categorias";
 import { ordenar, precioDe } from "../lib/cerca";
 import { estadoStock, vendedorDe } from "../lib/productoCampos";
 import { whatsappProducto } from "../lib/venta";
@@ -19,7 +20,7 @@ const corta = (c) => c.split("/").pop().trim();
 // Categorías con más productos
 export function categoriasVidriera(data, max = 6) {
   const m = new Map();
-  enVidriera(data).forEach((p) => { if (p.category) m.set(p.category, (m.get(p.category) || 0) + 1); });
+  enVidriera(data).forEach((p) => { const c = categoriaFiltro(p.category); if (c) m.set(c, (m.get(c) || 0) + 1); });
   return [...m].sort((a, b) => b[1] - a[1]).slice(0, max).map(([c]) => c);
 }
 
@@ -45,7 +46,7 @@ export function productosVidriera(data, max = 8) {
   // Lo que ya sale en «Lo nuevo» no se repite acá
   const lista = unoPorProducto(enVidriera(data).sort((a, b) => !!b.destacado - !!a.destacado), productosNuevos(data));
   const elegidos = lista.filter((p) => p.destacado).slice(0, max);
-  lista.filter((p) => !p.destacado).forEach((p) => grupos.set(p.category, [...(grupos.get(p.category) || []), p]));
+  lista.filter((p) => !p.destacado).forEach((p) => { const c = categoriaFiltro(p.category); grupos.set(c, [...(grupos.get(c) || []), p]); });
   const colas = [...grupos.values()].sort((a, b) => b.length - a.length);
   while (elegidos.length < max && colas.some((c) => c.length)) colas.forEach((c) => { if (c.length && elegidos.length < max) elegidos.push(c.shift()); });
   return elegidos;

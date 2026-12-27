@@ -14,6 +14,7 @@ import Envio from "../../components/Envio";
 import BarraOrden, { claseChip, claseSelect } from "../../components/BarraOrden";
 import { useT } from "../../lib/i18n";
 import { estadoStock, vendedorDe } from "../../lib/productoCampos";
+import { categoriaFiltro } from "../../lib/categorias";
 import { estadoAhora } from "../../lib/horarios";
 import { entender, ordenados } from "../../lib/busqueda";
 import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
@@ -38,10 +39,10 @@ export default function Mercado() {
   const [entrega, setEntrega] = useState("");
   const { orden, cambiarOrden, cercaSiYaPuede, yo, aviso } = useOrden();
   const [cols, setCols, colsOk] = useColumnas("mercado", 3);
-  useEffect(() => { const sp = new URLSearchParams(window.location.search); setQ(sp.get("q") || ""); setCat(sp.get("categoria") || ""); if (/^[ef]\d+$/.test(sp.get("negocio") || "")) setNegocio(`/ficha/${sp.get("negocio")}`); if (["envio", "local"].includes(sp.get("entrega"))) setEntrega(sp.get("entrega")); if (sp.get("orden") === "nuevo") cambiarOrden("nuevo"); else if (!sp.get("q")) cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const sp = new URLSearchParams(window.location.search); setQ(sp.get("q") || ""); setCat(categoriaFiltro(sp.get("categoria"))); if (/^[ef]\d+$/.test(sp.get("negocio") || "")) setNegocio(`/ficha/${sp.get("negocio")}`); if (["envio", "local"].includes(sp.get("entrega"))) setEntrega(sp.get("entrega")); if (sp.get("orden") === "nuevo") cambiarOrden("nuevo"); else if (!sp.get("q")) cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const productos = data.products || [];
-  const categorias = useMemo(() => [...new Set(productos.map((p) => p.category).filter(Boolean))].sort(), [productos]);
+  const categorias = useMemo(() => [...new Set(productos.map((p) => categoriaFiltro(p.category)).filter(Boolean))].sort(), [productos]);
   const tiendas = useMemo(() => { const m = new Map(); productos.forEach((p) => { const v = vendedorDe(p, data); if (v) m.set(v.href, v); }); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name)); }, [productos, data]);
   const marcas = useMemo(() => [...new Set(productos.map((p) => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [productos]);
   const zonas = useMemo(() => localidadesVenta(tiendas), [tiendas]);
@@ -49,7 +50,7 @@ export default function Mercado() {
     const b = entender(q, data);
     const encontrados = ordenados(productos, (p) => (b.vacia ? 1 : b.puntos(p, "producto", vendedorDe(p, data)?.name)));
     const r = (zona ? encontrados : segunLoEscrito(encontrados, b, (p) => vendedorDe(p, data))).filter((p) =>
-      (!cat || p.category === cat) && (!negocio || vendedorDe(p, data)?.href === negocio) && seConsigueEn(p, vendedorDe(p, data), zona) && entregaOk(p, vendedorDe(p, data), entrega) && (!marca || p.marca === marca) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto) && (!max || (precioDe(p) && precioDe(p) <= Number(max))) && (!stock || ["servicio", "hay"].includes(estadoStock(p))));
+      (!cat || categoriaFiltro(p.category) === cat) && (!negocio || vendedorDe(p, data)?.href === negocio) && seConsigueEn(p, vendedorDe(p, data), zona) && entregaOk(p, vendedorDe(p, data), entrega) && (!marca || p.marca === marca) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto) && (!max || (precioDe(p) && precioDe(p) <= Number(max))) && (!stock || ["servicio", "hay"].includes(estadoStock(p))));
     // Sin nada escrito, primero lo que tiene foto
     if (orden === "relevancia" && b.vacia) return [...r].sort((x, y) => !!y.foto - !!x.foto);
     return ordenar(r, orden, yo, (p) => vendedorDe(p, data));
