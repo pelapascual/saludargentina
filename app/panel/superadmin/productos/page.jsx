@@ -50,7 +50,7 @@ export default function Page() {
   const [error, setError] = useState("");
   const [cols, setCols, colsOk] = useColumnas("sa_productos", 3);
 
-  useEffect(() => { const u = new URLSearchParams(window.location.search); const f = u.get("ficha"); if (f) setFicha(f); if (u.get("destacados") === "1") setDestacados(true); }, []);
+  useEffect(() => { const u = new URLSearchParams(window.location.search); const f = u.get("ficha"); if (f) setFicha(f); if (u.get("marca")) setMarca(u.get("marca")); if (u.get("destacados") === "1") setDestacados(true); }, []);
   const cargar = async (p = pagina) => {
     if (!hasAdminToken()) { setError(pedirIngreso()); return; }
     try { setR(await api("admin/productos", { method: "POST", admin: true, body: { q, tipo, ficha, estado, quien, marca, categoria, destacados, pagina: p } })); setError(""); } catch (x) { setError(x.message); }

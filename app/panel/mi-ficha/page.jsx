@@ -15,6 +15,7 @@ import { limites } from "../../../lib/planes";
 import useAppData from "../../../lib/useAppData";
 import { loadAppData } from "../../../lib/store";
 import { syncDirectorio } from "../../../lib/api";
+import ListaMarcas, { ID_MARCAS } from "../../../components/ListaMarcas";
 import { ATRIBUTOS, CONDICIONES, MARCAS } from "../../../lib/producto";
 import { DEPARTAMENTOS } from "../../../lib/departamentos";
 import { completarUbicacion, lugaresPara } from "../../../lib/dentro";
@@ -396,7 +397,8 @@ function Productos({ id, admin, lista, max, onChange }) {
         <summary className="cursor-pointer font-bold text-celeste-600">Más detalles: descripción, marca, medidas, envío...</summary>
         <div className="grid sm:grid-cols-2 gap-2 mt-2">
           <textarea value={p.descripcion || ""} onChange={(e) => set({ ...p, descripcion: e.target.value })} rows={3} placeholder="Descripción: para qué sirve, qué incluye, cuidados..." className={`${t} h-auto py-2 sm:col-span-2`} />
-          {ATRIBUTOS.map(([k, l, ph]) => <input key={k} value={p[k] || ""} onChange={(e) => set({ ...p, [k]: e.target.value })} placeholder={ph || l} aria-label={l} className={t} />)}
+          <ListaMarcas />
+          {ATRIBUTOS.map(([k, l, ph]) => <input key={k} list={k === "marca" ? ID_MARCAS : undefined} value={p[k] || ""} onChange={(e) => set({ ...p, [k]: e.target.value })} placeholder={ph || l} aria-label={l} className={t} />)}
           {p.tipo === "producto" && <select value={p.condicion || ""} onChange={(e) => set({ ...p, condicion: e.target.value })} aria-label="Condición" className={t}><option value="">Condición</option>{CONDICIONES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
           {p.condicion === "alquiler" && <select value={p.alquilerPeriodo || ""} onChange={(e) => set({ ...p, alquilerPeriodo: e.target.value })} aria-label="Precio por" className={t}><option value="">Precio por...</option>{["día", "semana", "mes"].map((x) => <option key={x}>{x}</option>)}</select>}
           <input type="number" min="0" value={p.precioAnterior || ""} onChange={(e) => set({ ...p, precioAnterior: e.target.value })} placeholder="Precio anterior (si está en oferta)" className={t} />

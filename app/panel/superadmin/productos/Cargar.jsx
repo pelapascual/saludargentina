@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Upload, Download, Crop, Plus, Store } from "lucide-react";
 import { Card } from "../../../../components/PanelLayout";
 import CategoriaSelect from "../../../../components/CategoriaSelect";
+import ListaMarcas, { ID_MARCAS } from "../../../../components/ListaMarcas";
 import { api, hasAdminToken, subirFotoProducto } from "../../../../lib/api";
 import { CAMPOS, filasAProductos, leerPlanilla } from "../../../../lib/leerProductos";
 import { abrirPDF, leerPagina, recortar } from "../../../../lib/leerPDF";
@@ -158,9 +159,10 @@ function Revisar({ filas, setFilas, onListo, editable = false, hojas = [] }) {
           <button type="button" onClick={() => setFilas((fs) => fs.map((f) => ({ ...f, usar: false })))} className={btn}>Destildar todos</button>
           {editable && <button type="button" onClick={agregar} className={btn}><Plus className="w-4 h-4" /> Agregar un producto</button>}
         </div>
+        {editable && <ListaMarcas />}
         {editable && (
           <div className="grid sm:grid-cols-3 gap-2 items-end">
-            <label className="flex flex-col gap-1 text-xs font-bold text-slate-500">Marca de los que no tienen<input value={marca} onChange={(e) => setMarca(e.target.value)} className={chico} /></label>
+            <label className="flex flex-col gap-1 text-xs font-bold text-slate-500">Marca de los que no tienen<input list={ID_MARCAS} value={marca} onChange={(e) => setMarca(e.target.value)} className={chico} /></label>
             <CategoriaSelect tipo="producto" valor={categoria} onChange={setCategoria} className={chico} />
           </div>
         )}
@@ -190,7 +192,7 @@ function Revisar({ filas, setFilas, onListo, editable = false, hojas = [] }) {
                   <summary className="cursor-pointer text-xs text-slate-500">{f.categoria || categoria || "Sin categoría"}{f.ficha ? ` · ficha ${f.ficha}` : ""} · <b className="text-celeste-600">Editar más datos</b></summary>
                   <div className="grid grid-cols-2 gap-2 mt-2">
                     <CategoriaSelect tipo={f.tipo === "servicio" ? "servicio" : "producto"} valor={f.categoria || ""} onChange={(v) => cambiar(i, { categoria: v })} className={chico} />
-                    {["marca", "presentacion", "talle", "codigo"].map((k) => <input key={k} value={f[k] || ""} onChange={(e) => cambiar(i, { [k]: e.target.value })} placeholder={CAMPOS[k][0]} aria-label={CAMPOS[k][0]} className={chico} />)}
+                    {["marca", "presentacion", "talle", "codigo"].map((k) => <input key={k} list={k === "marca" ? ID_MARCAS : undefined} value={f[k] || ""} onChange={(e) => cambiar(i, { [k]: e.target.value })} placeholder={CAMPOS[k][0]} aria-label={CAMPOS[k][0]} className={chico} />)}
                     <textarea value={f.descripcion || ""} onChange={(e) => cambiar(i, { descripcion: e.target.value })} rows={2} placeholder="Descripción" aria-label="Descripción" className={`${chico} h-auto py-1.5 col-span-2`} />
                     {f.recorte && <button type="button" onClick={() => cambiar(i, { recorte: null })} className={`${btn} justify-self-start`}>Quitar la foto</button>}
                   </div>
