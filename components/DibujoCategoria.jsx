@@ -43,7 +43,7 @@ const POR_CATEGORIA = {
   "Medicamentos": "pastillas", "Nutrición y suplementos": "manzana", "Higiene y cuidado": "jabon", "Dermocosmética": "pote", "Bebés y niños": "bebe",
   "Mamá y embarazo": "mamadera", "Adultos mayores": "baston", "Ortopedia y movilidad": "silla", "Rehabilitación y kinesiología": "pesa",
   "Aparatos de control": "tensiometro", "Respiratorio": "pulmones", "Diabetes": "glucometro", "Insumos médicos": "jeringa", "Primeros auxilios": "botiquin",
-  "Óptica": "anteojos", "Audición": "oido", "Salud sexual": "corazon", "Equipamiento para consultorio": "estetoscopio", "Odontología (productos)": "diente",
+  "Óptica": "anteojos", "Audición": "oido", "Salud sexual": "corazon", "Equipamiento para consultorio": "estetoscopio", "Odontología (productos)": "diente", "Odontología": "diente",
 };
 
 // categoria: "Categoría / Subcategoría". Una que no conocemos (sumada desde el superadmin) lleva la bolsa.

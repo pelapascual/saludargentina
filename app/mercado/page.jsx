@@ -14,7 +14,9 @@ import Envio from "../../components/Envio";
 import BarraOrden, { claseChip, claseSelect } from "../../components/BarraOrden";
 import { useT } from "../../lib/i18n";
 import { estadoStock, vendedorDe } from "../../lib/productoCampos";
-import { categoriaFiltro } from "../../lib/categorias";
+import { cargarCategorias, categoriaMarket, enCategoria, listaCategorias, separarCategoria } from "../../lib/categorias";
+import Deslizar from "../../components/Deslizar";
+import DibujoCategoria from "../../components/DibujoCategoria";
 import { estadoAhora } from "../../lib/horarios";
 import { entender, ordenados } from "../../lib/busqueda";
 import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
@@ -23,6 +25,8 @@ import Columnas, { useColumnas, gridCols } from "../../components/Columnas";
 const pesos = (n) => "$" + Number(n || 0).toLocaleString("es-AR");
 const campo = "h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
 
+const categoriasMarket = () => [...new Set(listaCategorias("producto").map(categoriaMarket))];
+
 const ORDENES = [["relevancia", "Más relevantes"], ["nuevo", "Lo más nuevo"], ["negocio", "Por negocio (A-Z)"], ["zona", "Por localidad"], ["az", "Por nombre (A-Z)"]];
 
 export default function Mercado() {
@@ -30,6 +34,9 @@ export default function Mercado() {
   const [data] = useAppData();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
+  // Todas las categorías de producto, tengan o no algo cargado (y las sumadas desde el superadmin)
+  const [todas, setTodas] = useState(() => categoriasMarket());
+  useEffect(() => { cargarCategorias().then(() => setTodas(categoriasMarket())); }, []);
   const [max, setMax] = useState("");
   const [stock, setStock] = useState(false);
   const [negocio, setNegocio] = useState("");
@@ -39,10 +46,11 @@ export default function Mercado() {
   const [entrega, setEntrega] = useState("");
   const { orden, cambiarOrden, cercaSiYaPuede, yo, aviso } = useOrden();
   const [cols, setCols, colsOk] = useColumnas("mercado", 3);
-  useEffect(() => { const sp = new URLSearchParams(window.location.search); setQ(sp.get("q") || ""); setCat(categoriaFiltro(sp.get("categoria"))); if (/^[ef]\d+$/.test(sp.get("negocio") || "")) setNegocio(`/ficha/${sp.get("negocio")}`); if (["envio", "local"].includes(sp.get("entrega"))) setEntrega(sp.get("entrega")); if (sp.get("orden") === "nuevo") cambiarOrden("nuevo"); else if (!sp.get("q")) cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const sp = new URLSearchParams(window.location.search); setQ(sp.get("q") || ""); setCat(categoriaMarket(sp.get("categoria"))); if (/^[ef]\d+$/.test(sp.get("negocio") || "")) setNegocio(`/ficha/${sp.get("negocio")}`); if (["envio", "local"].includes(sp.get("entrega"))) setEntrega(sp.get("entrega")); if (sp.get("orden") === "nuevo") cambiarOrden("nuevo"); else if (!sp.get("q")) cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const productos = data.products || [];
-  const categorias = useMemo(() => [...new Set(productos.map((p) => categoriaFiltro(p.category)).filter(Boolean))].sort(), [productos]);
+  const categorias = useMemo(() => [...new Set([...todas, ...productos.map((p) => categoriaMarket(p.category)).filter(Boolean)])].sort((a, b) => a.localeCompare(b, "es")), [productos, todas]);
+  const catVacia = !!cat && !productos.some((p) => enCategoria(p.category, cat));
   const tiendas = useMemo(() => { const m = new Map(); productos.forEach((p) => { const v = vendedorDe(p, data); if (v) m.set(v.href, v); }); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name)); }, [productos, data]);
   const marcas = useMemo(() => [...new Set(productos.map((p) => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [productos]);
   const zonas = useMemo(() => localidadesVenta(tiendas), [tiendas]);
@@ -50,7 +58,7 @@ export default function Mercado() {
     const b = entender(q, data);
     const encontrados = ordenados(productos, (p) => (b.vacia ? 1 : b.puntos(p, "producto", vendedorDe(p, data)?.name)));
     const r = (zona ? encontrados : segunLoEscrito(encontrados, b, (p) => vendedorDe(p, data))).filter((p) =>
-      (!cat || categoriaFiltro(p.category) === cat) && (!negocio || vendedorDe(p, data)?.href === negocio) && seConsigueEn(p, vendedorDe(p, data), zona) && entregaOk(p, vendedorDe(p, data), entrega) && (!marca || p.marca === marca) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto) && (!max || (precioDe(p) && precioDe(p) <= Number(max))) && (!stock || ["servicio", "hay"].includes(estadoStock(p))));
+      (!cat || enCategoria(p.category, cat)) && (!negocio || vendedorDe(p, data)?.href === negocio) && seConsigueEn(p, vendedorDe(p, data), zona) && entregaOk(p, vendedorDe(p, data), entrega) && (!marca || p.marca === marca) && (!abiertos || estadoAhora(vendedorDe(p, data))?.abierto) && (!max || (precioDe(p) && precioDe(p) <= Number(max))) && (!stock || ["servicio", "hay"].includes(estadoStock(p))));
     // Sin nada escrito, primero lo que tiene foto
     if (orden === "relevancia" && b.vacia) return [...r].sort((x, y) => !!y.foto - !!x.foto);
     return ordenar(r, orden, yo, (p) => vendedorDe(p, data));
@@ -75,6 +83,17 @@ export default function Mercado() {
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto o comercio" className={`${campo} w-full pl-9`} />
           </label>
         </div>
+        <Deslizar className="flex lg:flex-wrap gap-2 pb-1" role="group" aria-label={t("Categorías")}>
+          {todas.map((c) => {
+            const elegida = separarCategoria(cat).cat === c;
+            return (
+              <button key={c} type="button" aria-pressed={elegida} onClick={() => setCat(elegida ? "" : c)} className={`shrink-0 w-[126px] rounded-2xl p-2 flex flex-col items-center gap-1 bg-white text-noche border-2 ${elegida ? "border-celeste-600" : "border-slate-200"}`}>
+                <DibujoCategoria categoria={c} className="w-12 h-12 shrink-0" />
+                <span className="flex-1 flex items-center text-center text-[13px] font-bold leading-tight">{c}</span>
+              </button>
+            );
+          })}
+        </Deslizar>
         <BarraOrden orden={orden} cambiarOrden={cambiarOrden} conPrecio localidad={zona} setLocalidad={setZona} localidades={zonas} rubro={cat} setRubro={setCat} rubros={categorias} entrega={entrega} setEntrega={setEntrega} aviso={aviso} otros={ORDENES} activos={[negocio, marca, max, abiertos, stock].filter(Boolean).length}>
           <select value={negocio} onChange={(e) => setNegocio(e.target.value)} aria-label="Negocio" className={claseSelect}>
             <option value="">Todos los negocios</option>
@@ -89,7 +108,7 @@ export default function Mercado() {
           <button type="button" onClick={() => setStock(!stock)} aria-pressed={stock} className={claseChip(stock)}>{stock ? "✓ " : ""}Con stock</button>
         </BarraOrden>
         <div className="flex items-center justify-between gap-3 flex-wrap"><p className="text-sm font-bold text-slate-500">{lista.length} {lista.length === 1 ? "producto" : "productos"}</p><Columnas value={cols} onChange={setCols} opciones={[1, 2, 3, 4]} /></div>
-        {lista.length === 0 && <p className="text-sm">No encontramos productos con esos filtros.</p>}
+        {lista.length === 0 && <p className="text-sm">{t(catVacia ? "Todavía no hay productos en esta categoría." : "No encontramos productos con esos filtros.")}</p>}
         {grupos.map(([titulo, l]) => (
           <section key={titulo} className="flex flex-col gap-3">
             {titulo && <h2 className="text-xl font-extrabold">{t(titulo)} <span className="text-slate-400 font-medium">({l.length})</span></h2>}
