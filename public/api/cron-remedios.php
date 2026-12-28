@@ -7,4 +7,5 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/db.php';
 require __DIR__ . '/push.php';
 require __DIR__ . '/avisos.php';
+require __DIR__ . '/estadisticas.php';
 echo json_encode(avisos_ronda('cron')), "\n";

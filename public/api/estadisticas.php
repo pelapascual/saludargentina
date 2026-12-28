@@ -18,6 +18,18 @@ function tablas_visitas(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS visitas_busquedas (dia DATE NOT NULL, termino VARCHAR(80) NOT NULL, n INT UNSIGNED NOT NULL DEFAULT 1, PRIMARY KEY (dia, termino)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
 
+function visitas_corte(): string { return date('Y-m-d', strtotime('-' . VISITAS_MESES . ' months')); }
+
+// Borra lo que ya cumplió los 24 meses, una vez por día. La llama la ronda de avisos (avisos.php), que corre con el cron o con cualquier visita.
+function borrar_visitas_viejas(): void {
+  $f = __DIR__ . '/visitas-borrado.txt';
+  if (is_file($f) && time() - (int)@filemtime($f) < 86400) return;
+  @touch($f);
+  date_default_timezone_set('America/Argentina/Buenos_Aires');
+  tablas_visitas();
+  foreach (['visitas' => 'inicio', 'visitas_paginas' => 'momento', 'visitas_acciones' => 'dia', 'visitas_busquedas' => 'dia'] as $tabla => $col) db()->prepare("DELETE FROM $tabla WHERE $col < ?")->execute([visitas_corte()]);
+}
+
 // ---------- Anotar (lo llama medir.js) ----------
 function medir_visita(): void {
   $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
@@ -123,8 +135,7 @@ function lugar_de_ip(string $ip): ?array {
 function ver_estadisticas(): void {
   date_default_timezone_set('America/Argentina/Buenos_Aires');
   tablas_visitas();
-  $corte = date('Y-m-d', strtotime('-' . VISITAS_MESES . ' months'));
-  foreach (['visitas' => 'inicio', 'visitas_paginas' => 'momento', 'visitas_acciones' => 'dia', 'visitas_busquedas' => 'dia'] as $tabla => $col) db()->prepare("DELETE FROM $tabla WHERE $col < ?")->execute([$corte]);
+  $corte = visitas_corte();
 
   $hoy = new DateTimeImmutable('today');
   $fecha = function (string $k) use ($hoy) { $d = DateTimeImmutable::createFromFormat('!Y-m-d', is_string($_GET[$k] ?? null) ? $_GET[$k] : ''); return $d ? min($d, $hoy) : $hoy; };
