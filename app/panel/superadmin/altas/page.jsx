@@ -53,7 +53,7 @@ function Ficha({ a, onResolver }) {
       </div>
       <div className="text-sm grid gap-1 break-words">
         <p><a href={`tel:${d.telefono}`} className="underline">{d.telefono}</a> · {d.wa_publico ? "acepta mostrar su WhatsApp" : "no muestra WhatsApp"} · <a href={`mailto:${a.email}`} className="underline">{a.email}</a></p>
-        <p>{[d.lugar, d.direccion, d.zona].filter(Boolean).join(", ")}</p>
+        <p>{[d.lugar, d.direccion, d.zona].filter(Boolean).join(", ")}{d.lat && <> · <a href={`https://www.openstreetmap.org/?mlat=${d.lat}&mlon=${d.lng}#map=17/${d.lat}/${d.lng}`} target="_blank" rel="noopener noreferrer" className="underline">ver el punto que marcó ↗</a></>}</p>
         {d.obras?.length > 0 && <p className="text-slate-500">{d.obras.join(", ")}</p>}
         {a.estado === "rechazada" && a.motivo && <p>Le pediste: “{a.motivo}”</p>}
       </div>

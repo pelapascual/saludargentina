@@ -24,6 +24,7 @@ function alta_datos(array $b): array {
   }
   if (!$d['lugar_id'] && $d['direccion'] === '') fail('Poné dónde atendés');
   if (!in_array($d['zona'], DEPARTAMENTOS, true)) fail('Elegí el departamento');
+  if (!$d['lugar_id']) $d += punto_valido($b); // el punto que marcó en el mapa
   $d['wa_publico'] = ($b['wa_publico'] ?? false) === true;
   $d['obras'] = array_values(array_unique(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter((array)($b['obras'] ?? []), 'is_scalar')), 0, 60)));
   return $d;
@@ -102,7 +103,7 @@ function alta_resolver(): void {
   $d = json_decode($a['datos'], true) ?: [];
   $lugar = null;
   if (!empty($d['lugar_id'])) { $l = $pdo->prepare('SELECT id, lat, lng FROM entidades WHERE id = ?'); $l->execute([(int)$d['lugar_id']]); $lugar = $l->fetch() ?: null; }
-  $sede = ['lugarId' => $lugar ? (int)$lugar['id'] : null, 'nombre' => $d['lugar'] ?: 'Consultorio', 'direccion' => $d['direccion'], 'telefono' => '', 'horarios' => (object)[], 'mismasObras' => true, 'obras' => []];
+  $sede = ['lugarId' => $lugar ? (int)$lugar['id'] : null, 'nombre' => $d['lugar'] ?: 'Consultorio', 'direccion' => $d['direccion'], 'telefono' => '', 'horarios' => (object)[], 'mismasObras' => true, 'obras' => []] + punto_valido($d);
 
   $eid = (int)($b['entidad_id'] ?? 0);
   $viejo = [];
@@ -122,7 +123,7 @@ function alta_resolver(): void {
   if (!array_filter($sedes, $igual)) $sedes[] = $sede;
   $datos['sedes'] = $sedes;
   $datos['lugares'] = array_values(array_filter(array_map(fn($s) => $s['lugarId'] ?? null, $sedes)));
-  $v = [$d['nombre'], $d['categoria'], $d['matricula'], $d['telefono'], $d['direccion'], $d['zona'], $lugar['lat'] ?? null, $lugar['lng'] ?? null, json_encode($datos, JSON_UNESCAPED_UNICODE)];
+  $v = [$d['nombre'], $d['categoria'], $d['matricula'], $d['telefono'], $d['direccion'], $d['zona'], $lugar['lat'] ?? $d['lat'] ?? null, $lugar['lng'] ?? $d['lng'] ?? null, json_encode($datos, JSON_UNESCAPED_UNICODE)];
   if ($eid) $pdo->prepare("UPDATE entidades SET nombre = ?, categoria = ?, matricula = ?, telefono = ?, direccion = ?, zona = ?, lat = COALESCE(?, lat), lng = COALESCE(?, lng), datos = ?, verificado = 1 WHERE id = ?")->execute([...$v, $eid]);
   else {
     $pdo->prepare("INSERT INTO entidades (nombre, categoria, matricula, telefono, direccion, zona, lat, lng, datos, tipo, provincia, verificado) VALUES (?,?,?,?,?,?,?,?,?,'profesional','Mendoza',1)")->execute($v);

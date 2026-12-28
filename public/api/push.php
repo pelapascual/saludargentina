@@ -16,9 +16,12 @@ function push_tablas(): void {
     endpoint VARCHAR(800) NOT NULL,
     horarios VARCHAR(4000) NOT NULL DEFAULT '[]',
     tz VARCHAR(40) NOT NULL DEFAULT 'America/Argentina/Buenos_Aires',
-    enviados VARCHAR(2000) NOT NULL DEFAULT '[]',
+    enviados VARCHAR(4000) NOT NULL DEFAULT '[]',
     actualizado TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+  // Tablas creadas antes: más lugar para las tomas ya avisadas (de ayer y de hoy)
+  $c = db()->query("SHOW COLUMNS FROM push_subs LIKE 'enviados'")->fetch();
+  if ($c && strtolower($c['Type']) === 'varchar(2000)') db()->exec("ALTER TABLE push_subs MODIFY enviados VARCHAR(4000) NOT NULL DEFAULT '[]'");
   db()->exec("CREATE TABLE IF NOT EXISTS push_claves (
     id TINYINT UNSIGNED PRIMARY KEY,
     privada TEXT NOT NULL,
@@ -64,9 +67,20 @@ function push_guardar(array $b): void {
   $e = (string)($b['endpoint'] ?? '');
   if (!push_endpoint_ok($e)) fail('Dirección de aviso no válida');
   $tz = in_array($b['tz'] ?? '', timezone_identifiers_list(), true) ? $b['tz'] : 'America/Argentina/Buenos_Aires';
-  $h = json_encode(push_horarios($b['horarios'] ?? []));
-  db()->prepare('INSERT INTO push_subs (endpoint_hash, endpoint, horarios, tz) VALUES (?,?,?,?)
-    ON DUPLICATE KEY UPDATE horarios = VALUES(horarios), tz = VALUES(tz)')->execute([hash('sha256', $e), $e, $h, $tz]);
+  $nuevos = push_horarios($b['horarios'] ?? []);
+  $q = db()->prepare('SELECT horarios, enviados FROM push_subs WHERE endpoint_hash = ?'); $q->execute([hash('sha256', $e)]); $antes = $q->fetch() ?: [];
+  // Horario recién agregado cuya hora ya pasó: el primer aviso es el de la próxima toma, no el de hace un rato
+  $horas = array_column(json_decode($antes['horarios'] ?? '[]', true) ?: [], 'h');
+  $hechos = json_decode($antes['enviados'] ?? '[]', true) ?: [];
+  $ahora = new DateTimeImmutable('now', new DateTimeZone($tz));
+  foreach ($nuevos as $x) {
+    if (in_array($x['h'], $horas, true)) continue;
+    $hechos[] = $ahora->modify('-1 day')->format('Y-m-d') . " {$x['h']}";
+    if ($x['h'] < $ahora->format('H:i')) $hechos[] = $ahora->format('Y-m-d') . " {$x['h']}";
+  }
+  db()->prepare('INSERT INTO push_subs (endpoint_hash, endpoint, horarios, tz, enviados) VALUES (?,?,?,?,?)
+    ON DUPLICATE KEY UPDATE horarios = VALUES(horarios), tz = VALUES(tz), enviados = VALUES(enviados)')
+    ->execute([hash('sha256', $e), $e, json_encode($nuevos), $tz, json_encode(array_values(array_unique($hechos)))]);
 }
 
 function push_borrar(string $e): void {
@@ -99,27 +113,34 @@ function push_enviar(string $endpoint, array $k): int {
   return $code;
 }
 
-// Lo corre el cron cada minuto (o cada 5). Avisa las tomas de los últimos 10 minutos que no se avisaron.
+// Hasta cuántos minutos después de la hora todavía se manda el aviso
+const PUSH_VENTANA = 60;
+
+// Avisa las tomas de la última hora que no se avisaron. Si el envío falla, se reintenta en la próxima ronda.
 function push_ronda(): array {
   push_tablas(); $k = push_claves();
-  $env = 0; $bajas = 0;
+  $env = 0; $bajas = 0; $fallos = 0;
   foreach (db()->query('SELECT * FROM push_subs')->fetchAll() as $s) {
     $now = new DateTimeImmutable('now', new DateTimeZone($s['tz']));
-    $hoy = $now->format('Y-m-d'); $dow = (int)$now->format('w'); $min = (int)$now->format('G') * 60 + (int)$now->format('i');
-    $hechos = array_values(array_filter(json_decode($s['enviados'], true) ?: [], fn($x) => str_starts_with($x, $hoy)));
+    // La toma puede ser de hoy o, pasada la medianoche, de anoche
+    $dias = [$now->format('Y-m-d') => $now, $now->modify('-1 day')->format('Y-m-d') => $now->modify('-1 day')];
+    $hechos = array_values(array_filter(json_decode($s['enviados'], true) ?: [], fn($x) => isset($dias[substr($x, 0, 10)])));
     $toca = false;
     foreach (json_decode($s['horarios'], true) ?: [] as $x) {
-      if (!in_array($dow, $x['d'], true) || ($x['hasta'] && $hoy > $x['hasta'])) continue;
       [$hh, $mm] = array_map('intval', explode(':', $x['h']));
-      $atraso = $min - ($hh * 60 + $mm);
-      $clave = "$hoy {$x['h']}";
-      if ($atraso >= 0 && $atraso < 10 && !in_array($clave, $hechos, true)) { $hechos[] = $clave; $toca = true; }
+      foreach ($dias as $f => $d) {
+        if (!in_array((int)$d->format('w'), $x['d'], true) || ($x['hasta'] && $f > $x['hasta'])) continue;
+        $atraso = intdiv($now->getTimestamp() - $d->setTime($hh, $mm)->getTimestamp(), 60);
+        if ($now < $d->setTime($hh, $mm) || $atraso >= PUSH_VENTANA || in_array("$f {$x['h']}", $hechos, true)) continue;
+        $hechos[] = "$f {$x['h']}"; $toca = true;
+      }
     }
     if (!$toca) continue;
     $code = push_enviar($s['endpoint'], $k);
     if ($code === 404 || $code === 410) { db()->prepare('DELETE FROM push_subs WHERE id = ?')->execute([$s['id']]); $bajas++; continue; }
+    if ($code < 200 || $code >= 300) { $fallos++; error_log("push_ronda: el aviso no salió (código $code)"); continue; }
     db()->prepare('UPDATE push_subs SET enviados = ? WHERE id = ?')->execute([json_encode(array_values(array_unique($hechos))), $s['id']]);
-    if ($code >= 200 && $code < 300) $env++;
+    $env++;
   }
-  return ['enviados' => $env, 'bajas' => $bajas];
+  return ['enviados' => $env, 'bajas' => $bajas, 'fallos' => $fallos];
 }

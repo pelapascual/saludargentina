@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { entender, ordenados } from "../lib/busqueda";
 import { vendedorDe } from "../lib/productoCampos";
+import { segunLoEscrito } from "../lib/venta";
+import Envio from "./Envio";
 import { URL_TURNOS } from "../lib/turnos";
 import Deslizar from "./Deslizar";
 import { Bot, X, Send, MapPin, Sparkles, Mic } from "lucide-react";
@@ -74,7 +76,7 @@ export default function HealthSearchBot({ data, onSelectEntity, lang, ocultarBot
     let r = buscar(false);
     const amplio = b.hayZona && !r.entities.length && !r.pharmacies.length;
     if (amplio) r = buscar(true);
-    const products = ordenados(data.products || [], (p) => b.puntos(p, "producto", vendedorDe(p, data)?.name));
+    const products = segunLoEscrito(ordenados(data.products || [], (p) => b.puntos(p, "producto", vendedorDe(p, data)?.name)), b, (p) => vendedorDe(p, data));
     // Un medicamento que nadie publicó: se ofrecen farmacias para consultar
     const consultar = b.remedio && !products.length;
     const pharmacies = consultar ? data.pharmacies || [] : r.pharmacies;
@@ -192,20 +194,16 @@ export default function HealthSearchBot({ data, onSelectEntity, lang, ocultarBot
                       </div>
                     ))}
 
-                    {m.results.products.map((pr) => (
-                      <div
-                        key={pr.id}
-                        className="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between"
-                      >
-                        <div>
+                    {m.results.products.map((pr) => { const v = vendedorDe(pr, data); return (
+                      <a key={pr.id} href={`/mercado/producto?id=${pr.id}`} className="p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
                           <div className="font-bold text-xs text-slate-900 dark:text-white">{pr.name}</div>
-                          <div className="text-xs text-slate-500">{pr.category}</div>
+                          <div className="text-xs text-slate-500">{[v?.name || pr.category, v?.zone].filter(Boolean).join(" · ")}</div>
+                          <Envio p={pr} v={v} />
                         </div>
-                        <span className="font-extrabold text-xs text-teal-700 dark:text-teal-300">
-                          ${Number(pr.price).toLocaleString("es-AR")}
-                        </span>
-                      </div>
-                    ))}
+                        <span className="shrink-0 font-extrabold text-xs text-teal-700 dark:text-teal-300">{Number(pr.price) > 0 ? `$${Number(pr.price).toLocaleString("es-AR")}` : "Consultar"}</span>
+                      </a>
+                    ); })}
                     {m.results.total > 3 && !m.results.consultar && <a href={`/buscar?q=${encodeURIComponent(m.busqueda)}`} className="block text-center text-xs font-bold py-2 text-teal-700 dark:text-teal-300 hover:underline">Ver todos los resultados →</a>}
                   </div>
                 )}

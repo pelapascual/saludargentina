@@ -1,0 +1,16 @@
+# Respaldo de los avisos de remedios: visita el sitio cada tanto para que salgan aunque nadie entre.
+# GitHub puede atrasar estas corridas: para que salgan a horario hace falta el cron de cPanel (superadmin → Notificaciones).
+name: Respaldo de avisos de remedios
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: avisos-remedios
+jobs:
+  visitar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --retry 2 --max-time 30 'https://saludargentina.com.ar/api/?r=salud'

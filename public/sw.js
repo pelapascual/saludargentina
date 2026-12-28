@@ -1,7 +1,7 @@
 // Service worker de Salud Argentina: caché básica para uso sin conexión y notificaciones push.
-const CACHE = "salud-ar-v3";
+const CACHE = "salud-ar-v4";
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/icon.svg", "/manifest.webmanifest"])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/icon.svg", "/logo.svg", "/manifest.webmanifest"])));
   self.skipWaiting();
 });
 self.addEventListener("activate", (e) => e.waitUntil(
@@ -31,7 +31,7 @@ self.addEventListener("push", (e) => {
       const cs = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       if (cs.some((c) => c.visibilityState === "visible")) return;
     }
-    const d = data || { title: "Salud Argentina", body: "Hora de tu medicación", url: "/panel/paciente/remedios/" };
+    const d = data || { title: "Salud Argentina", body: "Hora de tu medicación. Si ya la tomaste, marcala en la app.", url: "/panel/paciente/remedios/" };
     return self.registration.showNotification(d.title || "Salud Argentina", {
       body: d.body || "", icon: "/icon.svg", tag: remedio ? "remedio" : undefined, renotify: remedio,
       data: { url: d.url || "/" }

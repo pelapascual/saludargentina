@@ -15,7 +15,7 @@ export default function MisAlertas() {
 
   return (
     <PanelLayout role="Paciente" who="Cualquier usuario"
-      nav={[...NAV_PACIENTE, "# Cómo funciona", "~ Tocá «Avisarme» en una ficha, un producto o una farmacia"]}
+      nav={NAV_PACIENTE}
       title="Mis alertas">
       <p className="text-sm text-slate-500 -mt-2">Elegí de qué querés enterarte: cuando un profesional tenga turno, un producto baje de precio o vuelva a tener stock, o una farmacia esté de turno.</p>
       {!alertas.length && <Card><p className="text-sm">Todavía no creaste ninguna alerta. Buscá un profesional, un producto o una farmacia y tocá «Avisarme».</p><a href="/buscar/" className="self-start h-10 px-4 rounded-xl text-sm font-bold inline-flex items-center bg-noche text-white dark:bg-menta dark:text-noche">Ir a buscar</a></Card>}

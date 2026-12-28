@@ -1,22 +1,29 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Plus, Trash2, Navigation, Upload, ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
+import { Plus, Trash2, Upload, ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import SiteHeader from "../../../components/SiteHeader";
 import { api, hasAdminToken } from "../../../lib/api";
 import CategoriaSelect from "../../../components/CategoriaSelect";
+import DentroDe from "../../../components/DentroDe";
 import Etiquetas from "../../../components/Etiquetas";
 import EspecialidadesSelect from "../../../components/EspecialidadesSelect";
-import { loadLeaflet, TILE_URL, TILE_ATTR } from "../../../lib/leaflet";
+import PuntoDireccion, { campoDireccion, esperarPuntos } from "../../../components/PuntoDireccion";
 import { OBRAS_SOCIALES } from "../../../lib/obrasSociales";
 import { DIAS } from "../../../lib/horarios";
 import { limites } from "../../../lib/planes";
 import useAppData from "../../../lib/useAppData";
 import { loadAppData } from "../../../lib/store";
 import { syncDirectorio } from "../../../lib/api";
+import ListaMarcas, { ID_MARCAS } from "../../../components/ListaMarcas";
 import { ATRIBUTOS, CONDICIONES, MARCAS } from "../../../lib/producto";
+import { DEPARTAMENTOS } from "../../../lib/departamentos";
+import { completarUbicacion, lugaresPara } from "../../../lib/dentro";
+import { soloOnline, ventaDe } from "../../../lib/venta";
 import { PROVINCIAS } from "../../../lib/provincia";
 import { SERVICIOS_INFANTIL } from "../../../lib/infantil";
+import { CompletarDesdeLink } from "../../../components/CargarDesdeLink";
+import { completarFicha, tomarPase } from "../../../lib/lugares";
 
 // Panel para que el responsable de una ficha (negocio, centro, hospital o profesional)
 // cambie textos, ubicación, horarios, fotos, servicios, obras sociales y productos.
@@ -41,6 +48,8 @@ export default function MiFicha() {
   const [fichas, setFichas] = useState(null);
   const [id, setId] = useState(null);
   const [f, setF] = useState(null);
+  const ultima = useRef(null); ultima.current = f; // al guardar, el punto puede haber llegado recién
+  const punto = useRef(null);
   const [prods, setProds] = useState([]);
   const [lim, setLim] = useState(limites());
   const [err, setErr] = useState("");
@@ -62,9 +71,25 @@ export default function MiFicha() {
 
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }));
   const esPro = f?.type === "profesional";
+  // Lo que se trae de un link completa solo los campos vacíos. Un profesional tiene la dirección y los horarios en cada lugar donde atiende.
+  const completar = (datos) => {
+    const { ficha, puestos } = completarFicha(f, esPro ? { ...datos, address: "", zone: "", horarios: {}, lat: null, dentro: null } : datos);
+    setF(ficha); return puestos;
+  };
+  // «Completar esa ficha» del superadmin deja los datos traídos para esta ficha
+  useEffect(() => {
+    if (!lista || !admin) return;
+    const datos = tomarPase(id); if (!datos) return;
+    const n = completar(datos);
+    setMsg(n.length ? `Completé: ${n.join(", ")}. Revisalo y guardá.` : "Esta ficha ya tenía todos esos datos.");
+  }, [lista, admin, id]); // eslint-disable-line react-hooks/exhaustive-deps
   const guardar = async () => {
     setGuardando(true); setMsg("");
+    if (await esperarPuntos()) { setMsg("Antes de guardar, mirá si el punto del mapa está bien."); setGuardando(false); return; }
+    const f = ultima.current;
     const campos = {}; ["name", "category", "phone", "address", "zone", "provincia", "lat", "lng", "bio", "web", "instagram", "linkedin", "email", "whatsapp", "facebook", ...(admin ? ["subtipo", "matricula"] : []), "servicios", "tags", "insurances", "horarios", "sedes"].forEach((k) => (campos[k] = f[k] ?? (["servicios", "tags", "insurances", "sedes"].includes(k) ? [] : k === "horarios" ? {} : "")));
+    if (!esPro && f.venta) campos.venta = f.venta;
+    if (!esPro) campos.dentro = f.dentro || null;
     if (esPro && !admin) campos.waPublico = f.waPublico === true;
     try { await api("mi/ficha", { method: "POST", admin, body: { id, campos } }); setMsg("✓ Cambios guardados. Ya se ven en tu ficha."); }
     catch (x) { setMsg(x.message); }
@@ -90,6 +115,8 @@ export default function MiFicha() {
         </div>
       </div>
 
+      {admin && <CompletarDesdeLink ficha={f} onCompletar={completar} />}
+
       <section id="datos" className={`${card} scroll-mt-20`}>
         <h2 className="font-extrabold">Datos</h2>
         <div className="grid sm:grid-cols-2 gap-2">
@@ -102,7 +129,7 @@ export default function MiFicha() {
           <L t="Instagram"><input className={inp} value={f.instagram || ""} onChange={(e) => set("instagram", e.target.value)} placeholder="@tucuenta" /></L>
           {(f.type === "profesional" || (f.type === "centro" && f.subtipo !== "farmacia")) && <L t="LinkedIn"><input className={inp} value={f.linkedin || ""} onChange={(e) => set("linkedin", e.target.value)} placeholder="linkedin.com/in/tuperfil" /></L>}
           <L t="Facebook"><input className={inp} value={f.facebook || ""} onChange={(e) => set("facebook", e.target.value)} placeholder="facebook.com/..." /></L>
-          {admin && !esPro && <L t="Tipo (solo superadmin)"><select className={inp} value={f.subtipo || ""} onChange={(e) => set("subtipo", e.target.value)}>{[["", "Sin definir"], ["hospital", "Hospital"], ["clinica", "Clínica"], ["centro", "Centro médico"], ["salita", "Salita / CAPS"], ["vacunatorio", "Vacunatorio"], ["geriatrico", "Geriátrico / residencia"], ["maternidad", "Maternidad"], ["laboratorio", "Laboratorio"], ["consultorio", "Consultorio"], ["guardia", "Guardia"], ["farmacia", "Farmacia"], ["optica", "Óptica"], ["ortopedia", "Ortopedia"], ["insumos", "Insumos médicos"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></L>}
+          {admin && !esPro && <L t="Tipo (solo superadmin)"><select className={inp} value={f.subtipo || ""} onChange={(e) => set("subtipo", e.target.value)}>{[["", "Sin definir"], ["hospital", "Hospital"], ["clinica", "Clínica"], ["centro", "Centro médico"], ["salita", "Salita / CAPS"], ["vacunatorio", "Vacunatorio"], ["geriatrico", "Geriátrico / residencia"], ["maternidad", "Maternidad"], ["laboratorio", "Laboratorio"], ["consultorio", "Consultorio"], ["guardia", "Guardia"], ["farmacia", "Farmacia"], ["optica", "Óptica"], ["ortopedia", "Ortopedia"], ["insumos", "Insumos médicos"], ["shopping", "Centro comercial"]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></L>}
           {admin && esPro && <L t="Matrícula (solo superadmin)"><input className={inp} value={f.matricula || ""} onChange={(e) => set("matricula", e.target.value)} placeholder="MP 1234" /></L>}
         </div>
         {esPro && (admin
@@ -112,20 +139,24 @@ export default function MiFicha() {
         <L t="Etiquetas (palabras con las que te buscan)"><Etiquetas valor={f.tags || []} onChange={(v) => set("tags", v)} sugerencias={(data.entities || []).flatMap((e) => e.tags || [])} /></L>
       </section>
 
-      {!esPro && (
+      {!esPro && <Venta value={f.venta} onChange={(v) => set("venta", v)} />}
+
+      {!esPro && !soloOnline(f) && (
         <section className={card}>
           <h2 className="font-extrabold">Ubicación</h2>
+          <DentroDe valor={f.dentro} onChange={(v) => set("dentro", v)} lugares={lugaresPara(f, lugaresDB)} ubicacion={f} admin={admin}
+            onElegir={(l) => setF((x) => ({ ...x, ...completarUbicacion(x, l) }))} onUbicacion={(u) => setF((x) => ({ ...x, ...u }))} />
           <div className="grid sm:grid-cols-2 gap-2">
-            <L t="Dirección"><input className={inp} value={f.address || ""} onChange={(e) => set("address", e.target.value)} placeholder="Calle y número" /></L>
-            <L t="Zona o departamento"><input className={inp} value={f.zone || ""} onChange={(e) => set("zone", e.target.value)} placeholder="Ej: Godoy Cruz" /></L>
+            <L t="Dirección"><input {...campoDireccion(punto)} className={inp} value={f.address || ""} onChange={(e) => set("address", e.target.value)} placeholder="Calle y número" /></L>
+            <L t="Zona o departamento"><input {...campoDireccion(punto)} className={inp} value={f.zone || ""} onChange={(e) => set("zone", e.target.value)} placeholder="Ej: Godoy Cruz" /></L>
             <L t="Provincia"><select className={inp} value={f.provincia || "Mendoza"} onChange={(e) => set("provincia", e.target.value)}>{PROVINCIAS.map((x) => <option key={x}>{x}</option>)}</select></L>
           </div>
-          <Ubicacion lat={f.lat} lng={f.lng} onChange={(lat, lng) => setF((x) => ({ ...x, lat, lng }))} />
+          <PuntoDireccion key={id} ref={punto} direccion={f.address} zona={f.zone} provincia={f.provincia} lat={f.lat} lng={f.lng} onCambio={(u) => setF((x) => ({ ...x, ...u }))} />
         </section>
       )}
 
       {esPro ? (
-        <Sedes sedes={f.sedes || []} onChange={(v) => set("sedes", v)} lugares={lugaresDB.filter((x) => x.type !== "profesional")} obrasPerfil={f.insurances || []} />
+        <Sedes key={id} ficha={f} onPunto={(i, u) => setF((x) => puntoDeSede(x, i, u))} sedes={f.sedes || []} onChange={(v) => set("sedes", v)} lugares={lugaresDB.filter((x) => x.type !== "profesional")} obrasPerfil={f.insurances || []} />
       ) : (
         <section className={card}><h2 className="font-extrabold">Horarios</h2><Horarios value={f.horarios || {}} onChange={(v) => set("horarios", v)} /></section>
       )}
@@ -173,6 +204,35 @@ function Chips({ opciones, value, onChange }) {
   );
 }
 
+// Cómo vende el negocio: local, envíos y tienda online. De acá sale lo que ve la gente en cada producto.
+function Venta({ value, onChange }) {
+  const v = ventaDe({ venta: value });
+  const set = (k, x) => onChange({ ...v, [k]: x });
+  const op = "flex items-start gap-3 text-sm font-bold cursor-pointer";
+  return (
+    <section id="venta" className={`${card} scroll-mt-20`}>
+      <h2 className="font-extrabold">Cómo vendés</h2>
+      <p className="text-sm text-slate-500 -mt-2">Así la gente encuentra tus productos aunque no tengas un local cerca.</p>
+      <label className={op}><input type="checkbox" checked={v.local} onChange={(e) => set("local", e.target.checked)} className="w-5 h-5 mt-0.5 shrink-0 accent-[#0E7A55]" /><span>Tengo un local para ir a comprar<span className="block font-normal text-slate-500">Si vendés solo por internet, desmarcalo: no vas a salir en el mapa y tus productos van a «Envío a domicilio».</span></span></label>
+      <L t="Envíos a domicilio"><select className={inp} value={v.envio} onChange={(e) => set("envio", e.target.value)}><option value="">No hago envíos, o solo en algunos productos</option><option value="zonas">Envío a algunas zonas de Mendoza</option><option value="pais">Envío a todo el país</option></select></L>
+      {!v.local && !v.envio && <p className="text-sm font-bold text-amber-800 bg-amber-50 rounded-xl p-3">Elegí a dónde enviás. Sin local ni envíos, nadie va a saber cómo recibir tus productos.</p>}
+      {v.envio === "zonas" && (
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-bold text-slate-500">¿A qué zonas?</span>
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => set("zonas", v.zonas.length === DEPARTAMENTOS.length ? [] : [...DEPARTAMENTOS])} aria-pressed={v.zonas.length === DEPARTAMENTOS.length} className={`px-3 py-1.5 rounded-full text-sm font-bold ${v.zonas.length === DEPARTAMENTOS.length ? "bg-menta text-noche" : "border border-slate-300 dark:border-slate-700"}`}>Toda Mendoza</button>
+            {DEPARTAMENTOS.map((z) => <button key={z} type="button" aria-pressed={v.zonas.includes(z)} onClick={() => set("zonas", v.zonas.includes(z) ? v.zonas.filter((x) => x !== z) : [...v.zonas, z])} className={`px-3 py-1.5 rounded-full text-sm font-semibold ${v.zonas.includes(z) ? "bg-menta text-noche" : "bg-slate-100 dark:bg-slate-800"}`}>{v.zonas.includes(z) ? "✓ " : ""}{z}</button>)}
+          </div>
+        </div>
+      )}
+      <div className="grid sm:grid-cols-2 gap-2">
+        {v.envio && <L t="Costo del envío (opcional)"><input className={inp} value={v.costo} onChange={(e) => set("costo", e.target.value)} placeholder="Ej: gratis desde $30.000" /></L>}
+        <L t="Tienda online (opcional)"><input className={inp} value={v.tienda} onChange={(e) => set("tienda", e.target.value)} placeholder="www.tutienda.com.ar" /></L>
+      </div>
+    </section>
+  );
+}
+
 // Días con hasta 2 franjas (ej. 9 a 13 y 16 a 20)
 function Horarios({ value, onChange }) {
   const upd = (d, fr) => { const v = { ...value }; if (fr && fr.length) v[d] = fr; else delete v[d]; onChange(v); };
@@ -202,38 +262,18 @@ function Horarios({ value, onChange }) {
   );
 }
 
-// Mapa: tocá para marcar dónde queda, o usá tu ubicación actual
-function Ubicacion({ lat, lng, onChange }) {
-  const ref = useRef(null), mapR = useRef(null), mk = useRef(null), cb = useRef(onChange);
-  cb.current = onChange;
-  useEffect(() => {
-    loadLeaflet().then((L) => {
-      if (!L || !ref.current || mapR.current) return;
-      const c = lat && lng ? [lat, lng] : [-32.89, -68.84];
-      const m = L.map(ref.current, { center: c, zoom: lat ? 16 : 12 }); mapR.current = m;
-      L.tileLayer(TILE_URL, { attribution: TILE_ATTR }).addTo(m);
-      if (lat && lng) mk.current = L.marker(c).addTo(m);
-      m.on("click", (e) => { const { lat: a, lng: b } = e.latlng; if (mk.current) mk.current.setLatLng(e.latlng); else mk.current = L.marker(e.latlng).addTo(m); cb.current(+a.toFixed(6), +b.toFixed(6)); });
-    });
-  }, []);
-  const aca = () => navigator.geolocation?.getCurrentPosition((p) => {
-    const a = +p.coords.latitude.toFixed(6), b = +p.coords.longitude.toFixed(6); onChange(a, b);
-    const L = window.L, m = mapR.current; if (L && m) { m.setView([a, b], 17); if (mk.current) mk.current.setLatLng([a, b]); else mk.current = L.marker([a, b]).addTo(m); }
-  });
-  return (
-    <div className="flex flex-col gap-2">
-      <div ref={ref} className="h-64 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 z-0" />
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <button type="button" onClick={aca} className={btn2}><Navigation className="w-4 h-4" /> Estoy en el lugar: usar mi ubicación</button>
-        <span className="text-slate-500">{lat && lng ? `Marcado en ${lat}, ${lng}` : "Tocá el mapa para marcar dónde queda."}</span>
-      </div>
-    </div>
-  );
+// El punto de la ficha de un profesional es el de su primer lugar; los demás guardan el suyo
+function puntoDeSede(f, i, { zone, ...punto }) {
+  const sedes = f.sedes.map((s, j) => (j === i ? { ...s, ...punto } : s));
+  if (i > 0 && f.lat) return { ...f, sedes };
+  return { ...f, sedes, ...punto, address: sedes[i].direccion || f.address, zone: zone || f.zone };
 }
 
 // Profesional: cada lugar donde atiende, con horarios y obras sociales propias
-function Sedes({ sedes, onChange, lugares, obrasPerfil }) {
+function Sedes({ ficha, onPunto, sedes, onChange, lugares, obrasPerfil }) {
   const [q, setQ] = useState("");
+  const puntos = useRef([]); // un mapa por cada lugar propio
+  const refDe = (i) => (puntos.current[i] ||= { current: null });
   const norm = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const sug = q.length > 2 ? lugares.filter((x) => norm(x.name).includes(norm(q))).slice(0, 6) : [];
   const upd = (i, k, v) => onChange(sedes.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
@@ -247,12 +287,15 @@ function Sedes({ sedes, onChange, lugares, obrasPerfil }) {
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 grid sm:grid-cols-2 gap-2">
               <L t="Lugar"><input className={inp} value={s.nombre || ""} onChange={(e) => upd(i, "nombre", e.target.value)} disabled={!!s.lugarId} /></L>
-              <L t="Dirección"><input className={inp} value={s.direccion || ""} onChange={(e) => upd(i, "direccion", e.target.value)} disabled={!!s.lugarId} /></L>
+              <L t="Dirección"><input {...(s.lugarId ? {} : campoDireccion(refDe(i)))} className={inp} value={s.direccion || ""} onChange={(e) => upd(i, "direccion", e.target.value)} disabled={!!s.lugarId} /></L>
               <L t="Teléfono para turnos ahí (opcional)"><input className={inp} value={s.telefono || ""} onChange={(e) => upd(i, "telefono", e.target.value)} /></L>
+              <L t="Piso, local o consultorio (opcional)"><input className={inp} maxLength={120} value={s.piso || ""} onChange={(e) => upd(i, "piso", e.target.value)} placeholder="Ej: 2.º piso, consultorio 5" /></L>
             </div>
             <button type="button" onClick={() => onChange(sedes.filter((_, j) => j !== i))} aria-label="Quitar lugar" className="p-2 text-slate-400"><Trash2 className="w-5 h-5" /></button>
           </div>
           {s.lugarId && <p className="text-xs text-menta-700 font-bold">✓ Vinculado a la ficha del lugar: vas a aparecer en "Profesionales que atienden acá".</p>}
+          {!s.lugarId && <PuntoDireccion key={`${i}-${sedes.length}`} ref={refDe(i)} direccion={s.direccion} zona={i === 0 ? ficha.zone : ""} provincia={ficha.provincia} onCambio={(u) => onPunto(i, u)}
+            {...(s.lat ? { lat: s.lat, lng: s.lng } : i === 0 && s.direccion && s.direccion === ficha.address ? { lat: ficha.lat, lng: ficha.lng } : {})} />}
           <b className="text-sm">Horarios en este lugar</b>
           <Horarios value={s.horarios || {}} onChange={(v) => upd(i, "horarios", v)} />
           <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={!!s.mismasObras} onChange={(e) => upd(i, "mismasObras", e.target.checked)} /> Recibo las mismas obras sociales que en mi perfil{obrasPerfil.length ? ` (${obrasPerfil.length})` : ""}</label>
@@ -354,10 +397,12 @@ function Productos({ id, admin, lista, max, onChange }) {
         <summary className="cursor-pointer font-bold text-celeste-600">Más detalles: descripción, marca, medidas, envío...</summary>
         <div className="grid sm:grid-cols-2 gap-2 mt-2">
           <textarea value={p.descripcion || ""} onChange={(e) => set({ ...p, descripcion: e.target.value })} rows={3} placeholder="Descripción: para qué sirve, qué incluye, cuidados..." className={`${t} h-auto py-2 sm:col-span-2`} />
-          {ATRIBUTOS.map(([k, l, ph]) => <input key={k} value={p[k] || ""} onChange={(e) => set({ ...p, [k]: e.target.value })} placeholder={ph || l} aria-label={l} className={t} />)}
+          <ListaMarcas />
+          {ATRIBUTOS.map(([k, l, ph]) => <input key={k} list={k === "marca" ? ID_MARCAS : undefined} value={p[k] || ""} onChange={(e) => set({ ...p, [k]: e.target.value })} placeholder={ph || l} aria-label={l} className={t} />)}
           {p.tipo === "producto" && <select value={p.condicion || ""} onChange={(e) => set({ ...p, condicion: e.target.value })} aria-label="Condición" className={t}><option value="">Condición</option>{CONDICIONES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
           {p.condicion === "alquiler" && <select value={p.alquilerPeriodo || ""} onChange={(e) => set({ ...p, alquilerPeriodo: e.target.value })} aria-label="Precio por" className={t}><option value="">Precio por...</option>{["día", "semana", "mes"].map((x) => <option key={x}>{x}</option>)}</select>}
           <input type="number" min="0" value={p.precioAnterior || ""} onChange={(e) => set({ ...p, precioAnterior: e.target.value })} placeholder="Precio anterior (si está en oferta)" className={t} />
+          <input value={p.link || ""} onChange={(e) => set({ ...p, link: e.target.value })} placeholder="Link para comprarlo online" aria-label="Link para comprarlo online" className={t} />
           <div className="sm:col-span-2 flex flex-wrap gap-3">{MARCAS.map(([k, l]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={!!p[k]} onChange={(e) => set({ ...p, [k]: e.target.checked })} /> {l}</label>)}</div>
         </div>
       </details>

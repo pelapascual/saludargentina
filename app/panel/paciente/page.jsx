@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
+import { logueado, salir } from "../../../lib/api";
 import { getRemedios, tomasDeHoy, diasRestantes } from "../../../lib/remedios";
-import { Pill, Search, MapPin, Bell, Baby } from "lucide-react";
+import { Pill, Search, MapPin, Bell, Baby, User } from "lucide-react";
 import { NAV_PACIENTE } from "../../../lib/navPaciente";
 
 import PanelLayout, { Card, Tag } from "../../../components/PanelLayout";
@@ -9,14 +10,23 @@ import PanelLayout, { Card, Tag } from "../../../components/PanelLayout";
 export default function PanelPaciente() {
   const [meds, setMeds] = useState([]);
   useEffect(() => { const c = () => setMeds(getRemedios()); c(); window.addEventListener("perfil:cambio", c); return () => window.removeEventListener("perfil:cambio", c); }, []);
+  const [conSesion, setConSesion] = useState(null); // null: todavía no se sabe
+  useEffect(() => setConSesion(logueado()), []);
   const proximas = tomasDeHoy(meds).filter((t) => !t.tomada);
   return (
     <PanelLayout role="Paciente" who="Tu perfil"
       nav={NAV_PACIENTE}
-      title="Tu cuenta">
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {[["Mis remedios", "/panel/paciente/remedios", Pill], ["Mis hijos: vacunas, peso y talla", "/panel/paciente/hijos", Baby], ["Buscar un médico", "/buscar", Search], ["Farmacias cerca", "/mapa/?capa=farmacia", MapPin], ["Mis alertas", "/panel/alertas", Bell]].map(([l, h, I]) => (
-          <a key={h} href={h} className="min-h-[96px] rounded-2xl bg-noche text-white dark:bg-menta dark:text-noche p-4 flex flex-col justify-between text-lg font-extrabold leading-tight">
+      title="Tu cuenta"
+      action={conSesion && <button onClick={salir} className="lg:hidden min-h-[44px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-base font-bold">Cerrar sesión</button>}>
+      {conSesion === false && (
+        <div className="flex gap-2">
+          <a href="/registro/?modo=ingresar" className="flex-1 min-h-[52px] rounded-2xl bg-menta text-noche text-lg font-extrabold flex items-center justify-center">Ingresar</a>
+          <a href="/registro/" className="flex-1 min-h-[52px] rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-lg font-bold flex items-center justify-center">Crear cuenta</a>
+        </div>
+      )}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {[["Mis remedios", "/panel/paciente/remedios", Pill], ["Mis hijos: vacunas, peso y talla", "/panel/paciente/hijos", Baby], ["Buscar un médico", "/buscar", Search], ["Farmacias cerca", "/mapa/?capa=farmacia", MapPin], ["Mis alertas", "/panel/alertas", Bell], ["Mi perfil y hábitos", "/panel/paciente/perfil", User]].map(([l, h, I]) => (
+          <a key={h} href={h} className="min-h-[96px] rounded-2xl bg-noche text-white dark:bg-menta dark:text-noche p-4 flex flex-col justify-between gap-2 text-lg font-extrabold leading-tight">
             <I className="w-7 h-7" />{l}
           </a>
         ))}

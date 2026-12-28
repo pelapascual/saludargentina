@@ -13,7 +13,7 @@ export const metadata = {
   description:
     "Encontrá profesionales, entidades, negocios de salud, farmacias de turno e insumos en Mendoza y toda Argentina.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg", apple: "/icon.svg" }
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" }
 };
 
 export const viewport = { themeColor: "#13213B" };

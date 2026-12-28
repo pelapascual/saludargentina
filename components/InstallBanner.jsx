@@ -21,6 +21,8 @@ export default function InstallBanner() {
     const forzar = () => { setIos(/iphone|ipad|ipod/i.test(navigator.userAgent)); setPrompt(window.__saInstallPrompt || null); setVer(true); };
     window.addEventListener("sa:mostrar-instalar", forzar);
     if (Number(localStorage.getItem(KEY) || 0) > Date.now()) return () => window.removeEventListener("sa:mostrar-instalar", forzar);
+    // En pantallas grandes no se ofrece solo: el botón ya está en el encabezado
+    if (window.matchMedia?.("(min-width: 768px)").matches) return () => window.removeEventListener("sa:mostrar-instalar", forzar);
     const esIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
     setIos(esIos);
     const tomar = () => { setPrompt(window.__saInstallPrompt || null); setVer(true); };

@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Home, Search, Map, User, Type, Moon, Sun, SlidersHorizontal, ShoppingBag, Download, Lightbulb } from "lucide-react";
+import { Home, Search, Map, User, Type, Moon, Sun, SlidersHorizontal, ShoppingBag, Download, Lightbulb, Bell, LayoutDashboard } from "lucide-react";
 import { leerConsejos, guardarConsejos } from "./Consejo";
+import { hasAdminToken } from "../lib/api";
+import { activarNotificaciones, permisoNotif } from "../lib/notificaciones";
 import { KEYS } from "../lib/store";
 import { useT } from "../lib/i18n";
 import LangSelect from "./LangSelect";
@@ -49,6 +51,14 @@ export default function BottomBar() {
     guardarConsejos(n ? { off: false, vistos: [], cerrado: false } : { off: true });
     setToast(n ? t("Consejos activados") : t("Consejos apagados")); setTimeout(() => setToast(""), 2000);
   };
+  const [notif, setNotif] = useState("granted");
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => { setNotif(permisoNotif()); setAdmin(hasAdminToken()); }, [path]);
+  const avisos = async () => {
+    const r = await activarNotificaciones(t);
+    setNotif(r.permiso);
+    setToast(r.mensaje || t("Notificaciones activadas")); setTimeout(() => setToast(""), 3000);
+  };
   const toggleDark = () => { const n = !dark; setDark(n); document.documentElement.classList.toggle("dark", n); savePrefs({ darkMode: n }); };
   if (path.startsWith("/admin")) return null;
 
@@ -61,12 +71,18 @@ export default function BottomBar() {
 
   return (
     <>
-      <div className={`fixed left-3 bottom-[76px] sm:bottom-5 z-40 gap-1 ${ajustes ? "flex" : "hidden sm:flex"}`}>
+      <div className={`fixed left-3 right-3 sm:right-auto bottom-[76px] sm:bottom-5 z-40 flex-wrap gap-1 ${ajustes ? "flex" : "hidden sm:flex"}`}>
         <button onClick={cycle} className={ctl} aria-label={`${t("Tamaño de letra")}: ${t(SCALE_LABEL[scale])}`} title={t("Tamaño de letra")}><Type className="w-4 h-4" /></button>
         <LangSelect className={ctl} />
         <button onClick={toggleDark} className={ctl} aria-label={dark ? t("Modo claro") : t("Modo oscuro")} title={t("Claro / oscuro")}>{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}</button>
         <button onClick={toggleConsejos} aria-pressed={consejos} className={`${ctl} ${consejos ? "" : "opacity-50"}`} aria-label={consejos ? t("Apagar consejos") : t("Prender consejos")} title={t("Consejos «¿Sabías esto?»")}><Lightbulb className="w-4 h-4" /></button>
-        {!instalada && <button onClick={instalar} className="h-10 px-3 rounded-full bg-menta text-noche border border-menta shadow-lg flex items-center gap-1.5 text-xs font-extrabold" aria-label={t("Descargar la app")} title={t("Descargar la app")}><Download className="w-4 h-4" />App</button>}
+        {/* En la compu, la campana está en el encabezado y el panel en la barra de superadmin */}
+        <button onClick={avisos} className={`${ctl} relative sm:hidden`} aria-label={t("Activar notificaciones")} title={t("Notificaciones")}>
+          <Bell className="w-4 h-4" />{notif !== "granted" && <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-celeste-600" />}
+        </button>
+        {admin && <a href="/panel/superadmin/" className="sm:hidden h-11 px-3 rounded-full bg-menta text-noche shadow-lg flex items-center gap-1.5 text-xs font-extrabold"><LayoutDashboard className="w-4 h-4" />Panel</a>}
+        {/* Desde 768 px, instalar la app está en el encabezado (SiteHeader): acá solo en pantallas chicas */}
+        {!instalada && <button onClick={instalar} className="md:hidden h-10 px-3 rounded-full bg-menta text-noche border border-menta shadow-lg flex items-center gap-1.5 text-xs font-extrabold" aria-label={t("Descargar la app")} title={t("Descargar la app")}><Download className="w-4 h-4" />App</button>}
         {toast && <span role="status" className="self-center ml-1 px-3 py-1.5 rounded-full bg-noche text-white text-xs font-bold">{toast}</span>}
       </div>
       <div className="h-16 sm:hidden" aria-hidden />

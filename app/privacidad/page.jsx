@@ -35,6 +35,7 @@ export default function Privacidad() {
           <li><b>Si administrás una ficha:</b> los datos y fotos que cargues. La ficha es pública.</li>
         </ul>
         <p>El servidor donde está alojado el sitio también puede registrar datos técnicos de cada visita, como la dirección IP, la fecha y la página pedida. De los anuncios y avisos en pantalla contamos cuántas veces se ven y se tocan, sin registrar quién lo hizo.</p>
+        <p>Para saber cuánto se usa el sitio, de cada visita anotamos las páginas, el tiempo, la ciudad aproximada, desde qué sitio llegó, y el tipo de equipo y navegador. La ciudad se calcula en nuestro servidor con la dirección IP, que no guardamos en estas estadísticas. No usamos cookies ni servicios de terceros para esto. En tu navegador queda un número al azar que vence a los 30 minutos sin uso y la fecha de tu última visita. De tu cuenta anotamos que entraste al panel, sin decir qué sección miraste. También contamos qué se busca y cuántas veces se tocan los botones de contacto, sin saber de qué visita vino. Estos datos se borran a los 24 meses.</p>
         <p>Ningún dato es obligatorio para buscar. Si no completás los que pide un formulario, no vamos a poder darte ese servicio puntual. Te pedimos que sean verdaderos y que no escribas datos de salud, tuyos o de otras personas, en reseñas ni mensajes.</p>
       </Seccion>
 
@@ -43,6 +44,7 @@ export default function Privacidad() {
           <li>Darte acceso a tu cuenta y mandarte los avisos que actives.</li>
           <li>Verificar que quien pide una ficha es el profesional o responsable del lugar.</li>
           <li>Publicar las fichas y las reseñas.</li>
+          <li>Saber cuánta gente usa el sitio y qué le sirve.</li>
           <li>Responder consultas, cuidar la seguridad del sitio y corregir errores.</li>
         </ul>
         <p>No vendemos tus datos personales ni los usamos para mostrarte publicidad según tu salud.</p>
@@ -60,6 +62,7 @@ export default function Privacidad() {
           <li><b>El servicio de notificaciones de tu navegador</b>, si activás los avisos.</li>
           <li><b>El servicio de dictado de tu navegador</b>, si buscás por voz. Según el navegador, el audio puede procesarse en los servidores de esa empresa.</li>
         </ul>
+        <p>Si escribís una dirección en un formulario, nuestro servidor la consulta en OpenStreetMap y en Georef, el servicio oficial de direcciones, para ubicarla en el mapa. Les llega la dirección, sin tu nombre ni tu dirección IP.</p>
         <p>Algunos de estos servicios pueden estar fuera de la Argentina. Si tocás un enlace a WhatsApp, Google Maps, Instagram u otro sitio, vale la política de ese servicio. También podemos entregar datos si una autoridad competente lo exige legalmente.</p>
       </Seccion>
 

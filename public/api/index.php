@@ -8,12 +8,15 @@ require __DIR__ . '/push.php';
 require __DIR__ . '/avisos.php';
 require __DIR__ . '/ubicaciones.php';
 require __DIR__ . '/altas.php';
+require __DIR__ . '/lugares.php';
+require __DIR__ . '/direcciones.php';
 register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de remedios
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
 const ADMIN_EMAIL_SHA256 = '53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962';
-const SUBTIPOS_OK = ['hospital', 'clinica', 'salita', 'centro', 'vacunatorio', 'geriatrico', 'maternidad', 'consultorio', 'guardia', 'laboratorio', 'farmacia', 'optica', 'ortopedia', 'insumos'];
+const SUBTIPOS_OK = ['hospital', 'clinica', 'salita', 'centro', 'vacunatorio', 'geriatrico', 'maternidad', 'consultorio', 'guardia', 'laboratorio', 'farmacia', 'optica', 'ortopedia', 'insumos', 'shopping'];
 
+const COL_MARCA = "TRIM(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.marca')), '')) COLLATE utf8mb4_unicode_ci"; // «comodin» y «Comodín» son la misma
 
 $r = $_GET['r'] ?? '';
 $m = $_SERVER['REQUEST_METHOD'];
@@ -188,13 +191,33 @@ switch ("$m $r") {
     if (isset($b['plan'])) { if (!isset(PLANES[$b['plan']])) fail('Plan inválido'); db()->prepare('UPDATE entidades SET plan = ? WHERE id = ?')->execute([$b['plan'], $id]); }
     out(['ok' => true]);
 
+  case 'POST admin/tienda-propia':
+    // La tienda de Salud Argentina, para los productos que no son de ningún negocio. Se crea la primera vez que se usa.
+    solo_admin();
+    db()->query("SELECT GET_LOCK('tienda_propia', 10)")->fetchAll(); // dos clics seguidos no crean dos tiendas
+    $q = "SELECT id, nombre, telefono, datos FROM entidades WHERE JSON_UNQUOTE(JSON_EXTRACT(datos, '$.tiendaPropia')) = 'true' ORDER BY id LIMIT 1";
+    $e = db()->query($q)->fetch();
+    if (!$e) {
+      db()->prepare("INSERT INTO entidades (tipo, nombre, categoria, plan, verificado, datos) VALUES ('comerciante','Tienda Salud Argentina','Tienda online','Tienda',1,?)")
+        ->execute([json_encode(['tiendaPropia' => true, 'venta' => venta_limpia(['local' => false])], JSON_UNESCAPED_UNICODE)]);
+      $e = db()->query($q)->fetch();
+    }
+    db()->query("SELECT RELEASE_LOCK('tienda_propia')")->fetchAll();
+    $d = json_decode((string)$e['datos'], true) ?: [];
+    out(['ok' => true, 'ficha' => ['id' => (int)$e['id'], 'nombre' => $e['nombre'], 'sinContacto' => trim(($d['whatsapp'] ?? '') . $e['telefono']) === '']]);
+
   // ---------- Productos y servicios de todas las fichas (superadmin) ----------
   case 'POST admin/productos':
     solo_admin();
     $b = body(); $w = ['1']; $a = [];
     $q = trim((string)($b['q'] ?? ''));
-    if ($q !== '') { $w[] = '(p.nombre LIKE ? OR p.categoria LIKE ? OR e.nombre LIKE ?)'; array_push($a, "%$q%", "%$q%", "%$q%"); }
-    if (!empty($b['ficha'])) { $w[] = 'p.comercio_id = ?'; $a[] = (int)$b['ficha']; }
+    if ($q !== '') { $w[] = '(p.nombre LIKE ? OR p.categoria LIKE ? OR e.nombre LIKE ? OR JSON_UNQUOTE(JSON_EXTRACT(p.datos, \'$.marca\')) COLLATE utf8mb4_unicode_ci LIKE ?)'; array_push($a, "%$q%", "%$q%", "%$q%", "%$q%"); }
+    if (($b['ficha'] ?? '') === '-') $w[] = 'e.id IS NULL'; elseif (!empty($b['ficha'])) { $w[] = 'p.comercio_id = ?'; $a[] = (int)$b['ficha']; }
+    $cat = trim(is_scalar($b['categoria'] ?? null) ? (string)$b['categoria'] : ''); // «Adultos mayores» trae también «Adultos mayores / Apósitos»
+    if ($cat === '-') $w[] = "COALESCE(p.categoria, '') = ''"; elseif ($cat !== '') { $w[] = '(p.categoria = ? OR p.categoria LIKE ?)'; array_push($a, $cat, addcslashes($cat, '%_\\') . ' / %'); }
+    $marca = trim(is_scalar($b['marca'] ?? null) ? (string)$b['marca'] : '');
+    $colMarca = COL_MARCA;
+    if ($marca === '-') $w[] = "$colMarca = ''"; elseif ($marca !== '') { $w[] = "$colMarca = ?"; $a[] = $marca; }
     if (in_array($b['tipo'] ?? '', ['producto', 'servicio'], true)) { $w[] = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.tipo')), 'producto') = ?"; $a[] = $b['tipo']; }
     if (in_array($b['estado'] ?? '', ['activo', 'pausado'], true)) { $w[] = 'p.estado = ?'; $a[] = $b['estado']; }
     if (!empty($b['destacados'])) $w[] = "JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.destacado')) = 'true'";
@@ -206,7 +229,11 @@ switch ("$m $r") {
       FROM productos p LEFT JOIN entidades e ON e.id = p.comercio_id WHERE $where ORDER BY e.nombre, p.nombre LIMIT $por OFFSET " . (($pag - 1) * $por));
     $s->execute($a);
     $filas = array_map(function ($f) { $f['datos'] = json_decode((string)$f['datos'], true) ?: []; return $f; }, $s->fetchAll());
-    out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $filas]);
+    $marcas = db()->query("SELECT MIN($colMarca) marca, COUNT(*) n FROM productos p GROUP BY $colMarca ORDER BY 1")->fetchAll();
+    out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $filas,
+      'marcas' => array_map(fn($m) => ['marca' => $m['marca'], 'n' => (int)$m['n']], $marcas),
+      'categorias' => db()->query("SELECT COALESCE(categoria, '') categoria, COUNT(*) n FROM productos GROUP BY 1 ORDER BY 1")->fetchAll(),
+      'negocios' => db()->query('SELECT e.id, MAX(e.nombre) nombre, COUNT(*) n FROM productos p LEFT JOIN entidades e ON e.id = p.comercio_id GROUP BY e.id ORDER BY 2')->fetchAll()]);
 
   case 'POST admin/producto-borrar':
     // Borra un producto o servicio de cualquier ficha (solo superadmin)
@@ -229,6 +256,17 @@ switch ("$m $r") {
     if (preg_match('#(instagram|facebook|google\.[a-z.]+/maps|maps\.app\.goo\.gl|goo\.gl)#i', $u)) fail('Instagram, Facebook y Google Maps no dejan leer sus datos: usá la web del negocio o pegá el texto');
     if (!preg_match('#^https?://#i', $u)) $u = 'https://' . $u;
     try { out(['ok' => true, 'negocio' => leer_negocio_link($u)]); } catch (Throwable $e) { fail($e->getMessage()); }
+
+  case 'POST admin/lugar-traer':
+    // Propuesta de ficha a partir de un link o un nombre (lugares.php). No guarda nada.
+    solo_admin();
+    try { out(['ok' => true] + traer_lugar(mb_substr((string)(body()['linea'] ?? ''), 0, 1000))); } catch (RuntimeException $e) { fail($e->getMessage()); }
+
+  case 'POST ubicar-direccion':
+    // Punto del mapa de una dirección escrita en un formulario (direcciones.php). No guarda nada.
+    $b = body(); $t = fn($k, $n) => mb_substr(trim(is_scalar($b[$k] ?? null) ? (string)$b[$k] : ''), 0, $n);
+    if (!cupo_direcciones((string)($_SERVER['REMOTE_ADDR'] ?? '')) && (sesion()['rol'] ?? '') !== 'superadmin') fail('Hiciste muchas búsquedas seguidas. Marcá el punto en el mapa', 429);
+    try { out(['ok' => true] + ubicar_direccion($t('direccion', 200), $t('zona', 120), $t('provincia', 60))); } catch (RuntimeException $e) { fail($e->getMessage()); }
 
   case 'POST admin/producto-estado':
     // Pausar/activar o destacar un producto o servicio desde el superadmin
@@ -257,6 +295,8 @@ switch ("$m $r") {
       $extra = ['tipo' => strtolower(trim((string)($p['tipo'] ?? ''))) === 'servicio' ? 'servicio' : 'producto'];
       foreach (ATRIBUTOS_PRODUCTO as $k => $n) if (isset($p[$k]) && is_scalar($p[$k]) && trim((string)$p[$k]) !== '') $extra[$k] = mb_substr(trim((string)$p[$k]), 0, $n);
       if (isset($extra['foto']) && !preg_match('#^https?://#', $extra['foto'])) unset($extra['foto']);
+      if (isset($extra['link']) && ($extra['link'] = link_web($extra['link'])) === '') unset($extra['link']);
+      if (preg_match('/^(s[ií]?|x|1|true)$/iu', trim((string)($p['envio'] ?? '')))) $extra['envio'] = true;
       $pr = preg_replace('/[^0-9,.]/', '', (string)($p['precio'] ?? '0'));
       // Formato argentino: "45.000" o "45.000,50" (punto de miles, coma decimal)
       if (str_contains($pr, ',')) $pr = str_replace(['.', ','], ['', '.'], $pr); elseif (preg_match('/^\d{1,3}(\.\d{3})+$/', $pr)) $pr = str_replace('.', '', $pr);
@@ -438,8 +478,8 @@ switch ("$m $r") {
     solo_admin(); push_tablas();
     $est = json_decode((string)@file_get_contents(__DIR__ . '/push-estado.json'), true) ?: [];
     out(['ok' => true, 'dispositivos' => (int)db()->query('SELECT COUNT(*) FROM push_subs')->fetchColumn(),
-      'cron' => 'php -q ' . __DIR__ . '/push-cron.php', 'ultimo' => $est['ultimo'] ?? null, 'ultimo_via' => $est['via'] ?? null,
-      'cron_mail' => 'php -q ' . __DIR__ . '/cron-remedios.php', 'mail' => @json_decode((string)@file_get_contents(__DIR__ . '/cron-estado.json'), true) ?: null]);
+      'cron' => avisos_linea_cron(), 'ultimo' => $est['ultimo'] ?? null, 'ultimo_cron' => $est['ultimo_cron'] ?? null,
+      'mail' => @json_decode((string)@file_get_contents(__DIR__ . '/cron-estado.json'), true) ?: null]);
 
   case 'POST reclamo':
     $b = body();
@@ -597,6 +637,10 @@ switch ("$m $r") {
     if (!$admin && isset($c['waPublico'])) $d['waPublico'] = $c['waPublico'] === true;
     if ($admin && (string)($d['whatsapp'] ?? '') !== $waAntes) $d['waPublico'] = false;
     foreach (['servicios', 'tags', 'insurances', 'mediosPago'] as $k) if (isset($c[$k]) && is_array($c[$k])) $d[$k] = array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter($c[$k], 'is_scalar')), 0, 60));
+    if (isset($c['venta']) && is_array($c['venta'])) {
+      if (trim((string)($c['venta']['tienda'] ?? '')) !== '' && link_web($c['venta']['tienda']) === '') fail('Revisá la dirección de tu tienda online');
+      $d['venta'] = venta_limpia($c['venta']);
+    }
     if (isset($c['horarios']) && is_array($c['horarios'])) {
       $h = [];
       foreach (['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as $dia) {
@@ -605,6 +649,7 @@ switch ("$m $r") {
       }
       $d['horarios'] = $h;
     }
+    if (array_key_exists('dentro', $c)) { if ($x = dentro_limpio($c['dentro'], (int)$e['id'])) $d['dentro'] = $x; else unset($d['dentro']); }
     // Profesionales: lugares donde atiende, cada uno con sus horarios y obras sociales
     if (isset($c['sedes']) && is_array($c['sedes'])) {
       $d['sedes'] = [];
@@ -618,8 +663,9 @@ switch ("$m $r") {
         }
         $d['sedes'][] = ['lugarId' => isset($sd['lugarId']) && is_numeric($sd['lugarId']) ? (int)$sd['lugarId'] : null, 'nombre' => $nom,
           'direccion' => mb_substr(trim((string)($sd['direccion'] ?? '')), 0, 255), 'telefono' => mb_substr(trim((string)($sd['telefono'] ?? '')), 0, 60),
-          'horarios' => $hs, 'mismasObras' => !empty($sd['mismasObras']),
+          'piso' => mb_substr(trim((string)($sd['piso'] ?? '')), 0, 120), 'horarios' => $hs, 'mismasObras' => !empty($sd['mismasObras']),
           'obras' => array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter((array)($sd['obras'] ?? []), 'is_scalar')), 0, 60))];
+        if ($pt = punto_valido($sd)) $d['sedes'][count($d['sedes']) - 1] += $pt;
       }
       $d['lugares'] = array_values(array_filter(array_map(fn($x) => $x['lugarId'], $d['sedes'])));
     }
@@ -672,6 +718,7 @@ switch ("$m $r") {
     $extra = ['tipo' => ($p['tipo'] ?? '') === 'servicio' ? 'servicio' : 'producto'];
     foreach (ATRIBUTOS_PRODUCTO as $k => $n) if (isset($p[$k]) && is_scalar($p[$k]) && trim((string)$p[$k]) !== '') $extra[$k] = mb_substr(trim((string)$p[$k]), 0, $n);
     foreach (['cubreObraSocial', 'bajoReceta', 'envio', 'retiro'] as $k) if (!empty($p[$k])) $extra[$k] = true;
+    if (isset($extra['link']) && ($extra['link'] = link_web($extra['link'])) === '') fail('Revisá el link para comprar');
     if (isset($p['precioAnterior']) && is_numeric($p['precioAnterior']) && (float)$p['precioAnterior'] > 0) $extra['precioAnterior'] = (float)$p['precioAnterior'];
     $vals = [$nombre, mb_substr((string)($p['category'] ?? ''), 0, 120), max(0, (float)($p['price'] ?? 0)), max(0, (int)($p['stock'] ?? 0)),
       json_encode($extra, JSON_UNESCAPED_UNICODE)];
@@ -762,6 +809,47 @@ switch ("$m $r") {
     $rows = db()->query("SELECT DISTINCT categoria, JSON_UNQUOTE(JSON_EXTRACT(datos, '$.tipo')) AS tipo FROM productos WHERE categoria IS NOT NULL AND categoria <> ''")->fetchAll();
     out(['ok' => true, 'filas' => array_map(fn($r) => ['tipo' => $r['tipo'] === 'servicio' ? 'servicio' : 'producto', 'valor' => $r['categoria']], $rows)]);
 
+  // ---------- Marcas: las que se agregan en el superadmin más las que ya usan los productos ----------
+  case 'GET marcas':
+    // Nombres para sugerir al cargar un producto (público)
+    tabla_marcas(); $col = COL_MARCA;
+    out(['ok' => true, 'marcas' => db()->query("SELECT nombre FROM marcas UNION SELECT DISTINCT $col FROM productos p WHERE p.estado = 'activo' AND $col <> '' ORDER BY 1")->fetchAll(PDO::FETCH_COLUMN)]);
+
+  case 'GET admin/marcas':
+    // «usadas» va con cada forma en que está escrita: la pantalla junta «comodin» y «Comodín»
+    solo_admin(); tabla_marcas(); $col = COL_MARCA . ' COLLATE utf8mb4_bin';
+    $usadas = db()->query("SELECT $col marca, COUNT(*) n FROM productos p GROUP BY 1 HAVING marca <> '' ORDER BY 1")->fetchAll();
+    out(['ok' => true, 'guardadas' => db()->query('SELECT nombre FROM marcas ORDER BY nombre')->fetchAll(PDO::FETCH_COLUMN),
+      'usadas' => array_map(fn($m) => ['marca' => $m['marca'], 'n' => (int)$m['n']], $usadas)]);
+
+  case 'POST admin/marca':
+    // Sin «formas» agrega una marca. Con «formas» (cómo está escrita hoy) le cambia el nombre en todos sus productos.
+    solo_admin(); tabla_marcas();
+    $b = body(); $nombre = trim(preg_replace('/\s+/u', ' ', is_scalar($b['nombre'] ?? null) ? (string)$b['nombre'] : '') ?? '');
+    if (!preg_match('/[\p{L}\p{N}]/u', $nombre)) fail('Escribí el nombre de la marca');
+    if (mb_strlen($nombre) > ATRIBUTOS_PRODUCTO['marca']) fail('El nombre puede tener hasta ' . ATRIBUTOS_PRODUCTO['marca'] . ' letras');
+    $formas = formas_marca($b); $n = 0;
+    db()->beginTransaction();
+    if ($formas) {
+      $en = implode(',', array_fill(0, count($formas), '?'));
+      $u = db()->prepare("UPDATE productos p SET p.datos = JSON_SET(p.datos, '$.marca', ?) WHERE " . COL_MARCA . " IN ($en)");
+      $u->execute([$nombre, ...$formas]); $n = $u->rowCount();
+      db()->prepare("DELETE FROM marcas WHERE nombre IN ($en)")->execute($formas);
+    }
+    db()->prepare('INSERT INTO marcas (nombre) VALUES (?) ON DUPLICATE KEY UPDATE nombre = VALUES(nombre)')->execute([$nombre]);
+    db()->commit();
+    out(['ok' => true, 'productos' => $n]);
+
+  case 'POST admin/marca-borrar':
+    // Solo las que no tienen productos
+    solo_admin(); tabla_marcas();
+    $formas = formas_marca(body()); if (!$formas) fail('Falta la marca');
+    $en = implode(',', array_fill(0, count($formas), '?'));
+    $q = db()->prepare('SELECT COUNT(*) FROM productos p WHERE ' . COL_MARCA . " IN ($en)"); $q->execute($formas);
+    if ((int)$q->fetchColumn()) fail('Esa marca tiene productos: no se puede borrar', 409);
+    db()->prepare("DELETE FROM marcas WHERE nombre IN ($en)")->execute($formas);
+    out(['ok' => true]);
+
   // ---------- Inicio del superadmin: números reales en una sola llamada ----------
   case 'GET admin/resumen':
     solo_admin();
@@ -829,12 +917,16 @@ switch ("$m $r") {
     [$uid, $email] = quien_recordatorios(true);
     tabla_recordatorios();
     $b = body();
+    // Al cambiar los horarios se guardan de nuevo: recordamos qué tomas ya se avisaron para no repetir el mail
+    $q = db()->prepare('SELECT hora, MAX(ultimo) FROM recordatorios_mail WHERE usuario_id = ? GROUP BY hora'); $q->execute([$uid]);
+    $avisadas = $q->fetchAll(PDO::FETCH_KEY_PAIR);
+    $ahora = new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires'));
     if ($uid === 0) db()->prepare('DELETE FROM recordatorios_mail WHERE usuario_id = 0')->execute();
     else db()->prepare('DELETE FROM recordatorios_mail WHERE usuario_id = ?')->execute([$uid]);
     if (empty($b['activo'])) out(['ok' => true, 'activo' => false]);
     if ($uid === 0 && !$email) fail('Escribí tu mail para recibir los avisos');
     $vistos = []; $baja = bin2hex(random_bytes(16));
-    $ins = db()->prepare('INSERT INTO recordatorios_mail (usuario_id, email, hora, dias, hasta, baja) VALUES (?,?,?,?,?,?)');
+    $ins = db()->prepare('INSERT INTO recordatorios_mail (usuario_id, email, hora, dias, hasta, ultimo, baja) VALUES (?,?,?,?,?,?,?)');
     foreach (array_slice((array)($b['horarios'] ?? []), 0, 40) as $h) {
       $hora = (string)($h['h'] ?? '');
       if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora)) continue;
@@ -842,7 +934,9 @@ switch ("$m $r") {
       sort($dias); $dias = $dias ? implode(',', $dias) : '0,1,2,3,4,5,6';
       $hasta = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($h['hasta'] ?? '')) ? $h['hasta'] : null;
       $k = "$hora|$dias|$hasta"; if (isset($vistos[$k])) continue; $vistos[$k] = 1;
-      $ins->execute([$uid, $uid === 0 ? $email : null, $hora, $dias, $hasta, $baja]);
+      // Horario nuevo: si la hora de hoy ya pasó, el primer aviso es el de la próxima toma
+      $ultimo = array_key_exists($hora, $avisadas) ? $avisadas[$hora] : ($hora < $ahora->format('H:i') ? $ahora : $ahora->modify('-1 day'))->format('Y-m-d');
+      $ins->execute([$uid, $uid === 0 ? $email : null, $hora, $dias, $hasta, $ultimo, $baja]);
     }
     out(['ok' => true, 'activo' => count($vistos) > 0, 'email' => $email]);
 
@@ -852,7 +946,7 @@ switch ("$m $r") {
     if (!$email) { tabla_recordatorios(); $q = db()->prepare('SELECT email FROM recordatorios_mail WHERE usuario_id = 0 AND email IS NOT NULL LIMIT 1'); $q->execute(); $email = (string)$q->fetchColumn(); }
     if (!$email) fail('Escribí tu mail para la prueba');
     $s = sesion();
-    $ok = mail_recordatorio($email, (string)($s['nombre'] ?? ''), date('H:i'), '', true);
+    $ok = mail_recordatorio($email, (string)($s['nombre'] ?? ''), (new DateTimeImmutable('now', new DateTimeZone('America/Argentina/Buenos_Aires')))->format('H:i'), '', true);
     out(['ok' => true, 'enviado' => $ok, 'email' => $email]);
 
   case 'POST recordatorios-baja':
@@ -948,6 +1042,14 @@ function tabla_resenas(): void {
 function tabla_categorias(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS categorias (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, tipo VARCHAR(20) NOT NULL, cat VARCHAR(120) NOT NULL, sub VARCHAR(120) NOT NULL DEFAULT '', UNIQUE KEY tipo_cat_sub (tipo, cat, sub)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
+function tabla_marcas(): void {
+  db()->exec("CREATE TABLE IF NOT EXISTS marcas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, nombre VARCHAR(80) NOT NULL, UNIQUE KEY nombre (nombre)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+// Las formas en que está escrita una marca, como las manda la pantalla de Marcas
+function formas_marca(array $b): array {
+  $f = array_map('trim', array_filter((array)($b['formas'] ?? []), 'is_string'));
+  return array_slice(array_values(array_unique(array_filter($f, fn($x) => $x !== ''))), 0, 200);
+}
 function tabla_claves_codigos(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS claves_codigos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, code_hash CHAR(64) NOT NULL, expira DATETIME NOT NULL, intentos INT NOT NULL DEFAULT 0, usado TINYINT NOT NULL DEFAULT 0, INDEX (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
@@ -1022,7 +1124,8 @@ function importar(string $tabla, array $filas, string $tipo = ''): int {
         $q->execute([(string)$f['refes_id']]);
         if ($q->fetchColumn()) continue; // ya estaba cargado
       }
-      $extra = array_diff_key($f, array_flip(['id', 'type', 'subtipo', 'name', 'nombre', 'category', 'matricula', 'phone', 'address', 'zone', 'provincia', 'lat', 'lng', 'plan', 'waPublico']));
+      $extra = array_diff_key($f, array_flip(['id', 'type', 'subtipo', 'name', 'nombre', 'category', 'matricula', 'phone', 'address', 'zone', 'provincia', 'lat', 'lng', 'plan', 'waPublico', 'dentro']));
+      if ($x = dentro_limpio($f['dentro'] ?? null)) $extra['dentro'] = $x;
       db()->prepare('INSERT INTO entidades (tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, lat, lng, plan, datos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
         ->execute([$t, $f['subtipo'] ?? null, $nombre, $f['category'] ?? null, $f['matricula'] ?? null, $f['phone'] ?? null, $f['address'] ?? null,
           $f['zone'] ?? null, $f['provincia'] ?? null, $f['lat'] ?? null, $f['lng'] ?? null, $f['plan'] ?? 'Básico', json_encode($extra, JSON_UNESCAPED_UNICODE)]);
@@ -1053,9 +1156,10 @@ function bajar_publico(string $url, int $saltos = 3): string {
   throw new RuntimeException('Demasiadas redirecciones');
 }
 
-function leer_negocio_link(string $url): array {
+// $guia: la página es la ficha de un negocio en una guía, así que los contactos sueltos de la página son de la guía
+function leer_negocio_link(string $url, bool $guia = false): array {
   $html = bajar_publico($url);
-  $d = ['nombre' => '', 'descripcion' => '', 'telefono' => '', 'email' => '', 'direccion' => '', 'localidad' => '', 'provincia' => '', 'lat' => '', 'lng' => '', 'instagram' => '', 'facebook' => '', 'whatsapp' => '', 'web' => $url, 'rubro' => ''];
+  $d = ['nombre' => '', 'descripcion' => '', 'telefono' => '', 'email' => '', 'direccion' => '', 'localidad' => '', 'provincia' => '', 'lat' => '', 'lng' => '', 'instagram' => '', 'facebook' => '', 'whatsapp' => '', 'web' => $guia ? '' : $url, 'rubro' => '', 'horario' => ''];
   $txt = fn($v) => is_scalar($v) ? (string)$v : '';
   // 1) schema.org (LocalBusiness, Store, MedicalBusiness, Organization...) en JSON-LD
   if (preg_match_all('#<script[^>]+application/ld\+json[^>]*>(.*?)</script>#is', $html, $m)) {
@@ -1074,7 +1178,7 @@ function leer_negocio_link(string $url): array {
       [, $o, $t] = $mejor;
       $ad = $o['address'] ?? []; if (is_array($ad) && array_is_list($ad)) $ad = $ad[0] ?? [];
       $geo = $o['geo'] ?? [];
-      $d['nombre'] = $txt($o['name'] ?? ''); $d['descripcion'] = $txt($o['description'] ?? '');
+      $d['horario'] = horario_schema($o); $d['nombre'] = $txt($o['name'] ?? ''); $d['descripcion'] = $txt($o['description'] ?? '');
       $d['telefono'] = $txt($o['telephone'] ?? ''); $d['email'] = preg_replace('#^mailto:#i', '', $txt($o['email'] ?? ''));
       if (is_array($ad)) { $d['direccion'] = $txt($ad['streetAddress'] ?? ''); $d['localidad'] = $txt($ad['addressLocality'] ?? ''); $d['provincia'] = $txt($ad['addressRegion'] ?? ''); }
       elseif (is_string($ad)) $d['direccion'] = $ad;
@@ -1091,17 +1195,17 @@ function leer_negocio_link(string $url): array {
     return preg_match('#<meta[^>]+(?:property|name|itemprop)=["\']' . preg_quote($k, '#') . '["\'][^>]*content=["\']([^"\']*)#i', $html, $x)
       || preg_match('#<meta[^>]+content=["\']([^"\']*)["\'][^>]*(?:property|name|itemprop)=["\']' . preg_quote($k, '#') . '["\']#i', $html, $x) ? html_entity_decode($x[1], ENT_QUOTES) : '';
   };
-  if ($d['nombre'] === '') $d['nombre'] = $meta('og:site_name') ?: $meta('og:title') ?: (preg_match('#<title[^>]*>(.*?)</title>#is', $html, $x) ? html_entity_decode(trim($x[1]), ENT_QUOTES) : '');
+  if ($d['nombre'] === '') $d['nombre'] = ($guia ? '' : $meta('og:site_name')) ?: $meta('og:title') ?: (preg_match('#<title[^>]*>(.*?)</title>#is', $html, $x) ? html_entity_decode(trim($x[1]), ENT_QUOTES) : '');
   if ($d['descripcion'] === '') $d['descripcion'] = $meta('og:description') ?: $meta('description');
-  if ($d['telefono'] === '' && preg_match('#href=["\']tel:([+\d\s().-]{6,})["\']#i', $html, $x)) $d['telefono'] = trim(urldecode($x[1]));
-  if ($d['email'] === '' && preg_match('#href=["\']mailto:([^"\'?]+)#i', $html, $x)) $d['email'] = urldecode($x[1]);
-  if ($d['instagram'] === '' && preg_match('#instagram\.com/([A-Za-z0-9._]{2,30})#i', $html, $x) && !in_array(strtolower($x[1]), ['p', 'reel', 'explore', 'accounts'], true)) $d['instagram'] = '@' . $x[1];
-  if ($d['facebook'] === '' && preg_match('#https?://(?:www\.)?facebook\.com/[A-Za-z0-9.\-/]+#i', $html, $x) && !preg_match('#/sharer|/plugins|/tr\b#', $x[0])) $d['facebook'] = $x[0];
-  if (preg_match('#(?:wa\.me/|api\.whatsapp\.com/send\?phone=)(\d{8,15})#i', $html, $x)) $d['whatsapp'] = $x[1];
+  if (!$guia && $d['telefono'] === '' && preg_match('#href=["\']tel:([+\d\s().-]{6,})["\']#i', $html, $x)) $d['telefono'] = trim(urldecode($x[1]));
+  if (!$guia && $d['email'] === '' && preg_match('#href=["\']mailto:([^"\'?]+)#i', $html, $x)) $d['email'] = urldecode($x[1]);
+  if (!$guia && $d['instagram'] === '' && preg_match('#instagram\.com/([A-Za-z0-9._]{2,30})#i', $html, $x) && !in_array(strtolower($x[1]), ['p', 'reel', 'explore', 'accounts'], true)) $d['instagram'] = '@' . $x[1];
+  if (!$guia && $d['facebook'] === '' && preg_match('#https?://(?:www\.)?facebook\.com/[A-Za-z0-9.\-/]+#i', $html, $x) && !preg_match('#/sharer|/plugins|/tr\b#', $x[0])) $d['facebook'] = $x[0];
+  if (!$guia && preg_match('#(?:wa\.me/|api\.whatsapp\.com/send\?phone=)(\d{8,15})#i', $html, $x)) $d['whatsapp'] = $x[1];
   if ($d['lat'] === '' && ($g = $meta('place:location:latitude') ?: $meta('geo.position'))) { $p = preg_split('/[;,]\s*/', $g); $d['lat'] = $p[0] ?? ''; $d['lng'] = $p[1] ?? $meta('place:location:longitude'); }
   if (!is_numeric($d['lat']) || !is_numeric($d['lng'])) { $d['lat'] = ''; $d['lng'] = ''; }
   $d['nombre'] = preg_replace('/\s*[|\-–—]\s*(inicio|home|p[aá]gina principal)\s*$/i', '', $d['nombre']);
-  foreach ($d as $k => $v) $d[$k] = mb_substr(trim(strip_tags(html_entity_decode((string)$v, ENT_QUOTES))), 0, $k === 'descripcion' ? 3000 : 190);
+  foreach ($d as $k => $v) $d[$k] = mb_substr(trim(strip_tags(html_entity_decode((string)$v, ENT_QUOTES))), 0, $k === 'descripcion' ? 3000 : ($k === 'horario' ? 600 : 190));
   if ($d['nombre'] === '') throw new RuntimeException('No encontramos datos del negocio en esa página');
   return $d;
 }
