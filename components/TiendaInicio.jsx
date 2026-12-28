@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import Compartir from "./Compartir";
 import DibujoCategoria from "./DibujoCategoria";
@@ -10,8 +11,8 @@ import { estadoStock, vendedorDe } from "../lib/productoCampos";
 import { whatsappProducto } from "../lib/venta";
 import { useT } from "../lib/i18n";
 
-// La vidriera del inicio muestra solo productos reales que se pueden conseguir y tienen foto
-const enVidriera = (data) => (data.products || []).filter((p) => p.foto && !p.demo && ["hay", "web"].includes(estadoStock(p)));
+// La vidriera del inicio muestra los productos reales con foto, tengan o no stock cargado (los que no, lo dicen en la tarjeta)
+const enVidriera = (data) => (data.products || []).filter((p) => p.foto && !p.demo && p.tipo !== "servicio");
 
 const urlCategoria = (c) => `/mercado/?categoria=${encodeURIComponent(c)}`;
 // «Adultos mayores / Apósitos» → «Apósitos»
@@ -35,21 +36,30 @@ function unoPorProducto(lista, yaEstan = []) {
   });
 }
 
-// Lo último publicado, un solo tamaño de cada producto
-export function productosNuevos(data, max = 4) {
-  return unoPorProducto(ordenar(enVidriera(data), "nuevo")).slice(0, max);
-}
-
-// Primero los destacados y después uno de cada categoría por vuelta.
-export function productosVidriera(data, max = 8) {
+// Uno de cada categoría por vuelta, respetando el orden de la lista, para que no salgan todos parecidos
+function variados(lista, max) {
   const grupos = new Map();
-  // Lo que ya sale en «Lo nuevo» no se repite acá
-  const lista = unoPorProducto(enVidriera(data).sort((a, b) => !!b.destacado - !!a.destacado), productosNuevos(data));
-  const elegidos = lista.filter((p) => p.destacado).slice(0, max);
-  lista.filter((p) => !p.destacado).forEach((p) => { const c = categoriaFiltro(p.category); grupos.set(c, [...(grupos.get(c) || []), p]); });
-  const colas = [...grupos.values()].sort((a, b) => b.length - a.length);
+  lista.forEach((p) => { const c = categoriaFiltro(p.category); grupos.set(c, [...(grupos.get(c) || []), p]); });
+  const colas = [...grupos.values()], elegidos = [];
   while (elegidos.length < max && colas.some((c) => c.length)) colas.forEach((c) => { if (c.length && elegidos.length < max) elegidos.push(c.shift()); });
   return elegidos;
+}
+
+// Lo último cargado: variado entre los 30 más nuevos, un solo tamaño de cada producto
+export function productosNuevos(data, max = 4) {
+  return variados(unoPorProducto(ordenar(enVidriera(data), "nuevo")).slice(0, 30), max);
+}
+
+// Número al azar de cada producto para esta visita: no cambia cuando se actualizan los datos con la página abierta
+const azar = (semilla, id) => { const x = Math.sin(semilla * 1e4 + Number(id) * 78.233) * 43758.5453; return x - Math.floor(x); };
+
+// Primero los destacados y después productos al azar, distintos en cada visita
+export function productosVidriera(data, semilla, max = 8) {
+  const mezcla = enVidriera(data).sort((a, b) => !!b.destacado - !!a.destacado || azar(semilla, a.id) - azar(semilla, b.id));
+  // Lo que ya sale en «Lo nuevo» no se repite acá
+  const lista = unoPorProducto(mezcla, productosNuevos(data));
+  const destacados = lista.filter((p) => p.destacado).slice(0, max);
+  return [...destacados, ...variados(lista.filter((p) => !p.destacado), max - destacados.length)];
 }
 
 const FONDOS = ["bg-menta-50", "bg-celeste-50", "bg-amber-50"];
@@ -90,6 +100,7 @@ function Tarjeta({ p, data, nuevo }) {
         <p className="mt-auto pt-1.5 flex flex-wrap items-baseline gap-x-2">
           <span className={precio ? "text-xl font-extrabold" : "text-sm font-bold"}>{precio ? `$${precio.toLocaleString(locale)}` : t("Consultar precio")}</span>
           {estadoStock(p) === "hay" && <span className="text-xs font-bold text-menta-700 dark:text-menta">{t("En stock")}</span>}
+          {estadoStock(p) === "sin" && <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{t("Sin stock")}</span>}
         </p>
         {wa
           ? <a href={wa} target="_blank" rel="noopener noreferrer" className={boton}><MessageCircle className="w-4 h-4 shrink-0" />{t("Consultar")}</a>
@@ -113,7 +124,8 @@ function Seccion({ fondo, titulo, titulo2, verTodos, children }) {
 }
 
 export default function ProductosTienda({ data }) {
-  const productos = productosVidriera(data);
+  const [semilla] = useState(Math.random);
+  const productos = productosVidriera(data, semilla);
   if (!productos.length) return null;
   return (
     <Seccion fondo="bg-white dark:bg-slate-900" titulo="Lo que necesitás" titulo2="para cuidarte" verTodos="/mercado/">
