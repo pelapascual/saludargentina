@@ -7,7 +7,6 @@ import useAppData from "../../../lib/useAppData";
 import SiteHeader from "../../../components/SiteHeader";
 import Avisarme from "../../../components/Avisarme";
 import Compartir from "../../../components/Compartir";
-import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
 import { useT } from "../../../lib/i18n";
 import { km, distanciaTexto, precioDe, ordenar, useOrden } from "../../../lib/cerca";
 import { linkLlamar } from "../../../lib/contacto";
@@ -27,9 +26,7 @@ export default function Producto() {
   const { cambiarOrden, cercaSiYaPuede, yo, aviso } = useOrden();
   useEffect(() => { setId(new URLSearchParams(window.location.search).get("id")); cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const guardado = (data.products || []).find((p) => String(p.id) === String(id));
-  const base = (DEFAULT_SALUD_DATA.products || []).find((p) => String(p.id) === String(id));
-  const p = guardado || base ? { ...(base || {}), ...(guardado || {}) } : null; // completa con los datos de ejemplo si faltan
+  const p = (data.products || []).find((x) => String(x.id) === String(id)) || null;
   const c = vendedorDe(p, data);
   const est = estadoStock(p), sin = est === "sin";
   const filas = p ? caracteristicas(p) : [];

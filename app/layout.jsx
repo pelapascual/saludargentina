@@ -2,6 +2,7 @@ import "./globals.css";
 import PwaRegister from "../components/PwaRegister";
 import RemediosAviso from "../components/RemediosAviso";
 import InstallBanner from "../components/InstallBanner";
+import PieLegal from "../components/PieLegal";
 import BottomBar from "../components/BottomBar";
 import PopUp from "../components/PopUp";
 import Consejo from "../components/Consejo";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }) {
       <body className="antialiased text-base bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
         <AdminBarra />
         {children}
+        <PieLegal />
         <BottomBar />
         <PwaRegister />
         <RemediosAviso />

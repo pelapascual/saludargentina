@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Card } from "./PanelLayout";
 import { api, setAdminToken, hasAdminToken, syncDirectorio } from "../lib/api";
-import { DEFAULT_SALUD_DATA } from "../data/seedData";
 import Clave from "./Clave";
 
 // Conecta el superadmin con la base: ingresar con la contraseña de admin e instalar/actualizar tablas.
@@ -24,8 +23,8 @@ export default function BaseDatosCard() {
   const instalar = async () => {
     setMsg("Instalando...");
     try {
-      const r = await api("admin/instalar", { method: "POST", admin: true, body: { ...DEFAULT_SALUD_DATA, entities: DEFAULT_SALUD_DATA.entities.filter((x) => !x.demo), pharmacies: DEFAULT_SALUD_DATA.pharmacies.filter((x) => !x.demo), products: DEFAULT_SALUD_DATA.products.filter((x) => !x.demo) } });
-      setMsg(r.cargados ? `Listo. Tablas creadas y ${r.cargados} registros de ejemplo cargados.` : "Listo. Tablas al día (no se tocaron los datos).");
+      await api("admin/instalar", { method: "POST", admin: true });
+      setMsg("Listo. Tablas al día (no se tocaron los datos).");
       syncDirectorio();
     } catch (x) { setMsg(x.message); }
   };
