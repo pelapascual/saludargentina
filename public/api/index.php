@@ -10,6 +10,7 @@ require __DIR__ . '/ubicaciones.php';
 require __DIR__ . '/altas.php';
 require __DIR__ . '/lugares.php';
 require __DIR__ . '/direcciones.php';
+require __DIR__ . '/estadisticas.php';
 register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de remedios
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
@@ -52,6 +53,10 @@ switch ("$m $r") {
       'price' => (float)$p['precio'], 'stock' => (int)$p['stock'], 'comercioId' => $p['comercio_id'] !== null ? (int)$p['comercio_id'] : null]), db()->query("SELECT * FROM productos WHERE estado = 'activo' AND NOT " . EJEMPLOS['productos'])->fetchAll());
     $esp = db()->query('SELECT nombre, rubro FROM especialidades ORDER BY nombre')->fetchAll();
     out(['ok' => true, 'entities' => $ents, 'pharmacies' => $farm, 'products' => $prods, 'especialidades' => $esp, 'demo' => false]);
+
+  // ---------- Estadísticas de visitas (estadisticas.php) ----------
+  case 'POST visita': medir_visita();
+  case 'GET admin/estadisticas': solo_admin(); ver_estadisticas();
 
   // ---------- Usuarios ----------
   case 'POST registro':

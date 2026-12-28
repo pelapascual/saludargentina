@@ -185,7 +185,7 @@ export default function Buscar() {
       {/* minmax(0,1fr): sin esto, un contenido ancho estira toda la página y en el celular se corta a la derecha */}
       <main className="max-w-5xl mx-auto px-4 py-6 grid grid-cols-[minmax(0,1fr)] gap-7">
         <form onSubmit={(e) => { e.preventDefault(); window.history.replaceState(null, "", `/buscar?q=${encodeURIComponent(q)}${donde ? "&donde=" + encodeURIComponent(donde) : ""}`); }} className="flex flex-wrap gap-2">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Profesional, especialidad, clínica, farmacia o producto")} className="flex-[1_1_260px] h-12 px-4 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900" />
+          <input data-medir-busqueda value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Profesional, especialidad, clínica, farmacia o producto")} className="flex-[1_1_260px] h-12 px-4 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900" />
           <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("drsal:open", { detail: { query: q } }))} className="h-12 px-4 rounded-2xl border border-menta-700 text-menta-700 dark:text-menta font-bold flex items-center gap-2"><Mic className="w-4 h-4" /> {t("Buscalo por mí")}</button>
           <Link href={`/mapa/?${new URLSearchParams({ ...(q && { q }), ...(donde && { zona: donde }) })}`} className="h-12 px-4 rounded-2xl bg-celeste text-noche font-bold flex items-center gap-2"><MapPin className="w-4 h-4" /> {q ? t("Ver en el mapa") : t("Mapa")}</Link>
         </form>

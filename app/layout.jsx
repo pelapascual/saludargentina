@@ -33,6 +33,7 @@ export default function RootLayout({ children }) {
           href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
           crossOrigin=""
         />
+        <script src="/medir.js" defer />
       </head>
       <body className="antialiased text-base bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
         <AdminBarra />

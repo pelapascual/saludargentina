@@ -100,7 +100,7 @@ export default function Mercado() {
         <div className="flex flex-wrap gap-2">
           <label className="relative flex-[1_1_240px]">
             <Search className="w-4 h-4 absolute left-3 top-3.5 text-slate-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto o comercio" className={`${campo} w-full pl-9`} />
+            <input data-medir-busqueda value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto o comercio" className={`${campo} w-full pl-9`} />
           </label>
         </div>
         <Deslizar className="flex lg:flex-wrap gap-2 pb-1" role="group" aria-label={t("Categorías")}>

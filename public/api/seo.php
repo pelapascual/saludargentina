@@ -283,7 +283,7 @@ function pagina_guia(string $titulo, string $desc, string $h1, string $ruta, arr
 <title><?= e(corto($titulo, 60)) ?> | Salud Argentina</title><meta name="description" content="<?= e($desc) ?>"/><meta name="robots" content="<?= $robots ?>"/>
 <link rel="canonical" href="<?= e($canon) ?>"/><meta property="og:title" content="<?= e($titulo) ?>"/><meta property="og:description" content="<?= e($desc) ?>"/><meta property="og:url" content="<?= e($canon) ?>"/><meta property="og:locale" content="es_AR"/><meta property="og:image" content="<?= e($s['imagen'] ?: base() . '/og.png') ?>"/>
 <?= $s['google'] ? '<meta name="google-site-verification" content="' . e($s['google']) . '"/>' : '' ?><?= $s['bing'] ? '<meta name="msvalidate.01" content="' . e($s['bing']) . '"/>' : '' ?>
-<link rel="manifest" href="/manifest.webmanifest"/><link rel="icon" href="/icon.svg"/><meta name="theme-color" content="#13213B"/>
+<script src="/medir.js" defer></script><link rel="manifest" href="/manifest.webmanifest"/><link rel="icon" href="/icon.svg"/><meta name="theme-color" content="#13213B"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Fraunces:ital,wght@1,500&display=swap" rel="stylesheet"/>
 <?php foreach ($ld as $j) echo '<script type="application/ld+json">' . json_encode($j, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) . '</script>'; ?>
 <style>
