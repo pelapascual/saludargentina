@@ -1,10 +1,15 @@
 import SiteHeader from "./SiteHeader";
-import { ACTUALIZADO, COMPLETO, RESPONSABLE } from "../lib/legal";
+import { MessageCircle } from "lucide-react";
+import { ACTUALIZADO, COMPLETO, RESPONSABLE, WHATSAPP } from "../lib/legal";
+import { linkWhatsapp } from "../lib/contacto";
 
 const Falta = ({ que }) => <mark className="bg-amber-200 text-noche px-1 rounded">[falta: {que}]</mark>;
 export const Nombre = () => RESPONSABLE.nombre || <Falta que="nombre del responsable" />;
 export const Domicilio = () => RESPONSABLE.domicilio || <Falta que="domicilio" />;
 export const Mail = () => (RESPONSABLE.mail ? <a href={`mailto:${RESPONSABLE.mail}`}>{RESPONSABLE.mail}</a> : <Falta que="mail de contacto" />);
+export const WhatsApp = ({ texto, children = "Escribir por WhatsApp" }) => (
+  <a href={linkWhatsapp(WHATSAPP, texto)} target="_blank" rel="noopener noreferrer" className="self-start min-h-[48px] px-5 rounded-xl bg-menta text-noche inline-flex items-center gap-2 !no-underline"><MessageCircle className="w-5 h-5" /> {children}</a>
+);
 
 export function Seccion({ titulo, children }) {
   return <section className="flex flex-col gap-3"><h2 className="text-xl font-extrabold">{titulo}</h2>{children}</section>;

@@ -1,4 +1,4 @@
-import PaginaLegal, { Seccion, Nombre, Mail } from "../../components/PaginaLegal";
+import PaginaLegal, { WhatsApp, Seccion, Nombre, Mail } from "../../components/PaginaLegal";
 
 export const metadata = {
   title: "Términos de uso | Salud Argentina",
@@ -24,7 +24,8 @@ export default function Terminos() {
 
       <Seccion titulo="Los datos de las fichas">
         <p>Trabajamos para que la información esté bien, pero puede haber errores o cambios. Antes de ir, confirmá por teléfono la dirección, los horarios, la cobertura y los precios. Que una ficha aparezca en el sitio no significa que recomendemos ese lugar o profesional.</p>
-        <p>Si ves un dato incorrecto, avisanos en <Mail />.</p>
+        <p>Si ves un dato incorrecto, avisanos en <Mail /> o por WhatsApp.</p>
+        <WhatsApp texto="Hola, vi un dato incorrecto en Salud Argentina." />
       </Seccion>
 
       <Seccion titulo="Tu cuenta">
@@ -42,7 +43,7 @@ export default function Terminos() {
 
       <Seccion titulo="Comercios y productos">
         <p><b>Tienda Salud Argentina:</b> los productos que figuran en esta tienda los vende y los cobra <Nombre />, que responde por el precio, el stock, la entrega y la garantía. Si el producto dice «Consultar precio», te lo confirmamos antes de que compres.</p>
-        <p>Si comprás a distancia en esta tienda, podés arrepentirte dentro de los 10 días corridos desde que recibís el producto o desde que se cierra la compra, lo que ocurra último, sin dar motivos y sin gastos de devolución. No vale para productos ya usados ni en los demás casos que exceptúa la ley. Para hacerlo, escribí a <Mail />.</p>
+        <p>Si comprás a distancia en esta tienda, podés arrepentirte dentro de los 10 días corridos desde que recibís el producto o desde que se cierra la compra, lo que ocurra último, sin dar motivos y sin gastos de devolución. No vale para productos ya usados ni en los demás casos que exceptúa la ley. Hacelo desde el <a href="/arrepentimiento/">botón de arrepentimiento</a>.</p>
         <p><b>Otros comercios:</b> cada uno publica, vende y cobra sus productos, y responde por el precio, el stock, la entrega y la garantía. Salud Argentina no cobra ni entrega esas compras.</p>
         <p>Los medicamentos que requieren receta se consultan en la farmacia.</p>
       </Seccion>

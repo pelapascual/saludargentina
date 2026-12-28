@@ -1,4 +1,4 @@
-import PaginaLegal, { Seccion, Nombre, Domicilio, Mail } from "../../components/PaginaLegal";
+import PaginaLegal, { WhatsApp, Seccion, Nombre, Domicilio, Mail } from "../../components/PaginaLegal";
 
 export const metadata = {
   title: "Política de privacidad | Salud Argentina",
@@ -10,7 +10,8 @@ export default function Privacidad() {
   return (
     <PaginaLegal titulo="Política de privacidad" intro="Podés buscar en Salud Argentina sin crear una cuenta. Acá te contamos qué datos guardamos cuando usás el resto, para qué, y cómo pedir que los corrijamos o los borremos.">
       <Seccion titulo="Quién es responsable de tus datos">
-        <p>El responsable es <Nombre />, con domicilio en <Domicilio />. Para cualquier consulta sobre tus datos, escribí a <Mail />.</p>
+        <p>El responsable es <Nombre />, con domicilio en <Domicilio />. Para cualquier consulta sobre tus datos, escribí a <Mail /> o por WhatsApp.</p>
+        <WhatsApp texto="Hola, tengo una consulta sobre mis datos en Salud Argentina." />
       </Seccion>
 
       <Seccion titulo="Qué queda solo en tu dispositivo">

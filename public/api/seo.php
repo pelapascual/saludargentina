@@ -319,7 +319,7 @@ footer{margin-top:40px;border-top:1px solid var(--bd);color:var(--mu);font-size:
 <?php foreach ($listas as $t => $ls): if (!$ls) continue; ?><h2><?= e($t) ?></h2><div class="ch">
 <?php foreach ($ls as $l): ?><a href="<?= e($l[0]) ?>"><?= e($l[1]) ?> <small><?= (int)$l[2] ?></small></a><?php endforeach; ?></div><?php endforeach; ?>
 </main>
-<footer><div class="w">Datos públicos del Ministerio de Salud (REFES) y de cada profesional o lugar. ¿Es tu lugar? Entrá a su ficha y tocá "Pedir administrar". · <a href="/privacidad/">Privacidad</a> · <a href="/terminos/">Términos</a> · <a href="/">Salud Argentina</a></div></footer>
+<footer><div class="w">Datos públicos del Ministerio de Salud (REFES) y de cada profesional o lugar. ¿Es tu lugar? Entrá a su ficha y tocá "Pedir administrar". · <a href="/privacidad/">Privacidad</a> · <a href="/terminos/">Términos</a> · <a href="/arrepentimiento/">Botón de arrepentimiento</a> · <a href="/">Salud Argentina</a></div></footer>
 <script>function aa(d){var r=document.documentElement,v=Math.min(22,Math.max(13,parseInt(r.style.fontSize||16)+d));r.style.fontSize=v+"px";try{localStorage.setItem("sa_guia_aa",v)}catch(e){}}
 function tema(){var r=document.documentElement;r.classList.toggle("dark");try{localStorage.setItem("sa_guia_dark",r.classList.contains("dark")?"1":"0")}catch(e){}}</script>
 </body></html>
@@ -348,7 +348,7 @@ function sitemap(string $cual, int $p): void {
     xml($x . '</sitemapindex>');
   }
   $urls = [];
-  if ($cual === 'paginas') foreach (['', 'buscar/', 'mapa/', 'mercado/', 'profesionales/', 'guia/', 'privacidad/', 'terminos/'] as $r) $urls[] = "$b/$r";
+  if ($cual === 'paginas') foreach (['', 'buscar/', 'mapa/', 'mercado/', 'profesionales/', 'guia/', 'privacidad/', 'terminos/', 'arrepentimiento/'] as $r) $urls[] = "$b/$r";
   elseif ($cual === 'guias') foreach (guias_indexables() as $r) $urls[] = "$b/guia/" . ($r === '' ? '' : "$r/");
   elseif ($cual === 'fichas' && $pdo) {
     $q = $pdo->query('SELECT id, DATE(creado) d FROM entidades WHERE ' . SIN_EJEMPLOS . ' ORDER BY id LIMIT ' . POR_MAPA . ' OFFSET ' . (max(0, $p - 1) * POR_MAPA));
