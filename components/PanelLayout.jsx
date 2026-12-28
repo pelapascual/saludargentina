@@ -120,7 +120,7 @@ export function Stat({ label, value, note }) {
 // Menú lateral agrupado (como el panel de inmoya): buscador arriba, grupos con
 // título y secciones en pastillas. En el celular se abre y cierra con "Menú".
 const ICONOS = {
-  Inicio: "🏠", Importar: "📥", "Editar datos": "✏️", Profesionales: "🩺", Instituciones: "🏥", Comercios: "🏪",
+  Inicio: "🏠", Estadísticas: "📊", Importar: "📥", "Editar datos": "✏️", Profesionales: "🩺", Instituciones: "🏥", Comercios: "🏪",
   Moderación: "🛡️", "Altas de profesionales": "🙋", "Pedidos para administrar": "🔑", Reseñas: "⭐", Destacados: "✨", Especialidades: "🏷️", Categorías: "🗂️", CRM: "👥", Cobros: "💵",
   "Planes y precios": "💎", Facturación: "🧾", "Portada y textos": "🖼️", "SEO y Google": "🔎", "Pop-ups": "🪟", Publicidad: "📣", "Zonas y mapa": "📍",
   "Farmacias de turno": "💊", "Actualizar sitio": "🔄", "Notificaciones push": "🔔", Mensajes: "✉️"
