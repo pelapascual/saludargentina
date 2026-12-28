@@ -10,7 +10,7 @@ export default function Terminos() {
   return (
     <PaginaLegal titulo="Términos de uso" intro="Estas son las reglas para usar saludargentina.com.ar. Al usar el sitio o crear una cuenta, las aceptás.">
       <Seccion titulo="Qué es Salud Argentina">
-        <p>Es una guía para encontrar profesionales, centros de salud, farmacias y comercios. El sitio lo administra <Nombre />. No prestamos atención médica, no somos una obra social ni una farmacia, y no intervenimos en lo que acordás con quien te atiende o te vende.</p>
+        <p>Es una guía para encontrar profesionales, centros de salud, farmacias y comercios. El sitio lo administra <Nombre />. No prestamos atención médica, no somos una obra social ni una farmacia, y no intervenimos en lo que acordás con los profesionales, centros y comercios que figuran en el sitio.</p>
       </Seccion>
 
       <Seccion titulo="En una emergencia">
@@ -41,7 +41,10 @@ export default function Terminos() {
       </Seccion>
 
       <Seccion titulo="Comercios y productos">
-        <p>Los productos los publica y los vende cada comercio, que responde por el precio, el stock, la entrega y la garantía. Salud Argentina no cobra ni entrega esas compras. Los medicamentos que requieren receta se consultan en la farmacia.</p>
+        <p><b>Tienda Salud Argentina:</b> los productos que figuran en esta tienda los vende y los cobra <Nombre />, que responde por el precio, el stock, la entrega y la garantía. Si el producto dice «Consultar precio», te lo confirmamos antes de que compres.</p>
+        <p>Si comprás a distancia en esta tienda, podés arrepentirte dentro de los 10 días corridos desde que recibís el producto o desde que se cierra la compra, lo que ocurra último, sin dar motivos y sin gastos de devolución. No vale para productos ya usados ni en los demás casos que exceptúa la ley. Para hacerlo, escribí a <Mail />.</p>
+        <p><b>Otros comercios:</b> cada uno publica, vende y cobra sus productos, y responde por el precio, el stock, la entrega y la garantía. Salud Argentina no cobra ni entrega esas compras.</p>
+        <p>Los medicamentos que requieren receta se consultan en la farmacia.</p>
       </Seccion>
 
       <Seccion titulo="Reseñas">
