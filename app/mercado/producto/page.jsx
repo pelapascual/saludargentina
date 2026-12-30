@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ShoppingBag, Store, MapPin, ArrowLeft, AlertTriangle, ExternalLink, MessageCircle, Phone, Truck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ShoppingBag, Store, MapPin, ArrowLeft, AlertTriangle, ChevronLeft, ChevronRight, ExternalLink, MessageCircle, Phone, Truck } from "lucide-react";
 import useAppData from "../../../lib/useAppData";
 import SiteHeader from "../../../components/SiteHeader";
 import Avisarme from "../../../components/Avisarme";
@@ -18,6 +18,33 @@ import { estadoStock, vendedorDe, caracteristicas, grupoDe, GRUPOS, necesitaRece
 
 // Ficha de un producto: /mercado/producto?id=1001
 const pesos = (n) => "$" + Number(n || 0).toLocaleString("es-AR");
+
+// La foto grande y, si hay más de una, las chicas para elegir. En el celular también se pasa con el dedo.
+function Galeria({ p }) {
+  const fotos = p.fotos?.length ? p.fotos : p.foto ? [p.foto] : [];
+  const [n, setN] = useState(0);
+  const tira = useRef(null);
+  const ir = (i) => { setN(i); tira.current?.scrollTo({ left: i * tira.current.clientWidth, behavior: "smooth" }); };
+  const flecha = "absolute top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 text-noche shadow grid place-items-center disabled:hidden";
+  return (
+    <div className="flex flex-col gap-2 min-w-0">
+      <div className="relative aspect-square rounded-3xl bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste overflow-hidden">
+        {!fotos.length ? <ShoppingBag className="w-20 h-20" /> : (
+          <div ref={tira} onScroll={(e) => setN(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="w-full h-full flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {fotos.map((u, i) => <img key={u} src={u} alt={fotos.length > 1 ? `${p.name}, foto ${i + 1} de ${fotos.length}` : p.name} loading={i ? "lazy" : undefined} className={`w-full h-full shrink-0 snap-center ${fotos.length > 1 ? "object-contain bg-white" : "object-cover"}`} />)}
+          </div>
+        )}
+        {fotos.length > 1 && <>
+          <button type="button" disabled={n === 0} onClick={() => ir(n - 1)} aria-label="Foto anterior" className={`${flecha} left-2`}><ChevronLeft className="w-6 h-6" /></button>
+          <button type="button" disabled={n === fotos.length - 1} onClick={() => ir(n + 1)} aria-label="Foto siguiente" className={`${flecha} right-2`}><ChevronRight className="w-6 h-6" /></button>
+        </>}
+      </div>
+      {fotos.length > 1 && <div className="flex flex-wrap gap-2">{fotos.map((u, i) => (
+        <button key={u} type="button" onClick={() => ir(i)} aria-label={`Ver la foto ${i + 1}`} aria-current={i === n || undefined} className={`w-16 h-16 rounded-xl overflow-hidden bg-white border-2 ${i === n ? "border-celeste-600" : "border-slate-200 dark:border-slate-700"}`}><img src={u} alt="" className="w-full h-full object-contain" /></button>
+      ))}</div>}
+    </div>
+  );
+}
 
 export default function Producto() {
   const [data] = useAppData();
@@ -60,9 +87,7 @@ export default function Producto() {
         ) : (
           <>
             <div className="grid md:grid-cols-[1fr_1.2fr] gap-6">
-              <div className="aspect-square rounded-3xl bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste overflow-hidden">
-                {p.foto ? <img src={p.foto} alt={p.name} className="w-full h-full object-cover" /> : <ShoppingBag className="w-20 h-20" />}
-              </div>
+              <Galeria key={p.id} p={p} />
               <div className="flex flex-col gap-3">
                 <p className="text-sm font-bold text-celeste-600 dark:text-celeste">{p.category} · {GRUPOS[grupoDe(p)].nombre}</p>
                 <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">{p.name}</h1>

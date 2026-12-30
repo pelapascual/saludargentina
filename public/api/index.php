@@ -723,6 +723,9 @@ switch ("$m $r") {
     $extra = ['tipo' => ($p['tipo'] ?? '') === 'servicio' ? 'servicio' : 'producto'];
     foreach (ATRIBUTOS_PRODUCTO as $k => $n) if (isset($p[$k]) && is_scalar($p[$k]) && trim((string)$p[$k]) !== '') $extra[$k] = mb_substr(trim((string)$p[$k]), 0, $n);
     foreach (['cubreObraSocial', 'bajoReceta', 'envio', 'retiro'] as $k) if (!empty($p[$k])) $extra[$k] = true;
+    // «foto» sigue siendo la portada; «fotos» se guarda solo si hay más de una
+    if ($fotos = fotos_producto($p['fotos'] ?? null)) { $extra['foto'] = $fotos[0]; if (count($fotos) > 1) $extra['fotos'] = $fotos; }
+    if ($otros = otros_datos($p['atributos'] ?? null)) $extra['atributos'] = $otros;
     if (isset($extra['link']) && ($extra['link'] = link_web($extra['link'])) === '') fail('Revisá el link para comprar');
     if (isset($p['precioAnterior']) && is_numeric($p['precioAnterior']) && (float)$p['precioAnterior'] > 0) $extra['precioAnterior'] = (float)$p['precioAnterior'];
     $vals = [$nombre, mb_substr((string)($p['category'] ?? ''), 0, 120), max(0, (float)($p['price'] ?? 0)), max(0, (int)($p['stock'] ?? 0)),

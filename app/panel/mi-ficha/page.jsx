@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2, Upload, ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import SiteHeader from "../../../components/SiteHeader";
 import { api, hasAdminToken } from "../../../lib/api";
-import CargaRapida from "../../../components/CargaRapida";
+import ListaMarcas from "../../../components/ListaMarcas";
 import CategoriaSelect from "../../../components/CategoriaSelect";
 import DentroDe from "../../../components/DentroDe";
 import Etiquetas from "../../../components/Etiquetas";
@@ -15,9 +15,11 @@ import { DIAS } from "../../../lib/horarios";
 import { limites } from "../../../lib/planes";
 import useAppData from "../../../lib/useAppData";
 import { loadAppData } from "../../../lib/store";
-import { syncDirectorio } from "../../../lib/api";
-import ListaMarcas, { ID_MARCAS } from "../../../components/ListaMarcas";
-import { ATRIBUTOS, CONDICIONES, MARCAS } from "../../../lib/producto";
+import { subirFotoProducto, syncDirectorio } from "../../../lib/api";
+import DatosProducto, { aOtros, deOtros } from "../../../components/DatosProducto";
+import FotosProducto, { MAX_FOTOS, alFrente } from "../../../components/FotosProducto";
+import { achicarFoto } from "../../../lib/foto";
+import { CONDICIONES, MARCAS } from "../../../lib/producto";
 import { DEPARTAMENTOS } from "../../../lib/departamentos";
 import { completarUbicacion, lugaresPara } from "../../../lib/dentro";
 import { soloOnline, ventaDe } from "../../../lib/venta";
@@ -112,7 +114,7 @@ export default function MiFicha() {
         <div className="flex gap-2 flex-wrap">
           {fichas && fichas.length > 1 && <select value={id} onChange={(e) => setId(+e.target.value)} className={`${inp} w-auto`}>{fichas.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>}
           {fichas && fichas.length > 1 && <a href="/panel/sucursales/" className="text-base font-bold text-celeste-600 underline">Precios y stock de todas tus sucursales juntas →</a>}
-          {(admin || lim.productos > 0) && <a href="#productos" className={`${btn} flex items-center gap-1.5`}><Plus className="w-4 h-4" /> {esPro ? "Cargar servicios" : "Cargar productos"}</a>}
+          {(admin || lim.productos > 0) && <a href={`/panel/cargar/?id=${id}`} className={`${btn} flex items-center gap-1.5`}><Plus className="w-4 h-4" /> Sumar producto o servicio</a>}
           <a href={`/ficha/e${id}/`} target="_blank" rel="noopener noreferrer" className={btn2}><ExternalLink className="w-4 h-4" /> Ver mi ficha</a>
         </div>
       </div>
@@ -175,7 +177,7 @@ export default function MiFicha() {
       </div>
 
       <Fotos id={id} admin={admin} fotos={f.fotos || []} max={lim.fotos} onChange={(v) => set("fotos", v)} />
-      <Productos id={id} admin={admin} lista={prods} max={admin ? 100000 : lim.productos} nombre={f.name} servicios={esPro} onChange={() => api(`mi/ficha&id=${id}`, { admin }).then((r) => setProds(r.productos)).catch((x) => setErr(x.message))} />
+      <Productos id={id} admin={admin} lista={prods} max={admin ? 100000 : lim.productos} onChange={() => api(`mi/ficha&id=${id}`, { admin }).then((r) => setProds(r.productos)).catch((x) => setErr(x.message))} />
     </Marco>
   );
 }
@@ -354,25 +356,25 @@ function Fotos({ id, admin, fotos, max, onChange }) {
   );
 }
 
-function Productos({ id, admin, lista, max, nombre, servicios, onChange }) {
+function Productos({ id, admin, lista, max, onChange }) {
   const [ed, setEd] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const [err, setErr] = useState("");
   const guardar = async (p) => {
     setOcupado(true); setErr("");
-    try { await api("mi/producto", { method: "POST", admin, body: { id, producto: p } }); setEd(null); onChange(); } catch (x) { setErr(x.message); }
+    try { await api("mi/producto", { method: "POST", admin, body: { id, producto: { ...p, atributos: deOtros(p.otros) } } }); setEd(null); onChange(); } catch (x) { setErr(x.message); }
     setOcupado(false);
   };
   const borrar = async (pid) => { setOcupado(true); try { await api("mi/producto-borrar", { method: "POST", admin, body: { id, producto: pid } }); onChange(); } catch (x) { setErr(x.message); } setOcupado(false); };
   const ilim = max >= 100000;
   const [subiendo, setSubiendo] = useState(false);
-  const subirFoto = async (file, p, set) => {
+  const fotosDe = (p) => (p.fotos?.length ? p.fotos : p.foto ? [p.foto] : []);
+  const conFotos = (fotos) => ({ fotos, foto: fotos[0] || "" });
+  const subirFotos = async (files, p, set) => {
     setSubiendo(true); setErr("");
-    try {
-      const fd = new FormData(); fd.append("id", id); fd.append("foto", file);
-      const res = await fetch("/api/?r=mi%2Fproducto-foto", { method: "POST", headers: { Authorization: `Bearer ${admin ? localStorage.getItem(ATK) : localStorage.getItem(TK)}`, "X-Sa-Token": admin ? localStorage.getItem(ATK) : localStorage.getItem(TK) }, body: fd });
-      const r = await res.json(); if (!r.ok) throw new Error(r.error); set({ ...p, foto: r.url });
-    } catch (x) { setErr(x.message || "No se pudo subir la foto"); }
+    let fotos = fotosDe(p);
+    try { for (const f of files.slice(0, MAX_FOTOS - fotos.length)) { fotos = [...fotos, await subirFotoProducto(id, (await achicarFoto(f)).blob, admin)]; const n = fotos; set((x) => ({ ...x, ...conFotos(n) })); } }
+    catch (x) { setErr(x.message || "No se pudo subir la foto"); }
     setSubiendo(false);
   };
   const t = "h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
@@ -386,26 +388,15 @@ function Productos({ id, admin, lista, max, nombre, servicios, onChange }) {
         <input type="number" min="0" value={p.price} onChange={(e) => set({ ...p, price: e.target.value })} placeholder="Precio $" className={t} />
         {p.tipo === "producto" ? <input type="number" min="0" value={p.stock} onChange={(e) => set({ ...p, stock: e.target.value })} placeholder="Stock" className={t} /> : <span />}
       </div>
-      <div className="flex items-center gap-3 text-sm">
-        {p.foto ? <img src={p.foto} alt="" className="w-14 h-14 rounded-lg object-cover border border-slate-200 dark:border-slate-700" /> : <span className="w-14 h-14 rounded-lg bg-slate-100 dark:bg-slate-800 grid place-items-center text-slate-400"><Upload className="w-5 h-5" /></span>}
-        <label className={`${btn2} cursor-pointer ${subiendo ? "opacity-60 pointer-events-none" : ""}`}><Upload className="w-4 h-4" /> {subiendo ? "Subiendo..." : p.foto ? "Cambiar foto" : "Subir foto"}
-          <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) subirFoto(f, p, set); e.target.value = ""; }} /></label>
-        {p.foto && <button type="button" onClick={() => set({ ...p, foto: "" })} className="text-xs font-bold text-red-600">Quitar</button>}
-        <span className="text-xs text-slate-500">Se guarda al tocar Guardar.</span>
-      </div>
-      <details className="text-sm" open={!!p.descripcion}>
-        <summary className="cursor-pointer font-bold text-celeste-600">Más detalles: descripción, marca, medidas, envío...</summary>
-        <div className="grid sm:grid-cols-2 gap-2 mt-2">
-          <textarea value={p.descripcion || ""} onChange={(e) => set({ ...p, descripcion: e.target.value })} rows={3} placeholder="Descripción: para qué sirve, qué incluye, cuidados..." className={`${t} h-auto py-2 sm:col-span-2`} />
-          <ListaMarcas />
-          {ATRIBUTOS.map(([k, l, ph]) => <input key={k} list={k === "marca" ? ID_MARCAS : undefined} value={p[k] || ""} onChange={(e) => set({ ...p, [k]: e.target.value })} placeholder={ph || l} aria-label={l} className={t} />)}
-          {p.tipo === "producto" && <select value={p.condicion || ""} onChange={(e) => set({ ...p, condicion: e.target.value })} aria-label="Condición" className={t}><option value="">Condición</option>{CONDICIONES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
-          {p.condicion === "alquiler" && <select value={p.alquilerPeriodo || ""} onChange={(e) => set({ ...p, alquilerPeriodo: e.target.value })} aria-label="Precio por" className={t}><option value="">Precio por...</option>{["día", "semana", "mes"].map((x) => <option key={x}>{x}</option>)}</select>}
-          <input type="number" min="0" value={p.precioAnterior || ""} onChange={(e) => set({ ...p, precioAnterior: e.target.value })} placeholder="Precio anterior (si está en oferta)" className={t} />
-          <input value={p.link || ""} onChange={(e) => set({ ...p, link: e.target.value })} placeholder="Link para comprarlo online" aria-label="Link para comprarlo online" className={t} />
-          <div className="sm:col-span-2 flex flex-wrap gap-3">{MARCAS.map(([k, l]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={!!p[k]} onChange={(e) => set({ ...p, [k]: e.target.checked })} /> {l}</label>)}</div>
-        </div>
-      </details>
+      <FotosProducto fotos={fotosDe(p)} ocupado={subiendo} onAgregar={(fs) => subirFotos(fs, p, set)} onQuitar={(i) => set({ ...p, ...conFotos(fotosDe(p).filter((_, j) => j !== i)) })} onPortada={(i) => set({ ...p, ...conFotos(alFrente(fotosDe(p), i)) })} />
+      {subiendo && <p role="status" className="text-sm font-bold">Subiendo...</p>}
+      <DatosProducto p={p} categoria={p.category} servicio={p.tipo === "servicio"} onChange={(c) => set({ ...p, ...c })}>
+        {p.tipo === "producto" && <select value={p.condicion || ""} onChange={(e) => set({ ...p, condicion: e.target.value })} aria-label="Condición" className={t}><option value="">Condición</option>{CONDICIONES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}
+        {p.condicion === "alquiler" && <select value={p.alquilerPeriodo || ""} onChange={(e) => set({ ...p, alquilerPeriodo: e.target.value })} aria-label="Precio por" className={t}><option value="">Precio por...</option>{["día", "semana", "mes"].map((x) => <option key={x}>{x}</option>)}</select>}
+        <input type="number" min="0" value={p.precioAnterior || ""} onChange={(e) => set({ ...p, precioAnterior: e.target.value })} aria-label="Precio anterior" placeholder="Precio anterior (si está en oferta)" className={t} />
+        <input value={p.link || ""} onChange={(e) => set({ ...p, link: e.target.value })} placeholder="Link para comprarlo online" aria-label="Link para comprarlo online" className={t} />
+        <div className="col-span-2 flex flex-wrap gap-3">{MARCAS.map(([k, l]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={!!p[k]} onChange={(e) => set({ ...p, [k]: e.target.checked })} /> {l}</label>)}</div>
+      </DatosProducto>
     </div>
   );
   return (
@@ -413,15 +404,14 @@ function Productos({ id, admin, lista, max, nombre, servicios, onChange }) {
       <h2 className="font-extrabold">Productos y servicios <span className="text-slate-400 font-medium">{lista.length}{ilim ? "" : ` de ${max}`}</span></h2>
       {max === 0 ? <p className="text-sm">Tu plan Básico no incluye productos ni servicios con precio. Con el plan Intermedio o superior los podés cargar y aparecen en el Market.</p> : (
         <>
-          {ilim || lista.length < max ? <CargaRapida key={id} admin={admin} ficha={{ id, nombre }} servicios={servicios} cupo={ilim ? Infinity : max - lista.length} onListo={onChange} />
+          {ilim || lista.length < max ? <a href={`/panel/cargar/?id=${id}`} className={`${btn} self-start flex items-center gap-1.5`}><Plus className="w-4 h-4" /> Sumar producto o servicio</a>
             : <p className="text-sm text-slate-500">Llegaste al máximo de tu plan. Podés borrar uno para cargar otro.</p>}
-          {lista.length > 0 && <h3 className="font-extrabold mt-3">Ya publicados</h3>}
           {lista.map((p) => ed && ed.id === p.id ? (
-            <div key={p.id} className="flex flex-col gap-2 border border-celeste-600 rounded-xl p-3">{fila(ed, setEd)}<div className="flex gap-2"><button disabled={ocupado} onClick={() => guardar(ed)} className={btn}>Guardar</button><button onClick={() => setEd(null)} className={btn2}>Cancelar</button></div></div>
+            <div key={p.id} className="flex flex-col gap-2 border border-celeste-600 rounded-xl p-3"><ListaMarcas />{fila(ed, setEd)}<div className="flex gap-2"><button disabled={ocupado || subiendo} onClick={() => guardar(ed)} className={btn}>Guardar</button><button onClick={() => setEd(null)} className={btn2}>Cancelar</button></div></div>
           ) : (
             <div key={p.id} className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 py-2 text-sm">
               <div><b>{p.name}</b> <span className="text-slate-500">· {p.tipo === "servicio" ? "Servicio" : `Stock ${p.stock}`} · ${Number(p.price).toLocaleString("es-AR")}{p.category ? ` · ${p.category}` : ""}</span></div>
-              <div className="flex gap-1"><button onClick={() => setEd({ ...p })} className={btn2}>Editar</button><button disabled={ocupado} onClick={() => borrar(p.id)} aria-label="Borrar" className={btn2}><Trash2 className="w-4 h-4" /></button></div>
+              <div className="flex gap-1"><button onClick={() => setEd({ ...p, otros: aOtros(p.atributos) })} className={btn2}>Editar</button><button disabled={ocupado} onClick={() => borrar(p.id)} aria-label="Borrar" className={btn2}><Trash2 className="w-4 h-4" /></button></div>
             </div>
           ))}
         </>
