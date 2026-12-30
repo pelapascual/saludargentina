@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2, Upload, ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import SiteHeader from "../../../components/SiteHeader";
 import { api, hasAdminToken } from "../../../lib/api";
-import CargaRapida from "../../../components/CargaRapida";
+import ListaMarcas from "../../../components/ListaMarcas";
 import CategoriaSelect from "../../../components/CategoriaSelect";
 import DentroDe from "../../../components/DentroDe";
 import Etiquetas from "../../../components/Etiquetas";
@@ -114,7 +114,7 @@ export default function MiFicha() {
         <div className="flex gap-2 flex-wrap">
           {fichas && fichas.length > 1 && <select value={id} onChange={(e) => setId(+e.target.value)} className={`${inp} w-auto`}>{fichas.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>}
           {fichas && fichas.length > 1 && <a href="/panel/sucursales/" className="text-base font-bold text-celeste-600 underline">Precios y stock de todas tus sucursales juntas →</a>}
-          {(admin || lim.productos > 0) && <a href="#productos" className={`${btn} flex items-center gap-1.5`}><Plus className="w-4 h-4" /> {esPro ? "Cargar servicios" : "Cargar productos"}</a>}
+          {(admin || lim.productos > 0) && <a href={`/panel/cargar/?id=${id}`} className={`${btn} flex items-center gap-1.5`}><Plus className="w-4 h-4" /> Sumar producto o servicio</a>}
           <a href={`/ficha/e${id}/`} target="_blank" rel="noopener noreferrer" className={btn2}><ExternalLink className="w-4 h-4" /> Ver mi ficha</a>
         </div>
       </div>
@@ -177,7 +177,7 @@ export default function MiFicha() {
       </div>
 
       <Fotos id={id} admin={admin} fotos={f.fotos || []} max={lim.fotos} onChange={(v) => set("fotos", v)} />
-      <Productos id={id} admin={admin} lista={prods} max={admin ? 100000 : lim.productos} nombre={f.name} servicios={esPro} onChange={() => api(`mi/ficha&id=${id}`, { admin }).then((r) => setProds(r.productos)).catch((x) => setErr(x.message))} />
+      <Productos id={id} admin={admin} lista={prods} max={admin ? 100000 : lim.productos} onChange={() => api(`mi/ficha&id=${id}`, { admin }).then((r) => setProds(r.productos)).catch((x) => setErr(x.message))} />
     </Marco>
   );
 }
@@ -356,7 +356,7 @@ function Fotos({ id, admin, fotos, max, onChange }) {
   );
 }
 
-function Productos({ id, admin, lista, max, nombre, servicios, onChange }) {
+function Productos({ id, admin, lista, max, onChange }) {
   const [ed, setEd] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const [err, setErr] = useState("");
@@ -404,11 +404,10 @@ function Productos({ id, admin, lista, max, nombre, servicios, onChange }) {
       <h2 className="font-extrabold">Productos y servicios <span className="text-slate-400 font-medium">{lista.length}{ilim ? "" : ` de ${max}`}</span></h2>
       {max === 0 ? <p className="text-sm">Tu plan Básico no incluye productos ni servicios con precio. Con el plan Intermedio o superior los podés cargar y aparecen en el Market.</p> : (
         <>
-          {ilim || lista.length < max ? <CargaRapida key={id} admin={admin} ficha={{ id, nombre }} servicios={servicios} cupo={ilim ? Infinity : max - lista.length} onListo={onChange} />
+          {ilim || lista.length < max ? <a href={`/panel/cargar/?id=${id}`} className={`${btn} self-start flex items-center gap-1.5`}><Plus className="w-4 h-4" /> Sumar producto o servicio</a>
             : <p className="text-sm text-slate-500">Llegaste al máximo de tu plan. Podés borrar uno para cargar otro.</p>}
-          {lista.length > 0 && <h3 className="font-extrabold mt-3">Ya publicados</h3>}
           {lista.map((p) => ed && ed.id === p.id ? (
-            <div key={p.id} className="flex flex-col gap-2 border border-celeste-600 rounded-xl p-3">{fila(ed, setEd)}<div className="flex gap-2"><button disabled={ocupado || subiendo} onClick={() => guardar(ed)} className={btn}>Guardar</button><button onClick={() => setEd(null)} className={btn2}>Cancelar</button></div></div>
+            <div key={p.id} className="flex flex-col gap-2 border border-celeste-600 rounded-xl p-3"><ListaMarcas />{fila(ed, setEd)}<div className="flex gap-2"><button disabled={ocupado || subiendo} onClick={() => guardar(ed)} className={btn}>Guardar</button><button onClick={() => setEd(null)} className={btn2}>Cancelar</button></div></div>
           ) : (
             <div key={p.id} className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 py-2 text-sm">
               <div><b>{p.name}</b> <span className="text-slate-500">· {p.tipo === "servicio" ? "Servicio" : `Stock ${p.stock}`} · ${Number(p.price).toLocaleString("es-AR")}{p.category ? ` · ${p.category}` : ""}</span></div>

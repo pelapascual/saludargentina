@@ -26,14 +26,13 @@ export function leerPrecio(t) {
   return /^\d+(\.\d+)?$/.test(x) ? Number(x) : null;
 }
 
-// Cargar uno o varios productos en una sola pantalla. La usan el superadmin y el panel de cada negocio.
-//   ficha: { id, nombre } a donde van · lugar: lo que se muestra arriba para elegirla · cupo: cuántos más entran en el plan
-export default function CargaRapida({ ficha, lugar, admin = false, servicios = false, cupo = Infinity, onListo }) {
-  const [tipo, setTipo] = useState(servicios ? "servicio" : "producto");
+// El formulario de /panel/cargar/: uno o varios productos, o uno o varios servicios.
+//   tipo: "producto" | "servicio" · ficha: { id, nombre } a donde van · cupo: cuántos más entran en el plan
+//   onListo(publicados, fallas): lo que se publicó y cuántos quedaron sin publicar
+export default function CargaRapida({ tipo, ficha, admin = false, cupo = Infinity, onListo }) {
   const [items, setItems] = useState(() => [nuevo()]);
   const [ocupado, setOcupado] = useState("");
   const [msg, setMsg] = useState("");
-  const [listos, setListos] = useState([]);
   const lista = useRef(null);
   const serv = tipo === "servicio";
   const cambiar = (k, c) => setItems((xs) => xs.map((p) => (p.k === k ? { ...p, ...c } : p)));
@@ -90,28 +89,15 @@ export default function CargaRapida({ ficha, lugar, admin = false, servicios = f
       } catch (x) { fallas++; cambiar(p.k, { error: x.message }); }
     }
     setItems((xs) => (xs.some((p) => !vacio(p)) ? xs : [nuevo()]));
-    setListos(ok); setOcupado("");
+    setOcupado("");
     if (fallas) setMsg(`No se ${fallas === 1 ? "pudo publicar 1" : `pudieron publicar ${fallas}`}. ${fallas === 1 ? "Quedó" : "Quedaron"} acá abajo con el motivo.`);
-    if (ok.length) { syncDirectorio(true); onListo?.(); }
+    if (ok.length) { syncDirectorio(true); onListo?.(ok, fallas); }
   };
 
   const que = serv ? "servicio" : "producto";
   const lleno = llenos.length > cupo;
   return (
-    <div className="flex flex-col gap-4">
-      {lugar}
-      <div className="flex gap-2" role="group" aria-label="Qué vas a cargar">
-        {[["producto", "Productos"], ["servicio", "Servicios"]].map(([k, l]) => (
-          <button key={k} type="button" aria-pressed={tipo === k} disabled={!!ocupado} onClick={() => { if (k === tipo) return; setTipo(k); setItems((xs) => xs.map((p) => ({ ...p, categoria: sugerirCategoria(k, p.nombre), catAMano: false, catBase: "" }))); }}
-            className={`${btn} ${tipo === k ? "!bg-noche !text-white dark:!bg-menta dark:!text-noche" : ""}`}>{l}</button>
-        ))}
-      </div>
-      {listos.length > 0 && (
-        <div role="status" className="text-sm bg-menta-50 text-menta-700 rounded-xl p-3">
-          <b>¡Listo! {listos.length === 1 ? `Ya está publicado en ${ficha?.nombre || "tu ficha"}` : `Publicamos ${listos.length} en ${ficha?.nombre || "tu ficha"}`}:</b>{" "}
-          {listos.map((p, i) => <span key={p.id}>{i > 0 && ", "}<a href={`/mercado/producto?id=${p.id}`} target="_blank" rel="noopener noreferrer" className="underline font-bold">{p.nombre}</a></span>)}
-        </div>
-      )}
+    <div className="flex flex-col gap-4" data-escrito={hay ? "si" : "no"}>
       <ListaMarcas />
       <ul ref={lista} className="flex flex-col gap-3">
         {items.map((p, i) => (
@@ -132,16 +118,19 @@ export default function CargaRapida({ ficha, lugar, admin = false, servicios = f
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={!!ocupado} onClick={() => sumar(nuevo(base()))} className={btn}><Plus className="w-4 h-4" aria-hidden="true" /> Otro {que}</button>
-        <label className={`${btn} cursor-pointer ${ocupado ? "opacity-60 pointer-events-none" : ""}`}><Images className="w-4 h-4" aria-hidden="true" /> Varios productos: una foto de cada uno
-          <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { const f = [...(e.target.files || [])]; e.target.value = ""; if (f.length) variasFotos(f); }} /></label>
-      </div>
       {msg && <p role="alert" className="text-sm font-bold text-red-700 dark:text-red-400">{msg}</p>}
       {lleno && <p className="text-sm font-bold text-amber-800 dark:text-amber-300">En tu plan {cupo === 1 ? "entra 1 más" : `entran ${cupo} más`}. Quitá alguno para publicar.</p>}
-      <button type="button" disabled={!!ocupado || !ficha || !llenos.length || lleno} onClick={publicar} className="min-h-12 px-6 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-base font-extrabold disabled:opacity-50 sm:self-start">
-        {ocupado || (!ficha ? "Elegí arriba de qué tienda es" : llenos.length > 1 ? `Publicar ${llenos.length} ${que}s` : `Publicar ${que}`)}
+      <div className="sticky bottom-20 sm:bottom-4 z-20 bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 rounded-2xl p-2 shadow-lg">
+      <button type="button" disabled={!!ocupado || !llenos.length || lleno} onClick={publicar} className="min-h-12 px-6 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-base font-extrabold disabled:opacity-50 w-full">
+        {ocupado || (llenos.length > 1 ? `Publicar ${llenos.length} ${que}s` : `Publicar ${que}`)}
       </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-slate-500">¿Tenés más para sumar?</span>
+        <button type="button" disabled={!!ocupado} onClick={() => sumar(nuevo(base()))} className={btn}><Plus className="w-4 h-4" aria-hidden="true" /> Otro {que}</button>
+        <label className={`${btn} cursor-pointer ${ocupado ? "opacity-60 pointer-events-none" : ""}`}><Images className="w-4 h-4" aria-hidden="true" /> Varios {que}s: una foto de cada uno
+          <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { const f = [...(e.target.files || [])]; e.target.value = ""; if (f.length) variasFotos(f); }} /></label>
+      </div>
     </div>
   );
 }

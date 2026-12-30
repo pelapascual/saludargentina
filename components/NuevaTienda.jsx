@@ -8,10 +8,11 @@ import { loadAppData } from "../lib/store";
 
 const inp = "h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-base w-full min-w-0 font-normal text-noche dark:text-slate-100";
 const L = ({ t, children, className = "" }) => <label className={`flex flex-col gap-1 text-sm font-bold text-slate-600 dark:text-slate-300 min-w-0 ${className}`}>{t}{children}</label>;
-const OPCIONES = NUEVAS.comercios.filter((t) => t[1] !== "shopping");
+const COMERCIOS = NUEVAS.comercios.filter((t) => t[1] !== "shopping");
 
 // Superadmin: crear una tienda con lo mínimo, sin salir de la carga de productos. El resto se completa después en su ficha.
-export default function NuevaTienda({ nombre = "", onCreada, onCancelar }) {
+export default function NuevaTienda({ nombre = "", servicio = false, onCreada, onCancelar }) {
+  const OPCIONES = servicio ? [...NUEVAS.instituciones, ...COMERCIOS] : COMERCIOS; // un servicio también lo da un centro o una clínica
   const [d, setD] = useState({ name: nombre, tipo: "", whatsapp: "", local: true, address: "", zone: "" });
   const [fichas, setFichas] = useState([]);
   const [ocupado, setOcupado] = useState(false);
@@ -46,8 +47,8 @@ export default function NuevaTienda({ nombre = "", onCreada, onCancelar }) {
 
   return (
     <form onSubmit={crear} className="w-full rounded-2xl border-2 border-celeste-600 p-4 grid sm:grid-cols-2 gap-3">
-      <h3 className="font-extrabold sm:col-span-2">Tienda nueva</h3>
-      <L t="Nombre de la tienda"><input autoFocus required maxLength={190} value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ej: Óptica Andes" className={inp} /></L>
+      <h3 className="font-extrabold sm:col-span-2">{servicio ? "Lugar nuevo" : "Tienda nueva"}</h3>
+      <L t="Nombre"><input autoFocus required maxLength={190} value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ej: Óptica Andes" className={inp} /></L>
       <L t="¿Qué es?"><select value={tipo} onChange={(e) => set({ tipo: e.target.value })} className={inp}>{OPCIONES.map((t) => <option key={claveTipo(t)} value={claveTipo(t)}>{t[2]}</option>)}</select></L>
       {repetidas.map((e) => (
         <div key={e.id} className="sm:col-span-2 text-sm bg-amber-50 text-amber-900 rounded-xl p-3 flex flex-wrap items-center gap-2">
@@ -63,7 +64,7 @@ export default function NuevaTienda({ nombre = "", onCreada, onCancelar }) {
       </>}
       {msg && <p role="alert" className="sm:col-span-2 text-sm font-bold text-red-700 dark:text-red-400">{msg}</p>}
       <div className="sm:col-span-2 flex flex-wrap gap-2">
-        <button disabled={ocupado || !d.name.trim()} className="min-h-11 px-5 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold disabled:opacity-60">{ocupado ? "Creando..." : "Crear tienda"}</button>
+        <button disabled={ocupado || !d.name.trim()} className="min-h-11 px-5 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold disabled:opacity-60">{ocupado ? "Creando..." : servicio ? "Crear" : "Crear tienda"}</button>
         <button type="button" disabled={ocupado} onClick={onCancelar} className="min-h-11 px-4 font-bold">Cancelar</button>
       </div>
     </form>

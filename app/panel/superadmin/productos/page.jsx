@@ -5,7 +5,8 @@ import { Search, Link2, Tags } from "lucide-react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import Columnas, { useColumnas, gridCols } from "../../../../components/Columnas";
 import Compartir from "../../../../components/Compartir";
-import { CargarProductos, ElegirFicha, ImportarArchivo, ImportarCatalogo } from "./Cargar";
+import { ElegirFicha } from "../../../../components/ElegirFicha";
+import { ImportarArchivo, ImportarCatalogo } from "./Cargar";
 import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
 import { api, hasAdminToken, pedirIngreso } from "../../../../lib/api";
 
@@ -60,7 +61,6 @@ export default function Page() {
   const paginas = r ? Math.max(1, Math.ceil(r.total / r.por_pagina)) : 1;
   // Con la lista filtrada por un negocio, la carga ya viene con ese elegido
   const elegido = ficha && (r?.negocios || []).find((x) => String(x.id) === ficha);
-  const inicial = elegido ? { id: Number(elegido.id), nombre: elegido.nombre } : null;
   const borrar = async (p) => {
     if (!window.confirm(`¿Borrar "${p.nombre}"? No se puede deshacer.`)) return;
     try { await api("admin/producto-borrar", { method: "POST", admin: true, body: { id: p.id } }); setR((x) => ({ ...x, filas: x.filas.filter((f) => f.id !== p.id), total: x.total - 1 })); }
@@ -73,8 +73,8 @@ export default function Page() {
 
   return (
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Productos y servicios">
-      <p className="text-sm text-slate-500 -mt-2">Todo lo que publicó cada negocio, profesional o institución. Para sumar, tocá «Cargar productos»: elegís la tienda (o creás una nueva), ponés la foto, el nombre y el precio, y listo.</p>
-      <Herramientas inicial={inicial} onListo={() => cargar(1)} />
+      <p className="text-sm text-slate-500 -mt-2">Todo lo que publicó cada negocio, profesional o institución. Para agregar algo, tocá «Sumar producto o servicio».</p>
+      <Herramientas ficha={elegido ? ficha : ""} onListo={() => cargar(1)} />
       <div className="flex flex-wrap gap-2">
         <label className="relative flex-[1_1_240px]"><Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto, marca, rubro o negocio" className={`${campo} w-full pl-9`} /></label>
@@ -121,18 +121,15 @@ export default function Page() {
 }
 
 // Un botón grande para lo de todos los días; las cargas por archivo, link o catálogo quedan aparte.
-function Herramientas({ inicial, onListo }) {
+function Herramientas({ ficha, onListo }) {
   const [t, setT] = useState(null);
-  useEffect(() => {
-    const ver = () => window.location.hash === "#cargar" && setT("uno");
-    ver(); window.addEventListener("hashchange", ver); return () => window.removeEventListener("hashchange", ver);
-  }, []);
-  const abrir = (k) => { if (window.location.hash === "#cargar") window.history.replaceState(null, "", window.location.pathname + window.location.search); setT(t === k ? null : k); };
+  useEffect(() => { if (window.location.hash === "#cargar") window.location.replace("/panel/cargar/"); }, []); // los links de antes
+  const abrir = (k) => setT(t === k ? null : k);
   const tabs = [["archivo", "PDF o Excel"], ["link", "Link"], ["catalogo", "Catálogo"]];
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" aria-expanded={t === "uno"} onClick={() => abrir("uno")} className="min-h-12 px-6 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-base font-extrabold">{t === "uno" ? "Cerrar la carga" : "+ Cargar productos"}</button>
+        <a href={`/panel/cargar/${ficha ? `?id=${ficha}` : ""}`} className="min-h-12 px-6 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-base font-extrabold inline-flex items-center">+ Sumar producto o servicio</a>
         <span className="text-sm text-slate-500 sm:ml-2">O traelos desde:</span>
         {tabs.map(([k, l]) => (
           <button key={k} type="button" aria-expanded={t === k} onClick={() => abrir(k)}
@@ -140,8 +137,6 @@ function Herramientas({ inicial, onListo }) {
         ))}
         <a href="/panel/superadmin/marcas/" className="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center gap-1.5"><Tags className="w-4 h-4" aria-hidden="true" /> Marcas</a>
       </div>
-      {/* Queda montada al cerrarla: no se pierde lo escrito */}
-      <div className={t === "uno" ? "" : "hidden"}><CargarProductos inicial={inicial} onListo={onListo} /></div>
       {t === "archivo" && <ImportarArchivo onListo={onListo} />}
       {t === "link" && <ImportarLink onListo={onListo} />}
       {t === "catalogo" && <ImportarCatalogo onListo={onListo} />}
