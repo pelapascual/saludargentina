@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2, Upload, ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
 import SiteHeader from "../../../components/SiteHeader";
 import { api, hasAdminToken } from "../../../lib/api";
+import CargaRapida from "../../../components/CargaRapida";
 import CategoriaSelect from "../../../components/CategoriaSelect";
 import DentroDe from "../../../components/DentroDe";
 import Etiquetas from "../../../components/Etiquetas";
@@ -111,6 +112,7 @@ export default function MiFicha() {
         <div className="flex gap-2 flex-wrap">
           {fichas && fichas.length > 1 && <select value={id} onChange={(e) => setId(+e.target.value)} className={`${inp} w-auto`}>{fichas.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>}
           {fichas && fichas.length > 1 && <a href="/panel/sucursales/" className="text-base font-bold text-celeste-600 underline">Precios y stock de todas tus sucursales juntas →</a>}
+          {(admin || lim.productos > 0) && <a href="#productos" className={`${btn} flex items-center gap-1.5`}><Plus className="w-4 h-4" /> {esPro ? "Cargar servicios" : "Cargar productos"}</a>}
           <a href={`/ficha/e${id}/`} target="_blank" rel="noopener noreferrer" className={btn2}><ExternalLink className="w-4 h-4" /> Ver mi ficha</a>
         </div>
       </div>
@@ -173,7 +175,7 @@ export default function MiFicha() {
       </div>
 
       <Fotos id={id} admin={admin} fotos={f.fotos || []} max={lim.fotos} onChange={(v) => set("fotos", v)} />
-      <Productos id={id} admin={admin} lista={prods} max={admin ? 100000 : lim.productos} onChange={() => cargar(id)} />
+      <Productos id={id} admin={admin} lista={prods} max={admin ? 100000 : lim.productos} nombre={f.name} servicios={esPro} onChange={() => api(`mi/ficha&id=${id}`, { admin }).then((r) => setProds(r.productos)).catch((x) => setErr(x.message))} />
     </Marco>
   );
 }
@@ -352,15 +354,13 @@ function Fotos({ id, admin, fotos, max, onChange }) {
   );
 }
 
-function Productos({ id, admin, lista, max, onChange }) {
-  const vacio = { name: "", category: "", price: "", stock: "", tipo: "producto" };
-  const [n, setN] = useState(vacio);
+function Productos({ id, admin, lista, max, nombre, servicios, onChange }) {
   const [ed, setEd] = useState(null);
   const [ocupado, setOcupado] = useState(false);
   const [err, setErr] = useState("");
   const guardar = async (p) => {
     setOcupado(true); setErr("");
-    try { await api("mi/producto", { method: "POST", admin, body: { id, producto: p } }); setN(vacio); setEd(null); onChange(); } catch (x) { setErr(x.message); }
+    try { await api("mi/producto", { method: "POST", admin, body: { id, producto: p } }); setEd(null); onChange(); } catch (x) { setErr(x.message); }
     setOcupado(false);
   };
   const borrar = async (pid) => { setOcupado(true); try { await api("mi/producto-borrar", { method: "POST", admin, body: { id, producto: pid } }); onChange(); } catch (x) { setErr(x.message); } setOcupado(false); };
@@ -391,7 +391,7 @@ function Productos({ id, admin, lista, max, onChange }) {
         <label className={`${btn2} cursor-pointer ${subiendo ? "opacity-60 pointer-events-none" : ""}`}><Upload className="w-4 h-4" /> {subiendo ? "Subiendo..." : p.foto ? "Cambiar foto" : "Subir foto"}
           <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) subirFoto(f, p, set); e.target.value = ""; }} /></label>
         {p.foto && <button type="button" onClick={() => set({ ...p, foto: "" })} className="text-xs font-bold text-red-600">Quitar</button>}
-        <span className="text-xs text-slate-500">Se guarda al tocar {p.id ? "Guardar" : "Agregar"}.</span>
+        <span className="text-xs text-slate-500">Se guarda al tocar Guardar.</span>
       </div>
       <details className="text-sm" open={!!p.descripcion}>
         <summary className="cursor-pointer font-bold text-celeste-600">Más detalles: descripción, marca, medidas, envío...</summary>
@@ -413,6 +413,9 @@ function Productos({ id, admin, lista, max, onChange }) {
       <h2 className="font-extrabold">Productos y servicios <span className="text-slate-400 font-medium">{lista.length}{ilim ? "" : ` de ${max}`}</span></h2>
       {max === 0 ? <p className="text-sm">Tu plan Básico no incluye productos ni servicios con precio. Con el plan Intermedio o superior los podés cargar y aparecen en el Market.</p> : (
         <>
+          {ilim || lista.length < max ? <CargaRapida key={id} admin={admin} ficha={{ id, nombre }} servicios={servicios} cupo={ilim ? Infinity : max - lista.length} onListo={onChange} />
+            : <p className="text-sm text-slate-500">Llegaste al máximo de tu plan. Podés borrar uno para cargar otro.</p>}
+          {lista.length > 0 && <h3 className="font-extrabold mt-3">Ya publicados</h3>}
           {lista.map((p) => ed && ed.id === p.id ? (
             <div key={p.id} className="flex flex-col gap-2 border border-celeste-600 rounded-xl p-3">{fila(ed, setEd)}<div className="flex gap-2"><button disabled={ocupado} onClick={() => guardar(ed)} className={btn}>Guardar</button><button onClick={() => setEd(null)} className={btn2}>Cancelar</button></div></div>
           ) : (
@@ -421,9 +424,6 @@ function Productos({ id, admin, lista, max, onChange }) {
               <div className="flex gap-1"><button onClick={() => setEd({ ...p })} className={btn2}>Editar</button><button disabled={ocupado} onClick={() => borrar(p.id)} aria-label="Borrar" className={btn2}><Trash2 className="w-4 h-4" /></button></div>
             </div>
           ))}
-          {(ilim || lista.length < max) ? (
-            <div className="flex flex-col gap-2"><b className="text-sm">Sumar</b>{fila(n, setN)}<button disabled={ocupado || !n.name.trim()} onClick={() => guardar(n)} className={`${btn} self-start`}>{ocupado ? "Guardando..." : "Agregar"}</button></div>
-          ) : <p className="text-sm text-slate-500">Llegaste al máximo de tu plan.</p>}
         </>
       )}
       {err && <p className="text-sm font-bold text-red-600">{err}</p>}

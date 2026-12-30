@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Upload, Download, Crop, Plus, Store } from "lucide-react";
 import { Card } from "../../../../components/PanelLayout";
+import CargaRapida from "../../../../components/CargaRapida";
+import NuevaTienda from "../../../../components/NuevaTienda";
 import CategoriaSelect from "../../../../components/CategoriaSelect";
 import ListaMarcas, { ID_MARCAS } from "../../../../components/ListaMarcas";
 import { api, hasAdminToken, subirFotoProducto } from "../../../../lib/api";
@@ -32,27 +34,68 @@ export function BotonTienda({ onElegir }) {
   );
 }
 
-// Elegir a qué ficha van los productos: la tienda propia o un negocio, buscado por nombre o por número.
+// Las tiendas que ya tienen productos y la última que se usó, para elegirlas con un toque
+const ULTIMA = "sa_ultima_tienda";
+const PROPIA = "Tienda Salud Argentina"; // tiene su propio botón
+const recordar = (f) => { try { localStorage.setItem(ULTIMA, JSON.stringify({ id: f.id, nombre: f.nombre })); } catch {} };
+function useTiendas() {
+  const [tiendas, setTiendas] = useState([]);
+  useEffect(() => {
+    let ultima = null; try { ultima = JSON.parse(localStorage.getItem(ULTIMA)); } catch {}
+    const armar = (xs) => setTiendas([...new Map([...(ultima ? [ultima] : []), ...xs].filter((x) => x?.id && x.nombre && x.nombre !== PROPIA).map((x) => [String(x.id), x])).values()].slice(0, 12));
+    armar([]);
+    if (hasAdminToken()) api("admin/productos", { method: "POST", admin: true, body: {} }).then((r) => armar([...r.negocios].sort((a, b) => b.n - a.n))).catch(() => {});
+  }, []);
+  return tiendas;
+}
+
+// Elegir a qué ficha van los productos: una tienda que ya está, la propia, o una nueva que se crea ahí mismo.
 export function ElegirFicha({ value, onChange }) {
   const [q, setQ] = useState("");
-  const [res, setRes] = useState([]);
+  const [res, setRes] = useState(null); // null: todavía no se buscó
+  const [creando, setCreando] = useState(false);
+  const tiendas = useTiendas();
   useEffect(() => {
-    if (q.trim().length < 2 || !hasAdminToken()) { setRes([]); return; }
-    const t = setTimeout(() => api("admin/entidades", { method: "POST", admin: true, body: { lista: "", q } }).then((x) => setRes(x.filas.slice(0, 6))).catch(() => setRes([])), 300);
-    return () => clearTimeout(t);
+    setRes(null);
+    if (q.trim().length < 2 || !hasAdminToken()) return;
+    let vigente = true;
+    const t = setTimeout(() => api("admin/entidades", { method: "POST", admin: true, body: { lista: "", q: q.trim() } }).then((x) => vigente && setRes(x.filas.slice(0, 6))).catch(() => {}), 300);
+    return () => { vigente = false; clearTimeout(t); };
   }, [q]);
+  const elegir = (f) => { recordar(f); setQ(""); setCreando(false); onChange(f); };
   if (value) return (
     <div className="text-sm">
-      <p>Van a la ficha <b>{value.nombre}</b> (nº {value.id}) <button onClick={() => onChange(null)} className="ml-2 font-bold text-celeste-600 hover:underline">Cambiar</button></p>
-      {value.sinContacto && <p className="mt-1">La tienda todavía no tiene WhatsApp ni teléfono, así que nadie puede consultar por los productos. <a href={`/panel/mi-ficha/?id=${value.id}`} target="_blank" rel="noopener noreferrer" className="font-bold text-celeste-600 hover:underline">Cargar el WhatsApp</a></p>}
+      <p className="flex flex-wrap items-center gap-2"><span className="text-base">{value.nueva ? "Tienda creada: " : "Tienda: "}<b>{value.nombre}</b></span> <button type="button" onClick={() => onChange(null)} className={btn}>Cambiar</button></p>
+      {value.aviso && <p className="mt-1 font-bold text-amber-800 dark:text-amber-300">{value.aviso}</p>}
+      {(value.sinContacto || value.aviso) && <p className="mt-1">{value.sinContacto && "La tienda todavía no tiene WhatsApp ni teléfono, así que nadie puede consultar por los productos. "}<a href={`/panel/mi-ficha/?id=${value.id}`} target="_blank" rel="noopener noreferrer" className="font-bold text-celeste-600 hover:underline">Completar los datos de la tienda</a></p>}
     </div>
   );
+  if (creando) return <NuevaTienda nombre={q.trim()} onCreada={elegir} onCancelar={() => setCreando(false)} />;
   return (
-    <div className="grid gap-2 justify-items-start">
-      <BotonTienda onElegir={onChange} />
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="O escribí el nombre del negocio o profesional" className={`${campo} w-full`} />
-      {res.length > 0 && <div className="w-full grid gap-1">{res.map((f) => <button key={f.id} onClick={() => { onChange(f); setQ(""); }} className="text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-celeste-600 text-sm truncate"><b>{f.nombre}</b> <span className="text-slate-500">· {f.zona || f.provincia || "sin zona"} · nº {f.id}</span></button>)}</div>}
+    <div className="grid gap-2 w-full">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setCreando(true)} className={`${btn} !border-celeste-600 text-celeste-600`}><Plus className="w-4 h-4" /> Crear tienda nueva</button>
+        <BotonTienda onElegir={onChange} />
+        {tiendas.map((x) => <button key={x.id} type="button" onClick={() => elegir({ id: Number(x.id), nombre: x.nombre })} className={`${btn} max-w-full`}><span className="truncate">{x.nombre}</span></button>)}
+      </div>
+      <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar la tienda" placeholder="O buscá otra por nombre" className={`${campo} w-full`} />
+      {res?.length > 0 && <div className="w-full grid gap-1">{res.map((f) => <button key={f.id} type="button" onClick={() => elegir(f)} className="text-left px-3 py-2 min-h-11 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-celeste-600 text-sm truncate"><b>{f.nombre}</b> <span className="text-slate-500">· {f.zona || f.provincia || "sin zona"}</span></button>)}</div>}
+      {res?.length === 0 && <p className="text-sm">No hay ninguna tienda con ese nombre. <button type="button" onClick={() => setCreando(true)} className="font-bold text-celeste-600 underline">Crear «{q.trim()}»</button></p>}
     </div>
+  );
+}
+
+// Uno o varios productos con foto, nombre y precio, y a qué tienda van
+export function CargarProductos({ inicial, onListo }) {
+  const [ficha, setFicha] = useState(null);
+  const tocada = useRef(false);
+  useEffect(() => { if (inicial && !tocada.current) setFicha(inicial); }, [inicial?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const elegir = (f) => { tocada.current = true; setFicha(f); };
+  return (
+    <Card>
+      <h2 id="cargar" className="font-extrabold text-lg scroll-mt-24">Cargar productos</h2>
+      <CargaRapida admin ficha={ficha} onListo={onListo} lugar={<div className="grid gap-2"><b className="text-sm">¿De qué tienda son?</b><ElegirFicha value={ficha} onChange={elegir} /></div>} />
+    </Card>
   );
 }
 

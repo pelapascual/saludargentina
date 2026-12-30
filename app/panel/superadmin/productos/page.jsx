@@ -5,7 +5,7 @@ import { Search, Link2, Tags } from "lucide-react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import Columnas, { useColumnas, gridCols } from "../../../../components/Columnas";
 import Compartir from "../../../../components/Compartir";
-import { BotonTienda, ElegirFicha, ImportarArchivo, ImportarCatalogo } from "./Cargar";
+import { CargarProductos, ElegirFicha, ImportarArchivo, ImportarCatalogo } from "./Cargar";
 import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
 import { api, hasAdminToken, pedirIngreso } from "../../../../lib/api";
 
@@ -58,6 +58,9 @@ export default function Page() {
   useEffect(() => { const t = setTimeout(() => { setPagina(1); cargar(1); }, 300); return () => clearTimeout(t); }, [q, tipo, ficha, estado, quien, marca, categoria, destacados]); // eslint-disable-line react-hooks/exhaustive-deps
   const ir = (p) => { setPagina(p); cargar(p); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const paginas = r ? Math.max(1, Math.ceil(r.total / r.por_pagina)) : 1;
+  // Con la lista filtrada por un negocio, la carga ya viene con ese elegido
+  const elegido = ficha && (r?.negocios || []).find((x) => String(x.id) === ficha);
+  const inicial = elegido ? { id: Number(elegido.id), nombre: elegido.nombre } : null;
   const borrar = async (p) => {
     if (!window.confirm(`¿Borrar "${p.nombre}"? No se puede deshacer.`)) return;
     try { await api("admin/producto-borrar", { method: "POST", admin: true, body: { id: p.id } }); setR((x) => ({ ...x, filas: x.filas.filter((f) => f.id !== p.id), total: x.total - 1 })); }
@@ -70,8 +73,8 @@ export default function Page() {
 
   return (
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Productos y servicios">
-      <p className="text-sm text-slate-500 -mt-2">Todo lo que publicó cada negocio, profesional o institución. Desde acá podés cargarles productos y servicios, uno por uno o con un PDF o un Excel.</p>
-      <Herramientas onListo={() => cargar(1)} />
+      <p className="text-sm text-slate-500 -mt-2">Todo lo que publicó cada negocio, profesional o institución. Para sumar, tocá «Cargar productos»: elegís la tienda (o creás una nueva), ponés la foto, el nombre y el precio, y listo.</p>
+      <Herramientas inicial={inicial} onListo={() => cargar(1)} />
       <div className="flex flex-wrap gap-2">
         <label className="relative flex-[1_1_240px]"><Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto, marca, rubro o negocio" className={`${campo} w-full pl-9`} /></label>
@@ -117,52 +120,32 @@ export default function Page() {
   );
 }
 
-// Las formas de cargar, en pestañas: se ve una sola por vez y la lista queda a mano.
-function Herramientas({ onListo }) {
+// Un botón grande para lo de todos los días; las cargas por archivo, link o catálogo quedan aparte.
+function Herramientas({ inicial, onListo }) {
   const [t, setT] = useState(null);
   useEffect(() => {
     const ver = () => window.location.hash === "#cargar" && setT("uno");
     ver(); window.addEventListener("hashchange", ver); return () => window.removeEventListener("hashchange", ver);
   }, []);
-  const tabs = [["uno", "+ Agregar uno"], ["archivo", "Desde un PDF o Excel"], ["link", "Desde un link"], ["catalogo", "Desde un catálogo"]];
+  const abrir = (k) => { if (window.location.hash === "#cargar") window.history.replaceState(null, "", window.location.pathname + window.location.search); setT(t === k ? null : k); };
+  const tabs = [["archivo", "PDF o Excel"], ["link", "Link"], ["catalogo", "Catálogo"]];
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Cargar productos o servicios">
-          {tabs.map(([k, l]) => (
-            <button key={k} role="tab" aria-selected={t === k} onClick={() => setT(t === k ? null : k)}
-              className={`h-10 px-4 rounded-xl text-sm font-bold ${t === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`}>{l}</button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" aria-expanded={t === "uno"} onClick={() => abrir("uno")} className="min-h-12 px-6 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-base font-extrabold">{t === "uno" ? "Cerrar la carga" : "+ Cargar productos"}</button>
+        <span className="text-sm text-slate-500 sm:ml-2">O traelos desde:</span>
+        {tabs.map(([k, l]) => (
+          <button key={k} type="button" aria-expanded={t === k} onClick={() => abrir(k)}
+            className={`h-10 px-4 rounded-xl text-sm font-bold ${t === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`}>{l}</button>
+        ))}
         <a href="/panel/superadmin/marcas/" className="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center gap-1.5"><Tags className="w-4 h-4" aria-hidden="true" /> Marcas</a>
       </div>
-      {t === "uno" && <CargarA />}
+      {/* Queda montada al cerrarla: no se pierde lo escrito */}
+      <div className={t === "uno" ? "" : "hidden"}><CargarProductos inicial={inicial} onListo={onListo} /></div>
       {t === "archivo" && <ImportarArchivo onListo={onListo} />}
       {t === "link" && <ImportarLink onListo={onListo} />}
       {t === "catalogo" && <ImportarCatalogo onListo={onListo} />}
     </div>
-  );
-}
-
-// Buscar una ficha y abrir su editor para cargarle productos o servicios.
-function CargarA() {
-  const [q, setQ] = useState("");
-  const [res, setRes] = useState([]);
-  useEffect(() => {
-    if (q.trim().length < 2 || !hasAdminToken()) { setRes([]); return; }
-    const t = setTimeout(() => api("admin/entidades", { method: "POST", admin: true, body: { lista: "", q } }).then((x) => setRes(x.filas.slice(0, 8))).catch(() => setRes([])), 300);
-    return () => clearTimeout(t);
-  }, [q]);
-  return (
-    <Card>
-      <h2 id="cargar" className="font-extrabold scroll-mt-24">Publicar un producto o servicio: ¿de quién es?</h2>
-      <div className="mt-2"><BotonTienda onElegir={(f) => { window.location.href = `/panel/mi-ficha/?id=${f.id}#productos`; }} /></div>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="O escribí el nombre del negocio, profesional o institución" className={`${campo} w-full mt-2`} />
-      {res.length > 0 && <div className="mt-2 grid gap-1.5">{res.map((f) => (
-        <a key={f.id} href={`/panel/mi-ficha/?id=${f.id}#productos`} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-celeste-600 text-sm flex justify-between gap-2">
-          <span className="min-w-0 truncate"><b>{f.nombre}</b> <span className="text-slate-500">· {f.zona || f.provincia || "sin zona"} · ficha {f.id}</span></span><span className="shrink-0 font-bold text-celeste-600">Cargar →</span>
-        </a>))}</div>}
-    </Card>
   );
 }
 
