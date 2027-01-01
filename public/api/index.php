@@ -11,6 +11,7 @@ require __DIR__ . '/altas.php';
 require __DIR__ . '/lugares.php';
 require __DIR__ . '/direcciones.php';
 require __DIR__ . '/estadisticas.php';
+require __DIR__ . '/huella.php';
 register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de remedios
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
@@ -83,15 +84,17 @@ switch ("$m $r") {
   case 'POST salir':
     db()->prepare('DELETE FROM sesiones WHERE token_hash = ?')->execute([hash('sha256', token())]); out(['ok' => true]);
 
+  // ---------- Ingreso opcional con huella, cara o PIN del dispositivo (huella.php) ----------
+  case 'GET huella/mias': huella_mias();
+  case 'POST huella/activar-opciones': huella_activar_opciones();
+  case 'POST huella/activar': huella_activar();
+  case 'POST huella/quitar': huella_quitar();
+  case 'POST huella/entrar-opciones': huella_entrar_opciones();
+  case 'POST huella/entrar': huella_entrar();
+
   // ---------- Superadmin ----------
   case 'POST admin/ingresar':
-    global $CFG;
-    $b = body();
-    $h = hash('sha256', (string)($b['password'] ?? ''));
-    $sec = strtolower(trim((string)($CFG['admin_sha256'] ?? ''))); // sin espacios ni saltos de línea pegados de más
-    $okSecreto = $sec !== '' && hash_equals($sec, $h);
-    $nueva = clave_admin_guardada(); // la que se puso con "Olvidé la contraseña"
-    if (!$okSecreto && !($nueva && hash_equals($nueva, $h))) { usleep(800000); fail('Contraseña incorrecta', 401); }
+    if (!clave_admin_ok((string)(body()['password'] ?? ''))) { usleep(800000); fail('Contraseña incorrecta', 401); }
     instalar_tablas(); // la primera vez crea las tablas (incluida la de sesiones)
     out(['ok' => true, 'token' => nueva_sesion(null, 'superadmin')]);
 
@@ -1002,7 +1005,7 @@ switch ("$m $r") {
     db()->prepare('UPDATE usuarios SET pass_hash = ? WHERE email = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $email]);
     db()->prepare('UPDATE claves_codigos SET usado = 1 WHERE email = ?')->execute([$email]);
     $u = db()->prepare('SELECT id FROM usuarios WHERE email = ?'); $u->execute([$email]); $uid = $u->fetchColumn();
-    if ($uid) db()->prepare('DELETE FROM sesiones WHERE usuario_id = ?')->execute([(int)$uid]);
+    if ($uid) { db()->prepare('DELETE FROM sesiones WHERE usuario_id = ?')->execute([(int)$uid]); borrar_huellas((int)$uid); }
     out(['ok' => true]);
 
   default:
@@ -1042,6 +1045,7 @@ function admin_clave_nueva(string $email, string $codigo, string $pass): void {
   db()->exec('CREATE TABLE IF NOT EXISTS ajustes_privados (k VARCHAR(40) PRIMARY KEY, v TEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
   db()->prepare('REPLACE INTO ajustes_privados (k, v) VALUES (?, ?)')->execute(['admin_sha256', hash('sha256', $pass)]);
   db()->exec("DELETE FROM sesiones WHERE rol = 'superadmin'"); // cierra las sesiones viejas
+  borrar_huellas(null);
   out(['ok' => true, 'token' => nueva_sesion(null, 'superadmin')]);
 }
 function tabla_resenas(): void {
@@ -1060,6 +1064,13 @@ function formas_marca(array $b): array {
 }
 function tabla_claves_codigos(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS claves_codigos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, code_hash CHAR(64) NOT NULL, expira DATETIME NOT NULL, intentos INT NOT NULL DEFAULT 0, usado TINYINT NOT NULL DEFAULT 0, INDEX (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+function clave_admin_ok(string $pass): bool {
+  global $CFG;
+  $h = hash('sha256', $pass);
+  $sec = strtolower(trim((string)($CFG['admin_sha256'] ?? ''))); // sin espacios ni saltos de línea pegados de más
+  $nueva = clave_admin_guardada(); // la que se puso con "Olvidé la contraseña"
+  return ($sec !== '' && hash_equals($sec, $h)) || ($nueva && hash_equals($nueva, $h));
 }
 function clave_admin_guardada(): ?string {
   try { $v = db()->query("SELECT v FROM ajustes_privados WHERE k = 'admin_sha256'")->fetchColumn(); return $v ? (string)$v : null; }

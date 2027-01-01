@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import SiteHeader from "../../components/SiteHeader";
 import OlvideClave from "../../components/OlvideClave";
 import { setSessionUser } from "../../lib/store";
-import { api, setToken } from "../../lib/api";
+import { api, setAdminToken, setToken } from "../../lib/api";
 import { setDato } from "../../lib/perfil";
 import Clave from "../../components/Clave";
+import BotonHuella from "../../components/BotonHuella";
 
 const ROLES = [["paciente", "Paciente"], ["profesional", "Profesional"], ["institucion", "Institución"], ["comercio", "Comercio"]];
 const inp = "h-12 px-4 rounded-xl border border-slate-300 dark:border-noche-3 bg-white dark:bg-noche-2 w-full";
@@ -23,10 +24,11 @@ export default function Registro() {
     if (ROLES.some(([k]) => k === u.get("rol"))) setF((x) => ({ ...x, rol: u.get("rol") }));
   }, []);
 
-  const enviar = async (e) => {
-    e.preventDefault(); setErr(""); setCargando(true);
+  const entrar = async (pedir) => {
+    setErr(""); setCargando(true);
     try {
-      const r = await api(modo === "crear" ? "registro" : "ingresar", { method: "POST", body: f });
+      const r = await pedir();
+      if (r.superadmin) { setAdminToken(r.token); window.location.href = "/panel/superadmin/"; return; }
       setToken(r.token);
       setSessionUser({ name: r.usuario.nombre, email: r.usuario.email, role: r.usuario.rol });
       setDato("nombre", r.usuario.nombre.split(" ")[0]);
@@ -35,6 +37,7 @@ export default function Registro() {
       window.location.href = mias.length ? "/panel/mi-ficha/" : r.usuario.rol === "profesional" ? "/sumate/" : `/panel/${r.usuario.rol === "superadmin" ? "superadmin" : r.usuario.rol}`;
     } catch (x) { setErr(x.message); setCargando(false); }
   };
+  const enviar = (e) => { e.preventDefault(); entrar(() => api(modo === "crear" ? "registro" : "ingresar", { method: "POST", body: f })); };
 
   if (modo === "olvide") return <OlvideClave onVolver={() => setModo("ingresar")} />;
   return (
@@ -66,6 +69,7 @@ export default function Registro() {
           {modo === "ingresar" && <button type="button" onClick={() => setModo("olvide")} className="text-sm font-bold text-celeste-600 dark:text-celeste hover:underline justify-self-start">¿No recordás tu contraseña?</button>}
           {modo === "crear" && <p className="text-xs text-slate-500">Al crear tu cuenta aceptás los <a href="/terminos/" target="_blank" className="underline font-bold">términos de uso</a> y la <a href="/privacidad/" target="_blank" className="underline font-bold">política de privacidad</a>.</p>}
           <button disabled={cargando} className="h-12 rounded-xl bg-menta text-noche font-extrabold disabled:opacity-60">{cargando ? "Un momento..." : modo === "crear" ? "Crear mi cuenta" : "Ingresar"}</button>
+          {modo === "ingresar" && <BotonHuella entrar={entrar} disabled={cargando} />}
         </form>
       </main>
     </div>

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { logueado, salir } from "../../../lib/api";
 import { getRemedios, tomasDeHoy, diasRestantes } from "../../../lib/remedios";
 import { Pill, Search, MapPin, Bell, Baby, User } from "lucide-react";
+import HuellaCard from "../../../components/HuellaCard";
 import { NAV_PACIENTE } from "../../../lib/navPaciente";
 
 import PanelLayout, { Card, Tag } from "../../../components/PanelLayout";
@@ -42,6 +43,7 @@ export default function PanelPaciente() {
         {meds.length > 0 && !proximas.length && <p className="text-sm"><Tag tone="menta">✓</Tag> No te quedan tomas pendientes hoy.</p>}
         <a href="/panel/paciente/remedios" className="h-10 px-4 rounded-xl text-sm font-bold bg-noche text-white dark:bg-menta dark:text-noche inline-flex items-center w-fit">{meds.length ? "Ver y editar mis remedios" : "Cargar mis remedios"}</a>
       </Card>
+      {conSesion && <HuellaCard />}
     </PanelLayout>
   );
 }

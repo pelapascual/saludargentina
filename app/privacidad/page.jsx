@@ -29,6 +29,7 @@ export default function Privacidad() {
       <Seccion titulo="Qué guardamos en nuestra base">
         <ul>
           <li><b>Si creás una cuenta:</b> tu nombre, tu mail, el tipo de cuenta y tu contraseña, guardada de una forma que no podemos leer.</li>
+          <li><b>Si activás el ingreso con huella, cara o PIN:</b> una clave técnica que crea tu dispositivo, el tipo de dispositivo y la fecha de uso. Tu huella, tu cara y tu PIN no salen del dispositivo: no los recibimos. Podés quitarlo cuando quieras desde tu cuenta.</li>
           <li><b>Si activás los avisos de remedios:</b> los horarios y días y, según el aviso, tu mail o la dirección técnica que da tu navegador para mandarte notificaciones. No recibimos el nombre del remedio ni la dosis.</li>
           <li><b>Si dejás una reseña:</b> el puntaje y el comentario. Cuando se aprueba, el comentario se publica con tu primer nombre.</li>
           <li><b>Si sos profesional y te sumás:</b> tu nombre, especialidad, matrícula, teléfono, lugar de atención, obras sociales y mail. Cuando aprobamos la ficha, esos datos se publican, salvo el mail. Tu WhatsApp se muestra solo si lo aceptás, y podés cambiarlo cuando quieras.</li>

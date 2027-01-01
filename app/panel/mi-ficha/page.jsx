@@ -12,6 +12,7 @@ import EspecialidadesSelect from "../../../components/EspecialidadesSelect";
 import PuntoDireccion, { campoDireccion, esperarPuntos } from "../../../components/PuntoDireccion";
 import { OBRAS_SOCIALES } from "../../../lib/obrasSociales";
 import { DIAS } from "../../../lib/horarios";
+import HuellaCard from "../../../components/HuellaCard";
 import { limites } from "../../../lib/planes";
 import useAppData from "../../../lib/useAppData";
 import { loadAppData } from "../../../lib/store";
@@ -170,6 +171,8 @@ export default function MiFicha() {
         <Chips opciones={OBRAS_SOCIALES} value={f.insurances || []} onChange={(v) => set("insurances", v)} />
       </section>
       {!esPro && <section className={card}><h2 className="font-extrabold">Servicios</h2><Chips opciones={SERVICIOS} value={f.servicios || []} onChange={(v) => set("servicios", v)} /></section>}
+
+      {!admin && <HuellaCard />}
 
       <div className="sticky bottom-20 sm:bottom-4 z-20 flex flex-wrap items-center gap-3 bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-lg">
         <button onClick={guardar} disabled={guardando} className={btn}>{guardando ? "Guardando..." : "Guardar cambios"}</button>
