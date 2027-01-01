@@ -4,6 +4,7 @@ import { useState } from "react";
 import SiteHeader from "./SiteHeader";
 import { api, setAdminToken } from "../lib/api";
 import Clave from "./Clave";
+import { olvidarTodas } from "../lib/huella";
 
 const inp = "h-11 px-3 rounded-xl border border-slate-300 dark:border-noche-3 bg-transparent font-normal";
 
@@ -26,12 +27,13 @@ export default function OlvideClave({ onVolver }) {
         setPaso("codigo");
       } else {
         const r = await api("clave-nueva", { method: "POST", body: { email, codigo, password: nueva } });
+        olvidarTodas(!!r.token); // al cambiar la contraseña, el servidor quita las huellas
         if (r.token) { // era la contraseña del superadmin: entra directo
-          setAdminToken(r.token); setMsg("Listo. Cambiaste la contraseña del superadmin. Te llevamos al panel...");
-          setTimeout(() => window.location.assign("/panel/superadmin/"), 1200);
+          setAdminToken(r.token); setMsg("Listo. Cambiaste la contraseña del superadmin. Si usabas la huella, activala de nuevo en el panel. Te llevamos...");
+          setTimeout(() => window.location.assign("/panel/superadmin/"), 3000);
         } else {
-          setMsg("Listo. Ya podés ingresar con tu contraseña nueva.");
-          setTimeout(() => onVolver(), 1500);
+          setMsg("Listo. Ya podés ingresar con tu contraseña nueva. Si usabas la huella, activala de nuevo en tu cuenta.");
+          setTimeout(() => onVolver(), 3000);
         }
       }
     } catch (x) { setErr(x.message); }
@@ -45,7 +47,7 @@ export default function OlvideClave({ onVolver }) {
         <h1 className="text-2xl font-extrabold mb-4">Recuperar contraseña</h1>
         <form onSubmit={enviar} className="grid gap-3 bg-white dark:bg-noche-2 rounded-2xl p-6 border border-slate-200 dark:border-noche-3">
           <label className="grid gap-1 text-sm font-bold">Mail
-            <input required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={paso === "codigo"} className={inp} />
+            <input required type="email" name="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} readOnly={paso === "codigo"} className={`${inp} read-only:opacity-60`} />
           </label>
           {paso === "codigo" && (
             <>

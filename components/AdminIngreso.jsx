@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, setAdminToken } from "../lib/api";
 import Clave from "./Clave";
 import BotonHuella from "./BotonHuella";
+import { olvidarTodas } from "../lib/huella";
 
 const campo = "h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900";
 const boton = "h-11 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold disabled:opacity-60";
@@ -24,12 +25,14 @@ export default function AdminIngreso({ onOk, texto = "Ingresá con la contraseñ
   };
   const ingresar = (e) => correr(e, async () => { const r = await api("admin/ingresar", { method: "POST", body: { password: pw } }); setAdminToken(r.token); setPw(""); onOk && onOk(); });
   const pedir = (e) => correr(e, async () => { const r = await api("admin/olvide", { method: "POST", body: { email } }); setPaso("codigo"); setMsg(r.mensaje); });
-  const cambiar = (e) => correr(e, async () => { const r = await api("admin/clave-nueva", { method: "POST", body: { email, codigo, password: pw } }); setAdminToken(r.token); setPw(""); onOk && onOk(); });
+  const cambiar = (e) => correr(e, async () => { const r = await api("admin/clave-nueva", { method: "POST", body: { email, codigo, password: pw } }); olvidarTodas(true); setAdminToken(r.token); setPw(""); onOk && onOk(); });
 
   return (
     <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 flex flex-col gap-3 max-w-md">
       {paso === "entrar" && (
         <form onSubmit={ingresar} className="flex flex-col gap-3">
+          {/* Para que el navegador ofrezca guardar la contraseña */}
+          <input type="text" name="usuario" autoComplete="username" value="Superadmin" readOnly hidden />
           <p className="font-bold">{texto}</p>
           <Clave value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Contraseña" autoComplete="current-password" required className={campo} />
           <button disabled={ocupado} className={boton}>{ocupado ? "Entrando..." : "Entrar"}</button>
@@ -47,6 +50,7 @@ export default function AdminIngreso({ onOk, texto = "Ingresá con la contraseñ
       )}
       {paso === "codigo" && (
         <form onSubmit={cambiar} className="flex flex-col gap-3">
+          <input type="text" name="usuario" autoComplete="username" value="Superadmin" readOnly hidden />
           <p className="font-bold">Escribí el código del mail y tu contraseña nueva.</p>
           <input inputMode="numeric" value={codigo} onChange={(e) => setCodigo(e.target.value)} placeholder="Código de 6 números" required className={campo} />
           <Clave value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Contraseña nueva (mínimo 10 caracteres)" autoComplete="new-password" minLength={10} required className={campo} />

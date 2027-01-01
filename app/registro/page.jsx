@@ -61,7 +61,7 @@ export default function Registro() {
               </div>
             </>
           )}
-          <label className="grid gap-1 text-sm font-bold">Mail<input required type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={inp} /></label>
+          <label className="grid gap-1 text-sm font-bold">Mail<input required type="email" name="email" autoComplete={modo === "crear" ? "email" : "username"} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} className={inp} /></label>
           <label className="grid gap-1 text-sm font-bold">Contraseña<Clave required minLength={8} autoComplete={modo === "crear" ? "new-password" : "current-password"} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} className={inp} />
             {modo === "crear" && <span className="text-xs font-normal text-slate-500">Mínimo 8 caracteres.</span>}
           </label>
