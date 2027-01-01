@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, setAdminToken } from "../lib/api";
 import Clave from "./Clave";
+import BotonHuella from "./BotonHuella";
 
 const campo = "h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900";
 const boton = "h-11 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold disabled:opacity-60";
@@ -17,7 +18,7 @@ export default function AdminIngreso({ onOk, texto = "Ingresá con la contraseñ
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const correr = async (e, fn) => {
-    e.preventDefault(); setMsg(""); setOcupado(true);
+    e?.preventDefault(); setMsg(""); setOcupado(true);
     try { await fn(); } catch (x) { setMsg(x.message); }
     setOcupado(false);
   };
@@ -32,6 +33,7 @@ export default function AdminIngreso({ onOk, texto = "Ingresá con la contraseñ
           <p className="font-bold">{texto}</p>
           <Clave value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Contraseña" autoComplete="current-password" required className={campo} />
           <button disabled={ocupado} className={boton}>{ocupado ? "Entrando..." : "Entrar"}</button>
+          <BotonHuella admin disabled={ocupado} entrar={(pedir) => correr(null, async () => { const r = await pedir(); setAdminToken(r.token); setPw(""); onOk && onOk(); })} />
           <button type="button" onClick={() => { setPaso("mail"); setMsg(""); }} className="text-sm font-bold underline self-start">Olvidé la contraseña</button>
         </form>
       )}
