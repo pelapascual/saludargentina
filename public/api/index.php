@@ -75,7 +75,10 @@ switch ("$m $r") {
   case 'POST ingresar':
     $b = body(); $email = strtolower(trim((string)($b['email'] ?? '')));
     $q = db()->prepare('SELECT * FROM usuarios WHERE email = ?'); $q->execute([$email]); $u = $q->fetch();
-    if (!$u || !password_verify((string)($b['password'] ?? ''), $u['pass_hash'])) { usleep(600000); fail('Mail o contraseña incorrectos', 401); }
+    if (!$u || !password_verify((string)($b['password'] ?? ''), $u['pass_hash'])) {
+      // El dueño del superadmin también entra por acá, con su mail y la contraseña del panel
+      if (es_mail_admin($email) && clave_admin_ok((string)($b['password'] ?? ''))) { instalar_tablas(); out(['ok' => true, 'superadmin' => true, 'token' => nueva_sesion(null, 'superadmin')]); }
+      usleep(600000); fail('Mail o contraseña incorrectos', 401); }
     out(['ok' => true, 'token' => nueva_sesion((int)$u['id'], $u['rol']), 'usuario' => ['id' => (int)$u['id'], 'nombre' => $u['nombre'], 'email' => $u['email'], 'rol' => $u['rol']]]);
 
   case 'GET yo':

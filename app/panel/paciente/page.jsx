@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { logueado, salir } from "../../../lib/api";
+import { hasAdminToken, logueado, salir } from "../../../lib/api";
 import { getRemedios, tomasDeHoy, diasRestantes } from "../../../lib/remedios";
 import { Pill, Search, MapPin, Bell, Baby, User } from "lucide-react";
 import HuellaCard from "../../../components/HuellaCard";
@@ -13,13 +13,16 @@ export default function PanelPaciente() {
   useEffect(() => { const c = () => setMeds(getRemedios()); c(); window.addEventListener("perfil:cambio", c); return () => window.removeEventListener("perfil:cambio", c); }, []);
   const [conSesion, setConSesion] = useState(null); // null: todavía no se sabe
   useEffect(() => setConSesion(logueado()), []);
+  const [admin, setAdmin] = useState(false); // entró como superadmin, sin cuenta de paciente
+  useEffect(() => setAdmin(hasAdminToken()), []);
   const proximas = tomasDeHoy(meds).filter((t) => !t.tomada);
   return (
     <PanelLayout role="Paciente" who="Tu perfil"
       nav={NAV_PACIENTE}
       title="Tu cuenta"
       action={conSesion && <button onClick={salir} className="lg:hidden min-h-[44px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-base font-bold">Cerrar sesión</button>}>
-      {conSesion === false && (
+      {conSesion === false && admin && <a href="/panel/superadmin/" className="min-h-[52px] rounded-2xl bg-menta text-noche text-lg font-extrabold flex items-center justify-center">Entraste como superadmin. Ir al panel →</a>}
+      {conSesion === false && !admin && (
         <div className="flex gap-2">
           <a href="/registro/?modo=ingresar" className="flex-1 min-h-[52px] rounded-2xl bg-menta text-noche text-lg font-extrabold flex items-center justify-center">Ingresar</a>
           <a href="/registro/" className="flex-1 min-h-[52px] rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-lg font-bold flex items-center justify-center">Crear cuenta</a>
@@ -43,7 +46,7 @@ export default function PanelPaciente() {
         {meds.length > 0 && !proximas.length && <p className="text-sm"><Tag tone="menta">✓</Tag> No te quedan tomas pendientes hoy.</p>}
         <a href="/panel/paciente/remedios" className="h-10 px-4 rounded-xl text-sm font-bold bg-noche text-white dark:bg-menta dark:text-noche inline-flex items-center w-fit">{meds.length ? "Ver y editar mis remedios" : "Cargar mis remedios"}</a>
       </Card>
-      {conSesion && <HuellaCard />}
+      {conSesion ? <HuellaCard /> : admin && <HuellaCard admin />}
     </PanelLayout>
   );
 }

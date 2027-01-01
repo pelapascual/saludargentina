@@ -9,7 +9,7 @@ import { entrarConHuella, hayHuella, huellasDeAca } from "../lib/huella";
 export default function BotonHuella({ entrar, admin = false, disabled }) {
   const [hay, setHay] = useState(false);
   const [activa, setActiva] = useState(false);
-  useEffect(() => { setActiva(huellasDeAca(admin).length > 0); hayHuella().then(setHay); }, [admin]);
+  useEffect(() => { setActiva(huellasDeAca(admin).length > 0 || (!admin && huellasDeAca(true).length > 0)); hayHuella().then(setHay); }, [admin]);
   if (!hay) return null;
   return (
     <button type="button" disabled={disabled} onClick={() => entrar(() => entrarConHuella(admin))}
