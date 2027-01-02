@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Plus, Trash2, Upload, ArrowLeft, ArrowRight, ExternalLink } from "lucide-react";
+import { Plus, Trash2, Upload, ArrowLeft, ArrowRight, ExternalLink, Search } from "lucide-react";
 import SiteHeader from "../../../components/SiteHeader";
 import { api, hasAdminToken } from "../../../lib/api";
 import ListaMarcas from "../../../components/ListaMarcas";
@@ -56,12 +56,14 @@ export default function MiFicha() {
   const punto = useRef(null);
   const [prods, setProds] = useState([]);
   const [lim, setLim] = useState(limites());
+  const [solo, setSolo] = useState(null); // ?producto=5: se edita solo ese, sin el resto de la ficha
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
-    const qid = Number(new URLSearchParams(window.location.search).get("id")) || null;
+    const url = new URLSearchParams(window.location.search), qid = Number(url.get("id")) || null;
+    setSolo(Number(url.get("producto")) || null);
     const a = hasAdminToken() && !!qid; setAdmin(a);
     if (a) { setFichas([]); setId(qid); return; }
     if (!localStorage.getItem(TK)) { setErr("login"); return; }
@@ -104,6 +106,8 @@ export default function MiFicha() {
   if (err) return <Marco><div className={card}><p className="font-bold">{err}</p></div></Marco>;
   if (fichas && !fichas.length && !admin) return <Marco><div className={card}><h1 className="text-xl font-extrabold">Todavía no administrás ninguna ficha</h1><p className="text-sm">Buscá tu lugar o tu nombre en la guía, entrá a la ficha y tocá <b>"Pedir administrar esta ficha"</b>. Cuando el equipo lo apruebe, la vas a poder editar desde acá.</p><a href="/buscar/" className={`${btn} self-start flex items-center`}>Buscar mi ficha</a><a href="/sumate/" className="text-sm font-bold underline self-start">Soy profesional y no estoy en la guía: crear mi ficha</a></div></Marco>;
   if (!f) return <Marco><p className="text-sm">Cargando...</p></Marco>;
+  const recargarProductos = () => api(`mi/ficha&id=${id}`, { admin }).then((r) => setProds(r.productos)).catch((x) => setErr(x.message));
+  if (solo) return <Marco subtitle="Editar producto"><UnProducto id={id} admin={admin} negocio={f.name} pid={solo} lista={prods} onChange={recargarProductos} /></Marco>;
 
   return (
     <Marco>
@@ -180,15 +184,15 @@ export default function MiFicha() {
       </div>
 
       <Fotos id={id} admin={admin} fotos={f.fotos || []} max={lim.fotos} onChange={(v) => set("fotos", v)} />
-      <Productos id={id} admin={admin} lista={prods} max={admin ? 100000 : lim.productos} onChange={() => api(`mi/ficha&id=${id}`, { admin }).then((r) => setProds(r.productos)).catch((x) => setErr(x.message))} />
+      <Productos id={id} admin={admin} lista={prods} max={admin ? 100000 : lim.productos} onChange={recargarProductos} />
     </Marco>
   );
 }
 
-function Marco({ children }) {
+function Marco({ children, subtitle = "Mi ficha" }) {
   return (
     <div className="min-h-screen bg-[#F5F6F9] dark:bg-slate-950 text-noche dark:text-slate-100 pb-28">
-      <SiteHeader subtitle="Mi ficha" />
+      <SiteHeader subtitle={subtitle} />
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">{children}</main>
     </div>
   );
@@ -359,13 +363,48 @@ function Fotos({ id, admin, fotos, max, onChange }) {
   );
 }
 
-function Productos({ id, admin, lista, max, onChange }) {
-  const [ed, setEd] = useState(null);
+// De dónde vino: a la lista de productos del panel (con sus filtros) o a la página del producto. Si no, a la ficha del negocio.
+function volverA(id, pid) {
+  try {
+    const u = new URL(document.referrer);
+    if (u.origin === window.location.origin) {
+      if (u.pathname.startsWith("/panel/superadmin/productos")) return { href: `${u.pathname}${u.search}#p${pid}`, texto: "Volver a la lista" };
+      if (u.pathname.startsWith("/mercado/producto")) return { href: u.pathname + u.search, texto: "Volver al producto" };
+    }
+  } catch {}
+  return { href: `/panel/mi-ficha/?id=${id}#productos`, texto: "Ver todos los productos" };
+}
+
+// Editar un solo producto: lo que abre «Editar» desde la página del producto o desde la lista del panel
+function UnProducto({ id, admin, negocio, pid, lista, onChange }) {
+  const [volver] = useState(() => volverA(id, pid));
+  const p = lista.find((x) => x.id === pid);
+  return (
+    <>
+      <a href={volver.href} className="self-start min-h-11 text-base font-bold text-celeste-600 dark:text-celeste flex items-center gap-1"><ArrowLeft className="w-5 h-5" /> {volver.texto}</a>
+      {p ? (
+        <>
+          <div><h1 className="text-2xl sm:text-3xl font-extrabold break-words">{p.name}</h1><p className="text-sm text-slate-500">{p.tipo === "servicio" ? "Servicio" : "Producto"} de <a href={`/panel/mi-ficha/?id=${id}#productos`} className="font-bold underline">{negocio}</a></p></div>
+          <Productos id={id} admin={admin} lista={lista} max={100000} onChange={onChange} solo={p} />
+        </>
+      ) : <div className={card}><p className="font-bold">No encontramos ese producto en {negocio}. Puede que lo hayan borrado.</p></div>}
+    </>
+  );
+}
+
+const sinTildes = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+function Productos({ id, admin, lista, max, onChange, solo }) {
+  const [ed, setEd] = useState(() => (solo ? { ...solo, otros: aOtros(solo.atributos) } : null));
+  const [listo, setListo] = useState(false);
+  const [q, setQ] = useState("");
+  const palabras = sinTildes(q).split(/\s+/).filter(Boolean);
+  const visibles = lista.filter((p) => ed?.id === p.id || palabras.every((w) => sinTildes(`${p.name} ${p.marca || ""} ${p.category || ""}`).includes(w)));
   const [ocupado, setOcupado] = useState(false);
   const [err, setErr] = useState("");
   const guardar = async (p) => {
-    setOcupado(true); setErr("");
-    try { await api("mi/producto", { method: "POST", admin, body: { id, producto: { ...p, atributos: deOtros(p.otros) } } }); setEd(null); onChange(); } catch (x) { setErr(x.message); }
+    setOcupado(true); setErr(""); setListo(false);
+    try { await api("mi/producto", { method: "POST", admin, body: { id, producto: { ...p, atributos: deOtros(p.otros) } } }); if (solo) setListo(true); else setEd(null); onChange(); } catch (x) { setErr(x.message); }
     setOcupado(false);
   };
   const borrar = async (pid) => { setOcupado(true); try { await api("mi/producto-borrar", { method: "POST", admin, body: { id, producto: pid } }); onChange(); } catch (x) { setErr(x.message); } setOcupado(false); };
@@ -380,16 +419,16 @@ function Productos({ id, admin, lista, max, onChange }) {
     catch (x) { setErr(x.message || "No se pudo subir la foto"); }
     setSubiendo(false);
   };
-  const t = "h-10 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm";
+  const t = "h-10 px-2 w-full min-w-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-normal text-noche dark:text-slate-100";
   // Se llama como función (no como <Componente/>) para que los campos no pierdan el foco al escribir
   const fila = (p, set) => (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 sm:grid-cols-[110px_2fr_1fr_1fr_1fr] gap-2">
-        <select value={p.tipo} onChange={(e) => set({ ...p, tipo: e.target.value })} className={t}><option value="producto">Producto</option><option value="servicio">Servicio</option></select>
-        <input value={p.name} onChange={(e) => set({ ...p, name: e.target.value })} placeholder="Nombre (ej. Consulta, Andador)" className={`${t} col-span-2 sm:col-span-1`} />
-        <CategoriaSelect tipo={p.tipo} valor={p.category || ""} onChange={(v) => set({ ...p, category: v })} className={t} label={false} />
-        <input type="number" min="0" value={p.price} onChange={(e) => set({ ...p, price: e.target.value })} placeholder="Precio $" className={t} />
-        {p.tipo === "producto" ? <input type="number" min="0" value={p.stock} onChange={(e) => set({ ...p, stock: e.target.value })} placeholder="Stock" className={t} /> : <span />}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <L t="Tipo"><select value={p.tipo} onChange={(e) => set({ ...p, tipo: e.target.value })} className={t}><option value="producto">Producto</option><option value="servicio">Servicio</option></select></L>
+        <div className="col-span-2 sm:col-span-3 order-first grid"><L t="Nombre"><input value={p.name} onChange={(e) => set({ ...p, name: e.target.value })} placeholder="Ej: Consulta, Andador" className={t} /></L></div>
+        <CategoriaSelect tipo={p.tipo} valor={p.category || ""} onChange={(v) => set({ ...p, category: v })} className={t} />
+        <L t="Precio $"><input type="number" min="0" value={p.price} onChange={(e) => set({ ...p, price: e.target.value })} className={t} /></L>
+        {p.tipo === "producto" ? <L t="Stock"><input type="number" min="0" value={p.stock} onChange={(e) => set({ ...p, stock: e.target.value })} className={t} /></L> : <span />}
       </div>
       <FotosProducto fotos={fotosDe(p)} ocupado={subiendo} onAgregar={(fs) => subirFotos(fs, p, set)} onQuitar={(i) => set({ ...p, ...conFotos(fotosDe(p).filter((_, j) => j !== i)) })} onPortada={(i) => set({ ...p, ...conFotos(alFrente(fotosDe(p), i)) })} />
       {subiendo && <p role="status" className="text-sm font-bold">Subiendo...</p>}
@@ -402,6 +441,17 @@ function Productos({ id, admin, lista, max, onChange }) {
       </DatosProducto>
     </div>
   );
+  if (solo) return (
+    <section className={card}>
+      <ListaMarcas />
+      {fila(ed, (x) => { setListo(false); setEd(x); })}
+      <div className="sticky bottom-20 sm:bottom-4 z-20 flex flex-wrap items-center gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-lg">
+        <button disabled={ocupado || subiendo} onClick={() => guardar(ed)} className={btn}>{ocupado ? "Guardando..." : "Guardar cambios"}</button>
+        {listo && <span role="status" className="text-sm font-bold">✓ Guardado. <a href={`/mercado/producto?id=${solo.id}`} className="underline">Ver</a></span>}
+        {err && <span role="alert" className="text-sm font-bold text-red-600">{err}</span>}
+      </div>
+    </section>
+  );
   return (
     <section id="productos" className={`${card} scroll-mt-20`}>
       <h2 className="font-extrabold">Productos y servicios <span className="text-slate-400 font-medium">{lista.length}{ilim ? "" : ` de ${max}`}</span></h2>
@@ -409,7 +459,9 @@ function Productos({ id, admin, lista, max, onChange }) {
         <>
           {ilim || lista.length < max ? <a href={`/panel/cargar/?id=${id}`} className={`${btn} self-start flex items-center gap-1.5`}><Plus className="w-4 h-4" /> Sumar producto o servicio</a>
             : <p className="text-sm text-slate-500">Llegaste al máximo de tu plan. Podés borrar uno para cargar otro.</p>}
-          {lista.map((p) => ed && ed.id === p.id ? (
+          {lista.length > 8 && <label className="relative"><Search className="w-4 h-4 absolute left-3 top-3.5 text-slate-400" aria-hidden="true" /><input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar entre estos productos" placeholder="Buscar por nombre, marca o rubro" className={`${inp} pl-9`} /></label>}
+          {!visibles.length && lista.length > 0 && <p className="text-sm">No hay productos con «{q}».</p>}
+          {visibles.map((p) => ed && ed.id === p.id ? (
             <div key={p.id} className="flex flex-col gap-2 border border-celeste-600 rounded-xl p-3"><ListaMarcas />{fila(ed, setEd)}<div className="flex gap-2"><button disabled={ocupado || subiendo} onClick={() => guardar(ed)} className={btn}>Guardar</button><button onClick={() => setEd(null)} className={btn2}>Cancelar</button></div></div>
           ) : (
             <div key={p.id} className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 py-2 text-sm">
