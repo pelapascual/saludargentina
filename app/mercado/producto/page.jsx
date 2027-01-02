@@ -1,23 +1,50 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ShoppingBag, Store, MapPin, ArrowLeft, AlertTriangle, ExternalLink, MessageCircle, Phone, Truck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ShoppingBag, Store, MapPin, ArrowLeft, AlertTriangle, ChevronLeft, ChevronRight, ExternalLink, MessageCircle, Phone, Truck } from "lucide-react";
 import useAppData from "../../../lib/useAppData";
 import SiteHeader from "../../../components/SiteHeader";
 import Avisarme from "../../../components/Avisarme";
 import Compartir from "../../../components/Compartir";
-import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
 import { useT } from "../../../lib/i18n";
 import { km, distanciaTexto, precioDe, ordenar, useOrden } from "../../../lib/cerca";
 import { linkLlamar } from "../../../lib/contacto";
 import { dentroDe, textoDentro } from "../../../lib/dentro";
 import { linkCompra, localidadCercana, mismoProducto, porCercania, soloOnline, textoEnvio, ventaDe, whatsappProducto } from "../../../lib/venta";
 import Envio from "../../../components/Envio";
+import Marca from "../../../components/Marca";
 import { estadoStock, vendedorDe, caracteristicas, grupoDe, GRUPOS, necesitaReceta } from "../../../lib/productoCampos";
 
 // Ficha de un producto: /mercado/producto?id=1001
 const pesos = (n) => "$" + Number(n || 0).toLocaleString("es-AR");
+
+// La foto grande y, si hay más de una, las chicas para elegir. En el celular también se pasa con el dedo.
+function Galeria({ p }) {
+  const fotos = p.fotos?.length ? p.fotos : p.foto ? [p.foto] : [];
+  const [n, setN] = useState(0);
+  const tira = useRef(null);
+  const ir = (i) => { setN(i); tira.current?.scrollTo({ left: i * tira.current.clientWidth, behavior: "smooth" }); };
+  const flecha = "absolute top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 text-noche shadow grid place-items-center disabled:hidden";
+  return (
+    <div className="flex flex-col gap-2 min-w-0">
+      <div className="relative aspect-square rounded-3xl bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste overflow-hidden">
+        {!fotos.length ? <ShoppingBag className="w-20 h-20" /> : (
+          <div ref={tira} onScroll={(e) => setN(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))} className="w-full h-full flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {fotos.map((u, i) => <img key={u} src={u} alt={fotos.length > 1 ? `${p.name}, foto ${i + 1} de ${fotos.length}` : p.name} loading={i ? "lazy" : undefined} className={`w-full h-full shrink-0 snap-center ${fotos.length > 1 ? "object-contain bg-white" : "object-cover"}`} />)}
+          </div>
+        )}
+        {fotos.length > 1 && <>
+          <button type="button" disabled={n === 0} onClick={() => ir(n - 1)} aria-label="Foto anterior" className={`${flecha} left-2`}><ChevronLeft className="w-6 h-6" /></button>
+          <button type="button" disabled={n === fotos.length - 1} onClick={() => ir(n + 1)} aria-label="Foto siguiente" className={`${flecha} right-2`}><ChevronRight className="w-6 h-6" /></button>
+        </>}
+      </div>
+      {fotos.length > 1 && <div className="flex flex-wrap gap-2">{fotos.map((u, i) => (
+        <button key={u} type="button" onClick={() => ir(i)} aria-label={`Ver la foto ${i + 1}`} aria-current={i === n || undefined} className={`w-16 h-16 rounded-xl overflow-hidden bg-white border-2 ${i === n ? "border-celeste-600" : "border-slate-200 dark:border-slate-700"}`}><img src={u} alt="" className="w-full h-full object-contain" /></button>
+      ))}</div>}
+    </div>
+  );
+}
 
 export default function Producto() {
   const [data] = useAppData();
@@ -25,10 +52,9 @@ export default function Producto() {
   const { t } = useT();
   const { cambiarOrden, cercaSiYaPuede, yo, aviso } = useOrden();
   useEffect(() => { setId(new URLSearchParams(window.location.search).get("id")); cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (id) window.dispatchEvent(new CustomEvent("sa:producto", { detail: id })); }, [id]); // para el «Editar» del superadmin
 
-  const guardado = (data.products || []).find((p) => String(p.id) === String(id));
-  const base = (DEFAULT_SALUD_DATA.products || []).find((p) => String(p.id) === String(id));
-  const p = guardado || base ? { ...(base || {}), ...(guardado || {}) } : null; // completa con los datos de ejemplo si faltan
+  const p = (data.products || []).find((x) => String(x.id) === String(id)) || null;
   const c = vendedorDe(p, data);
   const est = estadoStock(p), sin = est === "sin";
   const filas = p ? caracteristicas(p) : [];
@@ -62,12 +88,11 @@ export default function Producto() {
         ) : (
           <>
             <div className="grid md:grid-cols-[1fr_1.2fr] gap-6">
-              <div className="aspect-square rounded-3xl bg-celeste-50 dark:bg-slate-800 flex items-center justify-center text-celeste-600 dark:text-celeste overflow-hidden">
-                {p.foto ? <img src={p.foto} alt={p.name} className="w-full h-full object-cover" /> : <ShoppingBag className="w-20 h-20" />}
-              </div>
+              <Galeria key={p.id} p={p} />
               <div className="flex flex-col gap-3">
                 <p className="text-sm font-bold text-celeste-600 dark:text-celeste">{p.category} · {GRUPOS[grupoDe(p)].nombre}</p>
                 <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight">{p.name}</h1>
+                <Marca marca={p.marca} className="text-base py-1">{t("Ver más productos de {m}", { m: p.marca })}</Marca>
                 {p.demo && <span className="self-start text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Demo</span>}
                 <div className="flex items-baseline gap-3 flex-wrap">
                   {Number(p.precioAnterior) > Number(p.price) && <span className="text-lg text-slate-400 line-through">{pesos(p.precioAnterior)}</span>}
@@ -125,7 +150,7 @@ export default function Producto() {
                 <dl className="grid sm:grid-cols-2 gap-x-8">
                   {filas.map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-4 py-2.5 border-b border-slate-100 dark:border-slate-800 text-sm">
-                      <dt className="text-slate-500 dark:text-slate-400">{k}</dt><dd className="font-bold text-right">{v}</dd>
+                      <dt className="text-slate-500 dark:text-slate-400">{k}</dt><dd className="font-bold text-right">{k === "Marca" ? <Marca marca={v} /> : v}</dd>
                     </div>
                   ))}
                 </dl>

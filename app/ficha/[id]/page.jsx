@@ -1,13 +1,8 @@
-import { DEFAULT_SALUD_DATA } from "../../../data/seedData";
 import FichaView from "./FichaView";
 
-// Una página por cada profesional, centro, farmacia o negocio (link propio para compartir)
+// Una sola plantilla neutra: api/seo.php la sirve para todas las fichas de la base y la página lee el id de la URL
 export function generateStaticParams() {
-  return [
-    { id: "e0" }, // plantilla neutra que usa api/seo.php para las fichas de la base (sin datos de ejemplo en el HTML)
-    ...DEFAULT_SALUD_DATA.entities.map((e) => ({ id: `e${e.id}` })),
-    ...DEFAULT_SALUD_DATA.pharmacies.map((p) => ({ id: `f${p.id}` }))
-  ];
+  return [{ id: "e0" }];
 }
 
 export default function FichaPage({ params }) {

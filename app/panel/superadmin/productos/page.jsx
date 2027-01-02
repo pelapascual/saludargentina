@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Search, Link2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Search, Link2, Tags } from "lucide-react";
 import PanelLayout, { Card, Tag } from "../../../../components/PanelLayout";
 import Columnas, { useColumnas, gridCols } from "../../../../components/Columnas";
 import Compartir from "../../../../components/Compartir";
-import { BotonTienda, ElegirFicha, ImportarArchivo, ImportarCatalogo } from "./Cargar";
+import { ElegirFicha } from "../../../../components/ElegirFicha";
+import { ImportarArchivo, ImportarCatalogo } from "./Cargar";
 import { SUPERADMIN_NAV } from "../../../../lib/superadminNav";
 import { api, hasAdminToken, pedirIngreso } from "../../../../lib/api";
 
@@ -50,14 +51,33 @@ export default function Page() {
   const [error, setError] = useState("");
   const [cols, setCols, colsOk] = useColumnas("sa_productos", 3);
 
-  useEffect(() => { const u = new URLSearchParams(window.location.search); const f = u.get("ficha"); if (f) setFicha(f); if (u.get("destacados") === "1") setDestacados(true); }, []);
+  // Los filtros y la página quedan en la dirección: al volver de editar un producto, la lista sigue donde estaba
+  const inicial = useRef(1);
+  useEffect(() => {
+    const u = new URLSearchParams(window.location.search);
+    Object.entries({ q: setQ, tipo: setTipo, ficha: setFicha, estado: setEstado, quien: setQuien, marca: setMarca, categoria: setCategoria }).forEach(([k, poner]) => { if (u.get(k)) poner(u.get(k)); });
+    if (u.get("destacados") === "1") setDestacados(true);
+    inicial.current = Math.max(1, Number(u.get("pagina")) || 1);
+  }, []);
+  const anotar = (p) => {
+    const u = new URLSearchParams(Object.entries({ q, tipo, ficha, estado, quien, marca, categoria, destacados: destacados ? "1" : "", pagina: p > 1 ? String(p) : "" }).filter(([, v]) => v)).toString();
+    window.history.replaceState(window.history.state, "", window.location.pathname + (u ? `?${u}` : "") + window.location.hash);
+  };
+  const volvio = useRef(false);
+  useEffect(() => {
+    if (!r || volvio.current) return;
+    volvio.current = true;
+    if (/^#p\d+$/.test(window.location.hash)) document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "center" });
+  }, [r]);
   const cargar = async (p = pagina) => {
     if (!hasAdminToken()) { setError(pedirIngreso()); return; }
     try { setR(await api("admin/productos", { method: "POST", admin: true, body: { q, tipo, ficha, estado, quien, marca, categoria, destacados, pagina: p } })); setError(""); } catch (x) { setError(x.message); }
   };
-  useEffect(() => { const t = setTimeout(() => { setPagina(1); cargar(1); }, 300); return () => clearTimeout(t); }, [q, tipo, ficha, estado, quien, marca, categoria, destacados]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ir = (p) => { setPagina(p); cargar(p); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  useEffect(() => { const t = setTimeout(() => { const p = inicial.current; inicial.current = 1; setPagina(p); anotar(p); cargar(p); }, 300); return () => clearTimeout(t); }, [q, tipo, ficha, estado, quien, marca, categoria, destacados]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ir = (p) => { setPagina(p); anotar(p); cargar(p); window.scrollTo({ top: 0, behavior: "smooth" }); };
   const paginas = r ? Math.max(1, Math.ceil(r.total / r.por_pagina)) : 1;
+  // Con la lista filtrada por un negocio, la carga ya viene con ese elegido
+  const elegido = ficha && (r?.negocios || []).find((x) => String(x.id) === ficha);
   const borrar = async (p) => {
     if (!window.confirm(`¿Borrar "${p.nombre}"? No se puede deshacer.`)) return;
     try { await api("admin/producto-borrar", { method: "POST", admin: true, body: { id: p.id } }); setR((x) => ({ ...x, filas: x.filas.filter((f) => f.id !== p.id), total: x.total - 1 })); }
@@ -70,8 +90,8 @@ export default function Page() {
 
   return (
     <PanelLayout role="Superadmin" who="Equipo Salud Argentina" nav={SUPERADMIN_NAV} title="Productos y servicios">
-      <p className="text-sm text-slate-500 -mt-2">Todo lo que publicó cada negocio, profesional o institución. Desde acá podés cargarles productos y servicios, uno por uno o con un PDF o un Excel.</p>
-      <Herramientas onListo={() => cargar(1)} />
+      <p className="text-sm text-slate-500 -mt-2">Todo lo que publicó cada negocio, profesional o institución. Para agregar algo, tocá «Sumar producto o servicio».</p>
+      <Herramientas ficha={elegido ? ficha : ""} onListo={() => cargar(1)} />
       <div className="flex flex-wrap gap-2">
         <label className="relative flex-[1_1_240px]"><Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto, marca, rubro o negocio" className={`${campo} w-full pl-9`} /></label>
@@ -90,13 +110,13 @@ export default function Page() {
       <div className={`${gridCols(cols, "grid-cols-1 sm:grid-cols-2", colsOk)} gap-3`}>
         {r && r.filas.map((p) => (
           <Card key={p.id}>
-            <div className="flex flex-col gap-1.5 min-w-0">
+            <div id={`p${p.id}`} className="flex flex-col gap-1.5 min-w-0">
               <div className="flex flex-wrap gap-1.5"><Tag tone={p.datos.tipo === "servicio" ? "celeste" : "menta"}>{p.datos.tipo === "servicio" ? "Servicio" : "Producto"}</Tag>{p.datos.marca && <Tag>{p.datos.marca}</Tag>}{p.categoria && <Tag>{p.categoria}</Tag>}{p.estado === "pausado" && <Tag tone="red">Pausado</Tag>}{p.datos.destacado && <Tag tone="amber">★ Destacado</Tag>}{p.datos.demo && <Tag tone="amber">Demo</Tag>}</div>
               <a href={`/mercado/producto?id=${p.id}`} target="_blank" rel="noopener noreferrer" className="font-extrabold leading-snug hover:underline break-words">{p.nombre}</a>
               <p className="text-sm text-slate-500 break-words"><span>Publicado por <b>{({ profesional: "profesional", centro: "institución", comerciante: "negocio o farmacia", servicio: "comercio" })[p.ficha_tipo] || "—"}</b>: </span>{p.ficha ? <button onClick={() => setFicha(String(p.comercio_id))} className="hover:underline text-left font-bold">{p.ficha}</button> : "Sin ficha"}{p.zona ? ` · ${p.zona}` : ""}{p.plan ? ` · plan ${p.plan}` : ""}</p>
               <p className="text-sm"><b>{pesos(p.precio)}</b>{p.datos.tipo !== "servicio" && <span className="text-slate-500"> · stock {p.stock}</span>}</p>
               <div className="flex flex-wrap gap-2 mt-1">
-                {p.comercio_id && <a href={`/panel/mi-ficha/?id=${p.comercio_id}#productos`} className="flex-1 basis-24 h-9 px-3 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center justify-center">Editar</a>}
+                {p.comercio_id && <a href={`/panel/mi-ficha/?id=${p.comercio_id}&producto=${p.id}`} className="flex-1 basis-24 h-9 px-3 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center justify-center">Editar</a>}
                 <button onClick={() => cambiar(p, { estado: p.estado === "pausado" ? "activo" : "pausado" })} className={btn}>{p.estado === "pausado" ? "Activar" : "Pausar"}</button>
                 <button onClick={() => borrar(p)} className={`${btn} text-red-700`}>Borrar</button>
                 <button onClick={() => cambiar(p, { destacado: !p.datos.destacado })} aria-pressed={!!p.datos.destacado} className={`${btn} ${p.datos.destacado ? "bg-amber-100 border-amber-300 text-amber-900" : ""}`}>★</button>
@@ -117,49 +137,27 @@ export default function Page() {
   );
 }
 
-// Las formas de cargar, en pestañas: se ve una sola por vez y la lista queda a mano.
-function Herramientas({ onListo }) {
+// Un botón grande para lo de todos los días; las cargas por archivo, link o catálogo quedan aparte.
+function Herramientas({ ficha, onListo }) {
   const [t, setT] = useState(null);
-  useEffect(() => {
-    const ver = () => window.location.hash === "#cargar" && setT("uno");
-    ver(); window.addEventListener("hashchange", ver); return () => window.removeEventListener("hashchange", ver);
-  }, []);
-  const tabs = [["uno", "+ Agregar uno"], ["archivo", "Desde un PDF o Excel"], ["link", "Desde un link"], ["catalogo", "Desde un catálogo"]];
+  useEffect(() => { if (window.location.hash === "#cargar") window.location.replace("/panel/cargar/"); }, []); // los links de antes
+  const abrir = (k) => setT(t === k ? null : k);
+  const tabs = [["archivo", "PDF o Excel"], ["link", "Link"], ["catalogo", "Catálogo"]];
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Cargar productos o servicios">
+      <div className="flex flex-wrap items-center gap-2">
+        <a href={`/panel/cargar/${ficha ? `?id=${ficha}` : ""}`} className="min-h-12 px-6 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-base font-extrabold inline-flex items-center">+ Sumar producto o servicio</a>
+        <span className="text-sm text-slate-500 sm:ml-2">O traelos desde:</span>
         {tabs.map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={t === k} onClick={() => setT(t === k ? null : k)}
+          <button key={k} type="button" aria-expanded={t === k} onClick={() => abrir(k)}
             className={`h-10 px-4 rounded-xl text-sm font-bold ${t === k ? "bg-noche text-white dark:bg-menta dark:text-noche" : "border border-slate-300 dark:border-slate-700"}`}>{l}</button>
         ))}
+        <a href="/panel/superadmin/marcas/" className="h-10 px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center gap-1.5"><Tags className="w-4 h-4" aria-hidden="true" /> Marcas</a>
       </div>
-      {t === "uno" && <CargarA />}
       {t === "archivo" && <ImportarArchivo onListo={onListo} />}
       {t === "link" && <ImportarLink onListo={onListo} />}
       {t === "catalogo" && <ImportarCatalogo onListo={onListo} />}
     </div>
-  );
-}
-
-// Buscar una ficha y abrir su editor para cargarle productos o servicios.
-function CargarA() {
-  const [q, setQ] = useState("");
-  const [res, setRes] = useState([]);
-  useEffect(() => {
-    if (q.trim().length < 2 || !hasAdminToken()) { setRes([]); return; }
-    const t = setTimeout(() => api("admin/entidades", { method: "POST", admin: true, body: { lista: "", q } }).then((x) => setRes(x.filas.slice(0, 8))).catch(() => setRes([])), 300);
-    return () => clearTimeout(t);
-  }, [q]);
-  return (
-    <Card>
-      <h2 id="cargar" className="font-extrabold scroll-mt-24">Publicar un producto o servicio: ¿de quién es?</h2>
-      <div className="mt-2"><BotonTienda onElegir={(f) => { window.location.href = `/panel/mi-ficha/?id=${f.id}#productos`; }} /></div>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="O escribí el nombre del negocio, profesional o institución" className={`${campo} w-full mt-2`} />
-      {res.length > 0 && <div className="mt-2 grid gap-1.5">{res.map((f) => (
-        <a key={f.id} href={`/panel/mi-ficha/?id=${f.id}#productos`} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-celeste-600 text-sm flex justify-between gap-2">
-          <span className="min-w-0 truncate"><b>{f.nombre}</b> <span className="text-slate-500">· {f.zona || f.provincia || "sin zona"} · ficha {f.id}</span></span><span className="shrink-0 font-bold text-celeste-600">Cargar →</span>
-        </a>))}</div>}
-    </Card>
   );
 }
 

@@ -4,13 +4,13 @@ import { useState } from "react";
 import { MapPin, SlidersHorizontal } from "lucide-react";
 import { useT } from "../lib/i18n";
 
-// Barra para ordenar y filtrar, igual en todos los listados: más cerca, precio, localidad y rubro siempre a la vista.
-// El resto (children) queda detrás de «Más filtros». Precio y rubro aparecen solo si el listado los tiene.
+// Barra para ordenar y filtrar, igual en todos los listados: más cerca, precio, localidad, rubro y marca siempre a la vista.
+// El resto (children) queda detrás de «Más filtros». Precio, rubro y marca aparecen solo si el listado los tiene.
 const OTROS = [["relevancia", "Más relevantes"], ["puntuacion", "Mejor puntuados"], ["zona", "Por localidad"], ["az", "Por nombre (A-Z)"]];
 export const claseChip = (on) => `h-11 px-4 rounded-full text-sm font-bold border inline-flex items-center gap-1.5 ${on ? "bg-celeste border-celeste text-[#0B1A30]" : "border-celeste-600 text-celeste-600 dark:text-celeste"}`;
 export const claseSelect = "h-11 px-3 w-full sm:w-auto max-w-full min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold";
 
-export default function BarraOrden({ orden, cambiarOrden, conPrecio, localidad, setLocalidad, localidades, rubro = "", setRubro, rubros = [], entrega = "", setEntrega, aviso, activos = 0, otros = OTROS, children }) {
+export default function BarraOrden({ orden, cambiarOrden, conPrecio, localidad, setLocalidad, localidades, rubro = "", setRubro, rubros = [], marca = "", setMarca, marcas = [], entrega = "", setEntrega, aviso, activos = 0, otros = OTROS, children }) {
   const { t } = useT();
   const [abierta, setAbierta] = useState(false);
   const enOtros = otros.some(([k]) => k === orden) && orden !== "relevancia";
@@ -37,6 +37,12 @@ export default function BarraOrden({ orden, cambiarOrden, conPrecio, localidad, 
             {opciones(rubros, rubro).map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         )}
+        {setMarca && (marcas.length > 0 || marca) && (
+          <select value={marca} onChange={(e) => setMarca(e.target.value)} aria-label={t("Marca")} className={claseSelect}>
+            <option value="">{t("Marca: todas")}</option>
+            {opciones(marcas, marca).map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+        )}
         {setEntrega && (
           <select value={entrega} onChange={(e) => setEntrega(e.target.value)} aria-label={t("Cómo lo recibís")} className={claseSelect}>
             <option value="">{t("Entrega: todas")}</option>
@@ -44,7 +50,7 @@ export default function BarraOrden({ orden, cambiarOrden, conPrecio, localidad, 
             <option value="local">{t("En un local")}</option>
           </select>
         )}
-        <button type="button" onClick={() => setAbierta(!abierta)} aria-expanded={abierta} aria-controls="mas-filtros" className="h-11 px-4 rounded-xl text-sm font-bold border border-slate-300 dark:border-slate-700 inline-flex items-center justify-center gap-2">
+        <button type="button" onClick={() => setAbierta(!abierta)} aria-expanded={abierta} aria-controls="mas-filtros" className="max-sm:last:odd:col-span-2 h-11 px-4 rounded-xl text-sm font-bold border border-slate-300 dark:border-slate-700 inline-flex items-center justify-center gap-2">
           <SlidersHorizontal className="w-4 h-4" aria-hidden="true" /> {abierta ? t("Menos filtros") : t("Más filtros")}{n > 0 && ` (${n})`}
         </button>
       </div>

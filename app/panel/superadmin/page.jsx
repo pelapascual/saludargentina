@@ -5,7 +5,8 @@ import { SUPERADMIN_NAV as NAV } from "../../../lib/superadminNav";
 import { api, hasAdminToken } from "../../../lib/api";
 import AdminIngreso from "../../../components/AdminIngreso";
 import BaseDatosCard from "../../../components/BaseDatosCard";
-import DatosPruebaCard from "../../../components/DatosPruebaCard";
+import HuellaCard from "../../../components/HuellaCard";
+import EjemplosCard from "../../../components/EjemplosCard";
 import RepetidosCard from "../../../components/RepetidosCard";
 import PanelLayout, { Card } from "../../../components/PanelLayout";
 
@@ -74,11 +75,13 @@ export default function PanelSuperadmin() {
       )}
       {d && d.sin_mapa > 0 && <p className="text-sm text-slate-500 -mt-1">{fmt(d.sin_mapa)} fichas todavía no tienen ubicación en el mapa.</p>}
 
+      <HuellaCard admin />
+
       <details id="mantenimiento" className="scroll-mt-20" open={!!d && d.repetidos > 0}>
         <summary className="cursor-pointer text-xs font-extrabold tracking-wider uppercase text-slate-500">Sistema y mantenimiento</summary>
         <div className="grid lg:grid-cols-2 gap-5 items-start mt-4">
           <RepetidosCard />
-          <DatosPruebaCard />
+          <EjemplosCard />
           <BaseDatosCard />
         </div>
       </details>

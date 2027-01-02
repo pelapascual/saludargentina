@@ -40,7 +40,6 @@ export default function PanelLayout({ role, who, nav, title, action, enfocado, c
             {r.label}
           </Link>
         ))}
-        <span className="text-xs text-slate-500 self-center">Vista de ejemplo: los datos todavía no se guardan.</span>
       </div>}
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-wrap gap-6">
         {nav?.groups && <SideMenu groups={nav.groups} who={who} role={role} />}
@@ -120,7 +119,7 @@ export function Stat({ label, value, note }) {
 // Menú lateral agrupado (como el panel de inmoya): buscador arriba, grupos con
 // título y secciones en pastillas. En el celular se abre y cierra con "Menú".
 const ICONOS = {
-  Inicio: "🏠", Importar: "📥", "Editar datos": "✏️", Profesionales: "🩺", Instituciones: "🏥", Comercios: "🏪",
+  Inicio: "🏠", Estadísticas: "📊", Importar: "📥", "Editar datos": "✏️", Profesionales: "🩺", Instituciones: "🏥", Comercios: "🏪",
   Moderación: "🛡️", "Altas de profesionales": "🙋", "Pedidos para administrar": "🔑", Reseñas: "⭐", Destacados: "✨", Especialidades: "🏷️", Categorías: "🗂️", CRM: "👥", Cobros: "💵",
   "Planes y precios": "💎", Facturación: "🧾", "Portada y textos": "🖼️", "SEO y Google": "🔎", "Pop-ups": "🪟", Publicidad: "📣", "Zonas y mapa": "📍",
   "Farmacias de turno": "💊", "Actualizar sitio": "🔄", "Notificaciones push": "🔔", Mensajes: "✉️"
@@ -152,7 +151,7 @@ function SideMenu({ groups, who, role }) {
         <div className="flex flex-col gap-1.5">
           <span className="text-xs font-extrabold tracking-wider text-menta uppercase">+ Publicar</span>
           <div className="grid grid-cols-2 gap-1.5">
-            {[["Profesional", "/panel/superadmin/profesionales/?nuevo=profesional"], ["Institución", "/panel/superadmin/instituciones/?nuevo=hospital"], ["Farmacia", "/panel/superadmin/comercios/?nuevo=farmacia"], ["Negocio", "/panel/superadmin/comercios/?nuevo=otro"], ["Producto o servicio", "/panel/superadmin/productos/#cargar"]].map(([l, h], i) => (
+            {[["Profesional", "/panel/superadmin/profesionales/?nuevo=profesional"], ["Institución", "/panel/superadmin/instituciones/?nuevo=hospital"], ["Farmacia", "/panel/superadmin/comercios/?nuevo=farmacia"], ["Negocio", "/panel/superadmin/comercios/?nuevo=otro"], ["Producto o servicio", "/panel/cargar/"]].map(([l, h], i) => (
               <a key={l} href={h} className={`h-9 px-2 rounded-lg bg-menta text-noche text-[13px] font-extrabold flex items-center justify-center gap-1 ${i === 4 ? "col-span-2" : ""}`}>+ {l}</a>
             ))}
           </div>

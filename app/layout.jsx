@@ -2,9 +2,11 @@ import "./globals.css";
 import PwaRegister from "../components/PwaRegister";
 import RemediosAviso from "../components/RemediosAviso";
 import InstallBanner from "../components/InstallBanner";
+import PieLegal from "../components/PieLegal";
 import BottomBar from "../components/BottomBar";
 import PopUp from "../components/PopUp";
 import Consejo from "../components/Consejo";
+import GuiaBienvenida from "../components/GuiaBienvenida";
 import AdminBarra from "../components/AdminBarra";
 
 export const metadata = {
@@ -12,7 +14,7 @@ export const metadata = {
   description:
     "Encontrá profesionales, entidades, negocios de salud, farmacias de turno e insumos en Mendoza y toda Argentina.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg", apple: "/icon.svg" }
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" }
 };
 
 export const viewport = { themeColor: "#13213B" };
@@ -32,16 +34,19 @@ export default function RootLayout({ children }) {
           href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
           crossOrigin=""
         />
+        <script src="/medir.js" defer />
       </head>
       <body className="antialiased text-base bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
         <AdminBarra />
         {children}
+        <PieLegal />
         <BottomBar />
         <PwaRegister />
         <RemediosAviso />
         <InstallBanner />
         <PopUp />
         <Consejo />
+        <GuiaBienvenida />
       </body>
     </html>
   );

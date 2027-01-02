@@ -119,6 +119,7 @@ export default function ListaFichas({ lista, titulo, texto }) {
                 {Number(f.verificado) ? "Quitar verificado" : "Verificar"}
               </button>
               <a href={`/panel/superadmin/productos/?ficha=${f.id}`} className="h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center">Productos ({Number(f.productos) || 0})</a>
+              <a href={`/panel/cargar/?id=${f.id}`} className="h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold flex items-center">+ Producto o servicio</a>
               <a href={`/panel/mi-ficha/?id=${f.id}`} className="h-9 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold flex items-center">Editar</a>
             </div>
           </div>

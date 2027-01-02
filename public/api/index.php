@@ -3,18 +3,22 @@
 declare(strict_types=1);
 require __DIR__ . '/db.php';
 require __DIR__ . '/planes.php';
+require __DIR__ . '/ejemplos.php';
 require __DIR__ . '/push.php';
 require __DIR__ . '/avisos.php';
 require __DIR__ . '/ubicaciones.php';
 require __DIR__ . '/altas.php';
 require __DIR__ . '/lugares.php';
 require __DIR__ . '/direcciones.php';
+require __DIR__ . '/estadisticas.php';
+require __DIR__ . '/huella.php';
 register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de remedios
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
 const ADMIN_EMAIL_SHA256 = '53cfc1bbd9410ef9d1ffb7082d2a4a8870016d8b4e3a78d5109ea7a9a2623962';
 const SUBTIPOS_OK = ['hospital', 'clinica', 'salita', 'centro', 'vacunatorio', 'geriatrico', 'maternidad', 'consultorio', 'guardia', 'laboratorio', 'farmacia', 'optica', 'ortopedia', 'insumos', 'shopping'];
 
+const COL_MARCA = "TRIM(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.marca')), '')) COLLATE utf8mb4_unicode_ci"; // «comodin» y «Comodín» son la misma
 
 $r = $_GET['r'] ?? '';
 $m = $_SERVER['REQUEST_METHOD'];
@@ -27,12 +31,13 @@ switch ("$m $r") {
 
   // ---------- Directorio (público) ----------
   case 'GET directorio':
-    $ents = db()->query('SELECT * FROM entidades ORDER BY plan DESC, nombre')->fetchAll();
+    $ents = db()->query('SELECT * FROM entidades WHERE NOT ' . EJEMPLOS['entidades'] . ' ORDER BY plan DESC, nombre')->fetchAll();
     $ents = array_map(function ($e) {
       $e = ubicar($e);
       $d = $e['datos'] ? json_decode($e['datos'], true) : [];
       // El WhatsApp de un profesional sale a la web solo si aceptó mostrarlo en «Mi ficha»
       if ($e['tipo'] === 'profesional' && ($d['waPublico'] ?? null) !== true) unset($d['whatsapp']);
+      if (!empty($d['waOculto'])) unset($d['whatsapp'], $d['waReglas']); // el negocio apagó el botón: el número queda guardado, pero no sale a la web
       return array_merge($d ?: [], [
         'id' => (int)$e['id'], 'type' => $e['tipo'], 'subtipo' => $e['subtipo'], 'name' => $e['nombre'], 'category' => $e['categoria'],
         'matricula' => $e['matricula'], 'phone' => $e['telefono'], 'address' => $e['direccion'], 'zone' => $e['zona'],
@@ -45,11 +50,19 @@ switch ("$m $r") {
       return array_merge($d ?: [], ['id' => (int)$p['id'], 'name' => $p['nombre'], 'address' => $p['direccion'], 'area' => $p['zona'],
         'phone' => $p['telefono'], 'hours' => stripos((string)$p['horario'], 'turno') !== false ? '' : $p['horario'], // los turnos salen solo de turnos.json
         'lat' => $p['lat'] !== null ? (float)$p['lat'] : null, 'lng' => $p['lng'] !== null ? (float)$p['lng'] : null]);
-    }, db()->query('SELECT * FROM farmacias ORDER BY nombre')->fetchAll());
+    }, db()->query('SELECT * FROM farmacias WHERE NOT ' . EJEMPLOS['farmacias'] . ' ORDER BY nombre')->fetchAll());
     $prods = array_map(fn($p) => array_merge(json_decode((string)($p['datos'] ?? ''), true) ?: [], ['id' => (int)$p['id'], 'sku' => $p['sku'], 'name' => $p['nombre'], 'category' => $p['categoria'],
-      'price' => (float)$p['precio'], 'stock' => (int)$p['stock'], 'comercioId' => $p['comercio_id'] !== null ? (int)$p['comercio_id'] : null]), db()->query("SELECT * FROM productos WHERE estado = 'activo'")->fetchAll());
+      'price' => (float)$p['precio'], 'stock' => (int)$p['stock'], 'comercioId' => $p['comercio_id'] !== null ? (int)$p['comercio_id'] : null]), db()->query("SELECT * FROM productos WHERE estado = 'activo' AND NOT " . EJEMPLOS['productos'])->fetchAll());
+    // El número propio de un producto no sale si el botón está apagado, en el producto o en toda la ficha
+    $sinWa = array_flip(array_column(array_filter($ents, fn($e) => !empty($e['waOculto']) || $e['type'] === 'profesional'), 'id'));
+    foreach ($prods as &$p) if (!empty($p['sinWhatsapp']) || isset($sinWa[$p['comercioId'] ?? 0])) unset($p['whatsapp']);
+    unset($p);
     $esp = db()->query('SELECT nombre, rubro FROM especialidades ORDER BY nombre')->fetchAll();
-    out(['ok' => true, 'entities' => $ents, 'pharmacies' => $farm, 'products' => $prods, 'especialidades' => $esp, 'demo' => mostrar_demo(), 'demoEnBase' => (bool)(ajustes()['demo_en_base'] ?? false)]);
+    out(['ok' => true, 'entities' => $ents, 'pharmacies' => $farm, 'products' => $prods, 'especialidades' => $esp, 'demo' => false]);
+
+  // ---------- Estadísticas de visitas (estadisticas.php) ----------
+  case 'POST visita': medir_visita();
+  case 'GET admin/estadisticas': solo_admin(); ver_estadisticas();
 
   // ---------- Usuarios ----------
   case 'POST registro':
@@ -67,7 +80,10 @@ switch ("$m $r") {
   case 'POST ingresar':
     $b = body(); $email = strtolower(trim((string)($b['email'] ?? '')));
     $q = db()->prepare('SELECT * FROM usuarios WHERE email = ?'); $q->execute([$email]); $u = $q->fetch();
-    if (!$u || !password_verify((string)($b['password'] ?? ''), $u['pass_hash'])) { usleep(600000); fail('Mail o contraseña incorrectos', 401); }
+    if (!$u || !password_verify((string)($b['password'] ?? ''), $u['pass_hash'])) {
+      // El dueño del superadmin también entra por acá, con su mail y la contraseña del panel
+      if (es_mail_admin($email) && clave_admin_ok((string)($b['password'] ?? ''))) { instalar_tablas(); out(['ok' => true, 'superadmin' => true, 'token' => nueva_sesion(null, 'superadmin')]); }
+      usleep(600000); fail('Mail o contraseña incorrectos', 401); }
     out(['ok' => true, 'token' => nueva_sesion((int)$u['id'], $u['rol']), 'usuario' => ['id' => (int)$u['id'], 'nombre' => $u['nombre'], 'email' => $u['email'], 'rol' => $u['rol']]]);
 
   case 'GET yo':
@@ -76,15 +92,17 @@ switch ("$m $r") {
   case 'POST salir':
     db()->prepare('DELETE FROM sesiones WHERE token_hash = ?')->execute([hash('sha256', token())]); out(['ok' => true]);
 
+  // ---------- Ingreso opcional con huella, cara o PIN del dispositivo (huella.php) ----------
+  case 'GET huella/mias': huella_mias();
+  case 'POST huella/activar-opciones': huella_activar_opciones();
+  case 'POST huella/activar': huella_activar();
+  case 'POST huella/quitar': huella_quitar();
+  case 'POST huella/entrar-opciones': huella_entrar_opciones();
+  case 'POST huella/entrar': huella_entrar();
+
   // ---------- Superadmin ----------
   case 'POST admin/ingresar':
-    global $CFG;
-    $b = body();
-    $h = hash('sha256', (string)($b['password'] ?? ''));
-    $sec = strtolower(trim((string)($CFG['admin_sha256'] ?? ''))); // sin espacios ni saltos de línea pegados de más
-    $okSecreto = $sec !== '' && hash_equals($sec, $h);
-    $nueva = clave_admin_guardada(); // la que se puso con "Olvidé la contraseña"
-    if (!$okSecreto && !($nueva && hash_equals($nueva, $h))) { usleep(800000); fail('Contraseña incorrecta', 401); }
+    if (!clave_admin_ok((string)(body()['password'] ?? ''))) { usleep(800000); fail('Contraseña incorrecta', 401); }
     instalar_tablas(); // la primera vez crea las tablas (incluida la de sesiones)
     out(['ok' => true, 'token' => nueva_sesion(null, 'superadmin')]);
 
@@ -113,20 +131,10 @@ switch ("$m $r") {
     admin_clave_nueva(strtolower(trim((string)($b['email'] ?? ''))), preg_replace('/\D/', '', (string)($b['codigo'] ?? '')), (string)($b['password'] ?? ''));
 
   case 'POST admin/instalar':
-    // Crea las tablas si no existen y, si el directorio está vacío, carga los datos de ejemplo que manda el sitio.
+    // Crea las tablas que falten. No carga ni toca datos.
     solo_admin();
     instalar_tablas();
-    $vacio = (int)db()->query('SELECT COUNT(*) FROM entidades')->fetchColumn() === 0;
-    $n = 0;
-    if ($vacio) { $seed = body(); $n = importar('entidades', $seed['entities'] ?? []) + importar('farmacias', $seed['pharmacies'] ?? []) + importar('productos', $seed['products'] ?? []); }
-    out(['ok' => true, 'cargados' => $n]);
-
-  case 'POST admin/demo':
-    // Mostrar u ocultar para todos los datos de prueba que vienen con el sitio
-    solo_admin();
-    $mostrar = (bool)(body()['mostrar'] ?? false);
-    guardar_ajuste('demo', $mostrar);
-    out(['ok' => true, 'demo' => $mostrar]);
+    out(['ok' => true]);
 
   // ---------- Listas del superadmin: profesionales, instituciones, comercios ----------
   case 'POST admin/entidades':
@@ -149,51 +157,20 @@ switch ("$m $r") {
     $z = db()->query("SELECT zona, COUNT(*) n FROM entidades WHERE $base AND zona <> '' GROUP BY zona ORDER BY zona");
     out(['ok' => true, 'total' => (int)$c->fetchColumn(), 'por_pagina' => $por, 'filas' => $filas, 'zonas' => $z->fetchAll()]);
 
-  case 'POST admin/demo-a-base':
-    // Copia los datos de prueba del sitio a la base, así se pueden editar como cualquier ficha. Se hace una sola vez.
+  // ---------- Fichas de ejemplo que quedaron en la base (el sitio no las muestra) ----------
+  case 'GET admin/ejemplos':
     solo_admin();
-    if (ajustes()['demo_en_base'] ?? false) fail('Los datos de prueba ya están en la base');
-    $b = body(); $map = []; $mapF = [];
-    $ins = db()->prepare('INSERT INTO entidades (tipo, subtipo, nombre, categoria, matricula, telefono, direccion, zona, provincia, lat, lng, plan, verificado, datos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,0,?)');
-    $s = fn($v, $n = 190) => $v === null || $v === '' ? null : mb_substr(trim((string)$v), 0, $n);
-    $quitar = ['id', 'type', 'subtipo', 'name', 'category', 'matricula', 'phone', 'address', 'zone', 'provincia', 'lat', 'lng', 'plan', 'verificado'];
-    foreach (array_slice((array)($b['entities'] ?? []), 0, 500) as $e) {
-      if (!is_array($e) || empty($e['demo']) || empty($e['name'])) continue;
-      $tipo = in_array($e['type'] ?? '', ['profesional', 'centro', 'comerciante', 'servicio'], true) ? $e['type'] : 'centro';
-      $sub = in_array($e['subtipo'] ?? '', SUBTIPOS_OK, true) ? $e['subtipo'] : null;
-      $d = array_diff_key($e, array_flip($quitar)); $d['demo'] = true; $d['demo_id'] = $e['id'];
-      $ins->execute([$tipo, $sub, $s($e['name']), $s($e['category'] ?? ''), $s($e['matricula'] ?? '', 60), $s($e['phone'] ?? '', 60), $s($e['address'] ?? '', 255), $s($e['zone'] ?? '', 120),
-        $s($e['provincia'] ?? 'Mendoza', 60), is_numeric($e['lat'] ?? null) ? (float)$e['lat'] : null, is_numeric($e['lng'] ?? null) ? (float)$e['lng'] : null,
-        isset(PLANES[$e['plan'] ?? '']) ? $e['plan'] : 'Pro', json_encode($d, JSON_UNESCAPED_UNICODE)]);
-      $map[(int)$e['id']] = (int)db()->lastInsertId();
-    }
-    // Las farmacias de prueba pasan a ser fichas de comercio tipo farmacia (con sus productos)
-    foreach (array_slice((array)($b['pharmacies'] ?? []), 0, 200) as $p) {
-      if (!is_array($p) || empty($p['demo']) || empty($p['name'])) continue;
-      $d = array_diff_key($p, array_flip(['id', 'name', 'address', 'area', 'zone', 'phone', 'lat', 'lng'])); $d['demo'] = true; $d['demo_id'] = 'f' . $p['id'];
-      $ins->execute(['comerciante', 'farmacia', $s($p['name']), 'Farmacia', null, $s($p['phone'] ?? '', 60), $s($p['address'] ?? '', 255), $s($p['area'] ?? ($p['zone'] ?? ''), 120), 'Mendoza',
-        is_numeric($p['lat'] ?? null) ? (float)$p['lat'] : null, is_numeric($p['lng'] ?? null) ? (float)$p['lng'] : null, 'Pro', json_encode($d, JSON_UNESCAPED_UNICODE)]);
-      $mapF[(int)$p['id']] = (int)db()->lastInsertId();
-    }
-    $insP = db()->prepare('INSERT INTO productos (nombre, categoria, precio, stock, datos, comercio_id) VALUES (?,?,?,?,?,?)'); $np = 0;
-    foreach (array_slice((array)($b['products'] ?? []), 0, 1000) as $p) {
-      if (!is_array($p) || empty($p['demo']) || empty($p['name'])) continue;
-      $cid = isset($p['farmaciaId']) ? ($mapF[(int)$p['farmaciaId']] ?? null) : ($map[(int)($p['comercioId'] ?? 0)] ?? null);
-      if (!$cid) continue;
-      $d = array_diff_key($p, array_flip(['id', 'name', 'category', 'price', 'stock', 'comercioId', 'farmaciaId'])); $d['demo'] = true;
-      $insP->execute([$s($p['name']), $s($p['category'] ?? '', 120), max(0, (float)($p['price'] ?? 0)), max(0, (int)($p['stock'] ?? 0)), json_encode($d, JSON_UNESCAPED_UNICODE), $cid]); $np++;
-    }
-    guardar_ajuste('demo_en_base', true);
-    out(['ok' => true, 'fichas' => count($map) + count($mapF), 'productos' => $np]);
+    out(['ok' => true, 'ejemplos' => listar_ejemplos()]);
 
-  case 'POST admin/demo-borrar':
-    // Borra de la base los datos de prueba copiados (fichas y sus productos). No toca nada real.
+  case 'POST admin/ejemplos-borrar':
+    // Borra para siempre los que se eligieron en la lista, y solo si siguen siendo de ejemplo
     solo_admin();
-    db()->exec("DELETE p FROM productos p JOIN entidades e ON e.id = p.comercio_id WHERE JSON_UNQUOTE(JSON_EXTRACT(e.datos, '$.demo')) = 'true'");
-    db()->exec("DELETE FROM productos WHERE JSON_UNQUOTE(JSON_EXTRACT(datos, '$.demo')) = 'true'");
-    $n = db()->exec("DELETE FROM entidades WHERE JSON_UNQUOTE(JSON_EXTRACT(datos, '$.demo')) = 'true'");
-    guardar_ajuste('demo_en_base', false);
-    out(['ok' => true, 'borradas' => (int)$n]);
+    $n = 0;
+    foreach ((array)(body()['claves'] ?? []) as $clave) {
+      if (!preg_match('/^(entidades|farmacias|productos)-(\d{1,9})$/', (string)$clave, $c)) continue;
+      $n += (int)db()->exec("DELETE FROM {$c[1]} WHERE id = " . (int)$c[2] . ' AND ' . EJEMPLOS[$c[1]]);
+    }
+    out(['ok' => true, 'borrados' => $n]);
 
   case 'POST mi/producto-foto':
     // Foto de un producto o servicio: se guarda en /uploads/{ficha}/ y devuelve la dirección para el campo "foto".
@@ -255,7 +232,7 @@ switch ("$m $r") {
     $cat = trim(is_scalar($b['categoria'] ?? null) ? (string)$b['categoria'] : ''); // «Adultos mayores» trae también «Adultos mayores / Apósitos»
     if ($cat === '-') $w[] = "COALESCE(p.categoria, '') = ''"; elseif ($cat !== '') { $w[] = '(p.categoria = ? OR p.categoria LIKE ?)'; array_push($a, $cat, addcslashes($cat, '%_\\') . ' / %'); }
     $marca = trim(is_scalar($b['marca'] ?? null) ? (string)$b['marca'] : '');
-    $colMarca = "TRIM(COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.marca')), '')) COLLATE utf8mb4_unicode_ci"; // «comodin» y «Comodín» son la misma
+    $colMarca = COL_MARCA;
     if ($marca === '-') $w[] = "$colMarca = ''"; elseif ($marca !== '') { $w[] = "$colMarca = ?"; $a[] = $marca; }
     if (in_array($b['tipo'] ?? '', ['producto', 'servicio'], true)) { $w[] = "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(p.datos, '$.tipo')), 'producto') = ?"; $a[] = $b['tipo']; }
     if (in_array($b['estado'] ?? '', ['activo', 'pausado'], true)) { $w[] = 'p.estado = ?'; $a[] = $b['estado']; }
@@ -674,6 +651,8 @@ switch ("$m $r") {
     foreach (['bio' => 3000, 'web' => 255, 'instagram' => 120, 'email' => 190, 'whatsapp' => 40, 'facebook' => 190, 'linkedin' => 255] as $k => $n) if (isset($c[$k])) $d[$k] = mb_substr(trim((string)$c[$k]), 0, $n);
     // Mostrar el WhatsApp lo acepta solo quien administra la ficha. Si el superadmin cambia el número, hay que aceptar de nuevo.
     if (!$admin && isset($c['waPublico'])) $d['waPublico'] = $c['waPublico'] === true;
+    if (isset($c['waOculto'])) $d['waOculto'] = $c['waOculto'] === true;
+    if (isset($c['waReglas']) && is_array($c['waReglas'])) $d['waReglas'] = $e['tipo'] === 'profesional' ? [] : wa_reglas_limpias($c['waReglas']);
     if ($admin && (string)($d['whatsapp'] ?? '') !== $waAntes) $d['waPublico'] = false;
     foreach (['servicios', 'tags', 'insurances', 'mediosPago'] as $k) if (isset($c[$k]) && is_array($c[$k])) $d[$k] = array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter($c[$k], 'is_scalar')), 0, 60));
     if (isset($c['venta']) && is_array($c['venta'])) {
@@ -756,7 +735,11 @@ switch ("$m $r") {
     $nombre = mb_substr(trim((string)($p['name'] ?? '')), 0, 190); if ($nombre === '') fail('Poné un nombre');
     $extra = ['tipo' => ($p['tipo'] ?? '') === 'servicio' ? 'servicio' : 'producto'];
     foreach (ATRIBUTOS_PRODUCTO as $k => $n) if (isset($p[$k]) && is_scalar($p[$k]) && trim((string)$p[$k]) !== '') $extra[$k] = mb_substr(trim((string)$p[$k]), 0, $n);
-    foreach (['cubreObraSocial', 'bajoReceta', 'envio', 'retiro'] as $k) if (!empty($p[$k])) $extra[$k] = true;
+    foreach (['cubreObraSocial', 'bajoReceta', 'envio', 'retiro', 'sinWhatsapp'] as $k) if (!empty($p[$k])) $extra[$k] = true;
+    if (is_scalar($p['whatsapp'] ?? null) && trim((string)$p['whatsapp']) !== '') $extra['whatsapp'] = mb_substr(trim((string)$p['whatsapp']), 0, 40); // número propio; sin él va el del negocio
+    // «foto» sigue siendo la portada; «fotos» se guarda solo si hay más de una
+    if ($fotos = fotos_producto($p['fotos'] ?? null)) { $extra['foto'] = $fotos[0]; if (count($fotos) > 1) $extra['fotos'] = $fotos; }
+    if ($otros = otros_datos($p['atributos'] ?? null)) $extra['atributos'] = $otros;
     if (isset($extra['link']) && ($extra['link'] = link_web($extra['link'])) === '') fail('Revisá el link para comprar');
     if (isset($p['precioAnterior']) && is_numeric($p['precioAnterior']) && (float)$p['precioAnterior'] > 0) $extra['precioAnterior'] = (float)$p['precioAnterior'];
     $vals = [$nombre, mb_substr((string)($p['category'] ?? ''), 0, 120), max(0, (float)($p['price'] ?? 0)), max(0, (int)($p['stock'] ?? 0)),
@@ -847,6 +830,47 @@ switch ("$m $r") {
     solo_admin();
     $rows = db()->query("SELECT DISTINCT categoria, JSON_UNQUOTE(JSON_EXTRACT(datos, '$.tipo')) AS tipo FROM productos WHERE categoria IS NOT NULL AND categoria <> ''")->fetchAll();
     out(['ok' => true, 'filas' => array_map(fn($r) => ['tipo' => $r['tipo'] === 'servicio' ? 'servicio' : 'producto', 'valor' => $r['categoria']], $rows)]);
+
+  // ---------- Marcas: las que se agregan en el superadmin más las que ya usan los productos ----------
+  case 'GET marcas':
+    // Nombres para sugerir al cargar un producto (público)
+    tabla_marcas(); $col = COL_MARCA;
+    out(['ok' => true, 'marcas' => db()->query("SELECT nombre FROM marcas UNION SELECT DISTINCT $col FROM productos p WHERE p.estado = 'activo' AND $col <> '' ORDER BY 1")->fetchAll(PDO::FETCH_COLUMN)]);
+
+  case 'GET admin/marcas':
+    // «usadas» va con cada forma en que está escrita: la pantalla junta «comodin» y «Comodín»
+    solo_admin(); tabla_marcas(); $col = COL_MARCA . ' COLLATE utf8mb4_bin';
+    $usadas = db()->query("SELECT $col marca, COUNT(*) n FROM productos p GROUP BY 1 HAVING marca <> '' ORDER BY 1")->fetchAll();
+    out(['ok' => true, 'guardadas' => db()->query('SELECT nombre FROM marcas ORDER BY nombre')->fetchAll(PDO::FETCH_COLUMN),
+      'usadas' => array_map(fn($m) => ['marca' => $m['marca'], 'n' => (int)$m['n']], $usadas)]);
+
+  case 'POST admin/marca':
+    // Sin «formas» agrega una marca. Con «formas» (cómo está escrita hoy) le cambia el nombre en todos sus productos.
+    solo_admin(); tabla_marcas();
+    $b = body(); $nombre = trim(preg_replace('/\s+/u', ' ', is_scalar($b['nombre'] ?? null) ? (string)$b['nombre'] : '') ?? '');
+    if (!preg_match('/[\p{L}\p{N}]/u', $nombre)) fail('Escribí el nombre de la marca');
+    if (mb_strlen($nombre) > ATRIBUTOS_PRODUCTO['marca']) fail('El nombre puede tener hasta ' . ATRIBUTOS_PRODUCTO['marca'] . ' letras');
+    $formas = formas_marca($b); $n = 0;
+    db()->beginTransaction();
+    if ($formas) {
+      $en = implode(',', array_fill(0, count($formas), '?'));
+      $u = db()->prepare("UPDATE productos p SET p.datos = JSON_SET(p.datos, '$.marca', ?) WHERE " . COL_MARCA . " IN ($en)");
+      $u->execute([$nombre, ...$formas]); $n = $u->rowCount();
+      db()->prepare("DELETE FROM marcas WHERE nombre IN ($en)")->execute($formas);
+    }
+    db()->prepare('INSERT INTO marcas (nombre) VALUES (?) ON DUPLICATE KEY UPDATE nombre = VALUES(nombre)')->execute([$nombre]);
+    db()->commit();
+    out(['ok' => true, 'productos' => $n]);
+
+  case 'POST admin/marca-borrar':
+    // Solo las que no tienen productos
+    solo_admin(); tabla_marcas();
+    $formas = formas_marca(body()); if (!$formas) fail('Falta la marca');
+    $en = implode(',', array_fill(0, count($formas), '?'));
+    $q = db()->prepare('SELECT COUNT(*) FROM productos p WHERE ' . COL_MARCA . " IN ($en)"); $q->execute($formas);
+    if ((int)$q->fetchColumn()) fail('Esa marca tiene productos: no se puede borrar', 409);
+    db()->prepare("DELETE FROM marcas WHERE nombre IN ($en)")->execute($formas);
+    out(['ok' => true]);
 
   // ---------- Inicio del superadmin: números reales en una sola llamada ----------
   case 'GET admin/resumen':
@@ -992,7 +1016,7 @@ switch ("$m $r") {
     db()->prepare('UPDATE usuarios SET pass_hash = ? WHERE email = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $email]);
     db()->prepare('UPDATE claves_codigos SET usado = 1 WHERE email = ?')->execute([$email]);
     $u = db()->prepare('SELECT id FROM usuarios WHERE email = ?'); $u->execute([$email]); $uid = $u->fetchColumn();
-    if ($uid) db()->prepare('DELETE FROM sesiones WHERE usuario_id = ?')->execute([(int)$uid]);
+    if ($uid) { db()->prepare('DELETE FROM sesiones WHERE usuario_id = ?')->execute([(int)$uid]); borrar_huellas((int)$uid); }
     out(['ok' => true]);
 
   default:
@@ -1032,6 +1056,7 @@ function admin_clave_nueva(string $email, string $codigo, string $pass): void {
   db()->exec('CREATE TABLE IF NOT EXISTS ajustes_privados (k VARCHAR(40) PRIMARY KEY, v TEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
   db()->prepare('REPLACE INTO ajustes_privados (k, v) VALUES (?, ?)')->execute(['admin_sha256', hash('sha256', $pass)]);
   db()->exec("DELETE FROM sesiones WHERE rol = 'superadmin'"); // cierra las sesiones viejas
+  borrar_huellas(null);
   out(['ok' => true, 'token' => nueva_sesion(null, 'superadmin')]);
 }
 function tabla_resenas(): void {
@@ -1040,8 +1065,23 @@ function tabla_resenas(): void {
 function tabla_categorias(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS categorias (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, tipo VARCHAR(20) NOT NULL, cat VARCHAR(120) NOT NULL, sub VARCHAR(120) NOT NULL DEFAULT '', UNIQUE KEY tipo_cat_sub (tipo, cat, sub)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 }
+function tabla_marcas(): void {
+  db()->exec("CREATE TABLE IF NOT EXISTS marcas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, nombre VARCHAR(80) NOT NULL, UNIQUE KEY nombre (nombre)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+// Las formas en que está escrita una marca, como las manda la pantalla de Marcas
+function formas_marca(array $b): array {
+  $f = array_map('trim', array_filter((array)($b['formas'] ?? []), 'is_string'));
+  return array_slice(array_values(array_unique(array_filter($f, fn($x) => $x !== ''))), 0, 200);
+}
 function tabla_claves_codigos(): void {
   db()->exec("CREATE TABLE IF NOT EXISTS claves_codigos (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(190) NOT NULL, code_hash CHAR(64) NOT NULL, expira DATETIME NOT NULL, intentos INT NOT NULL DEFAULT 0, usado TINYINT NOT NULL DEFAULT 0, INDEX (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+function clave_admin_ok(string $pass): bool {
+  global $CFG;
+  $h = hash('sha256', $pass);
+  $sec = strtolower(trim((string)($CFG['admin_sha256'] ?? ''))); // sin espacios ni saltos de línea pegados de más
+  $nueva = clave_admin_guardada(); // la que se puso con "Olvidé la contraseña"
+  return ($sec !== '' && hash_equals($sec, $h)) || ($nueva && hash_equals($nueva, $h));
 }
 function clave_admin_guardada(): ?string {
   try { $v = db()->query("SELECT v FROM ajustes_privados WHERE k = 'admin_sha256'")->fetchColumn(); return $v ? (string)$v : null; }
@@ -1049,7 +1089,6 @@ function clave_admin_guardada(): ?string {
 }
 function ajustes(): array { $f = __DIR__ . '/ajustes.json'; return is_file($f) ? (json_decode((string)file_get_contents($f), true) ?: []) : []; }
 function guardar_ajuste(string $k, $v): void { $a = ajustes(); $a[$k] = $v; file_put_contents(__DIR__ . '/ajustes.json', json_encode($a)); }
-function mostrar_demo(): bool { return (bool)(ajustes()['demo'] ?? true); }
 
 function clave_producto(array $p): string { return ($p['sku'] ?? '') !== '' && $p['sku'] !== null ? 's:' . mb_strtolower($p['sku']) : 'n:' . mb_strtolower(trim((string)$p['nombre'])); }
 
@@ -1074,6 +1113,14 @@ function ent_front(array $e): array {
     'provincia' => $e['provincia'], 'lat' => $e['lat'] !== null ? (float)$e['lat'] : null, 'lng' => $e['lng'] !== null ? (float)$e['lng'] : null,
     'plan' => $e['plan'], 'verificado' => (bool)$e['verificado'],
   ]);
+}
+
+function listar_ejemplos(): array {
+  $l = [];
+  foreach (['entidades' => ['Ficha', 'direccion'], 'farmacias' => ['Farmacia', 'direccion'], 'productos' => ['Producto', 'categoria']] as $tabla => [$que, $detalle])
+    foreach (db()->query("SELECT id, nombre, $detalle detalle FROM $tabla WHERE " . EJEMPLOS[$tabla] . ' ORDER BY id') as $r)
+      $l[] = ['clave' => "$tabla-{$r['id']}", 'que' => $que, 'nombre' => $r['nombre'], 'detalle' => $r['detalle']];
+  return $l;
 }
 
 function contar_repetidos(): int {

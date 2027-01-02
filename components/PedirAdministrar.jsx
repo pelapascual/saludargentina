@@ -45,7 +45,7 @@ export default function PedirAdministrar({ ficha, nombre }) {
           <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
             <button disabled={enviando} className="h-11 px-5 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche font-bold text-sm disabled:opacity-60">{enviando ? "Enviando..." : "Enviar pedido"}</button>
             <button type="button" onClick={() => setOpen(false)} className="h-11 px-3 text-sm font-bold text-slate-500">Cancelar</button>
-            <span className="text-xs text-slate-500">Usamos tus datos solo para verificar que sos responsable de este lugar.</span>
+            <span className="text-xs text-slate-500">Usamos tus datos solo para verificar que sos responsable de este lugar. <a href="/privacidad/" target="_blank" className="underline">Política de privacidad</a>.</span>
           </div>
           {estado && <p className="sm:col-span-2 text-sm font-bold text-red-600">{estado}</p>}
         </form>

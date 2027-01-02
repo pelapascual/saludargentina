@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { seccionDe, COLORES_POPUP } from "../lib/popups";
+import { trasGuia } from "../lib/guia";
 
 const KEY = "sa_popups_vistos";
 
@@ -32,7 +33,7 @@ export default function PopUp() {
     if (/^\/(panel|admin|clave|sumate)/.test(path)) return;
     const sec = seccionDe(path);
     let t;
-    fetch("/api/?r=popups").then((r) => r.json()).then((r) => {
+    const cancelar = trasGuia(() => fetch("/api/?r=popups").then((r) => r.json()).then((r) => {
       let vistos = {}; try { vistos = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch {}
       const hoy = new Date().toISOString().slice(0, 10);
       const elegido = (r.popups || []).find((x) => {
@@ -45,8 +46,8 @@ export default function PopUp() {
         return true;
       });
       if (elegido) t = setTimeout(() => setP(elegido), Math.max(0, Number(elegido.demora) || 0) * 1000);
-    }).catch(() => {});
-    return () => clearTimeout(t);
+    }).catch(() => {}));
+    return () => { cancelar(); clearTimeout(t); };
   }, []);
   useEffect(() => {
     if (!p) return;

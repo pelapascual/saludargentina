@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Upload, Download, Crop, Plus, Store } from "lucide-react";
+import { Upload, Download, Crop, Plus } from "lucide-react";
 import { Card } from "../../../../components/PanelLayout";
+import { ElegirFicha } from "../../../../components/ElegirFicha";
 import CategoriaSelect from "../../../../components/CategoriaSelect";
-import { api, hasAdminToken, subirFotoProducto } from "../../../../lib/api";
+import ListaMarcas, { ID_MARCAS } from "../../../../components/ListaMarcas";
+import { api, subirFotoProducto } from "../../../../lib/api";
 import { CAMPOS, filasAProductos, leerPlanilla } from "../../../../lib/leerProductos";
 import { abrirPDF, leerPagina, recortar } from "../../../../lib/leerPDF";
 
@@ -14,46 +16,6 @@ const btn = "h-9 px-3 rounded-xl border border-slate-300 dark:border-slate-700 t
 const lleno = "h-10 px-4 rounded-xl bg-noche text-white dark:bg-menta dark:text-noche text-sm font-bold disabled:opacity-60";
 const clave = (n) => String(n || "").trim().toLowerCase();
 const VISIBLES = 200;
-
-// Los productos que no son de ningún negocio van a la tienda de Salud Argentina.
-export function BotonTienda({ onElegir }) {
-  const [msg, setMsg] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-  const elegir = async () => {
-    setOcupado(true); setMsg("");
-    try { onElegir((await api("admin/tienda-propia", { method: "POST", admin: true, body: {} })).ficha); } catch (x) { setMsg(x.message); setOcupado(false); }
-  };
-  return (
-    <>
-      <button type="button" disabled={ocupado} onClick={elegir} className={`${btn} disabled:opacity-60`}><Store className="w-4 h-4" /> Tienda de Salud Argentina</button>
-      {msg && <p role="status" className="text-sm font-bold">{msg}</p>}
-    </>
-  );
-}
-
-// Elegir a qué ficha van los productos: la tienda propia o un negocio, buscado por nombre o por número.
-export function ElegirFicha({ value, onChange }) {
-  const [q, setQ] = useState("");
-  const [res, setRes] = useState([]);
-  useEffect(() => {
-    if (q.trim().length < 2 || !hasAdminToken()) { setRes([]); return; }
-    const t = setTimeout(() => api("admin/entidades", { method: "POST", admin: true, body: { lista: "", q } }).then((x) => setRes(x.filas.slice(0, 6))).catch(() => setRes([])), 300);
-    return () => clearTimeout(t);
-  }, [q]);
-  if (value) return (
-    <div className="text-sm">
-      <p>Van a la ficha <b>{value.nombre}</b> (nº {value.id}) <button onClick={() => onChange(null)} className="ml-2 font-bold text-celeste-600 hover:underline">Cambiar</button></p>
-      {value.sinContacto && <p className="mt-1">La tienda todavía no tiene WhatsApp ni teléfono, así que nadie puede consultar por los productos. <a href={`/panel/mi-ficha/?id=${value.id}`} target="_blank" rel="noopener noreferrer" className="font-bold text-celeste-600 hover:underline">Cargar el WhatsApp</a></p>}
-    </div>
-  );
-  return (
-    <div className="grid gap-2 justify-items-start">
-      <BotonTienda onElegir={onChange} />
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="O escribí el nombre del negocio o profesional" className={`${campo} w-full`} />
-      {res.length > 0 && <div className="w-full grid gap-1">{res.map((f) => <button key={f.id} onClick={() => { onChange(f); setQ(""); }} className="text-left px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-celeste-600 text-sm truncate"><b>{f.nombre}</b> <span className="text-slate-500">· {f.zona || f.provincia || "sin zona"} · nº {f.id}</span></button>)}</div>}
-    </div>
-  );
-}
 
 // La página del PDF para marcar una foto: se arrastra un cuadro alrededor del producto.
 function MarcarFoto({ hojas, inicial, onListo, onCerrar }) {
@@ -158,9 +120,10 @@ function Revisar({ filas, setFilas, onListo, editable = false, hojas = [] }) {
           <button type="button" onClick={() => setFilas((fs) => fs.map((f) => ({ ...f, usar: false })))} className={btn}>Destildar todos</button>
           {editable && <button type="button" onClick={agregar} className={btn}><Plus className="w-4 h-4" /> Agregar un producto</button>}
         </div>
+        {editable && <ListaMarcas />}
         {editable && (
           <div className="grid sm:grid-cols-3 gap-2 items-end">
-            <label className="flex flex-col gap-1 text-xs font-bold text-slate-500">Marca de los que no tienen<input value={marca} onChange={(e) => setMarca(e.target.value)} className={chico} /></label>
+            <label className="flex flex-col gap-1 text-xs font-bold text-slate-500">Marca de los que no tienen<input list={ID_MARCAS} value={marca} onChange={(e) => setMarca(e.target.value)} className={chico} /></label>
             <CategoriaSelect tipo="producto" valor={categoria} onChange={setCategoria} className={chico} />
           </div>
         )}
@@ -190,7 +153,7 @@ function Revisar({ filas, setFilas, onListo, editable = false, hojas = [] }) {
                   <summary className="cursor-pointer text-xs text-slate-500">{f.categoria || categoria || "Sin categoría"}{f.ficha ? ` · ficha ${f.ficha}` : ""} · <b className="text-celeste-600">Editar más datos</b></summary>
                   <div className="grid grid-cols-2 gap-2 mt-2">
                     <CategoriaSelect tipo={f.tipo === "servicio" ? "servicio" : "producto"} valor={f.categoria || ""} onChange={(v) => cambiar(i, { categoria: v })} className={chico} />
-                    {["marca", "presentacion", "talle", "codigo"].map((k) => <input key={k} value={f[k] || ""} onChange={(e) => cambiar(i, { [k]: e.target.value })} placeholder={CAMPOS[k][0]} aria-label={CAMPOS[k][0]} className={chico} />)}
+                    {["marca", "presentacion", "talle", "codigo"].map((k) => <input key={k} list={k === "marca" ? ID_MARCAS : undefined} value={f[k] || ""} onChange={(e) => cambiar(i, { [k]: e.target.value })} placeholder={CAMPOS[k][0]} aria-label={CAMPOS[k][0]} className={chico} />)}
                     <textarea value={f.descripcion || ""} onChange={(e) => cambiar(i, { descripcion: e.target.value })} rows={2} placeholder="Descripción" aria-label="Descripción" className={`${chico} h-auto py-1.5 col-span-2`} />
                     {f.recorte && <button type="button" onClick={() => cambiar(i, { recorte: null })} className={`${btn} justify-self-start`}>Quitar la foto</button>}
                   </div>

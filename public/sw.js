@@ -1,7 +1,9 @@
 // Service worker de Salud Argentina: caché básica para uso sin conexión y notificaciones push.
-const CACHE = "salud-ar-v3";
+const CACHE = "salud-ar-v4";
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/icon.svg", "/manifest.webmanifest"])));
+  // La API va directo a la red. Si pasa por acá, lo que se manda al cerrar una página (el tiempo de estadía) se pierde.
+  try { e.waitUntil(e.addRoutes?.({ condition: { urlPattern: new URLPattern({ pathname: "/api/*" }) }, source: "network" })?.catch(() => {})); } catch {}
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/", "/icon.svg", "/logo.svg", "/manifest.webmanifest"])));
   self.skipWaiting();
 });
 self.addEventListener("activate", (e) => e.waitUntil(

@@ -66,7 +66,7 @@ export default function Profesionales() {
       <div className="bg-noche pb-6">
         <form onSubmit={(e) => e.preventDefault()} className="max-w-7xl mx-auto px-5 sm:px-8 grid md:grid-cols-[2fr_1.2fr] gap-2">
           <label className={field}><Search className="w-4 h-4 text-slate-500" /><span className="sr-only">Especialidad o nombre</span>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Especialidad, tratamiento o nombre" className="w-full outline-none bg-transparent" /></label>
+            <input data-medir-busqueda value={q} onChange={(e) => setQ(e.target.value)} placeholder="Especialidad, tratamiento o nombre" className="w-full outline-none bg-transparent" /></label>
           <label className={field}><ShieldCheck className="w-4 h-4 text-slate-500" /><span className="sr-only">Obra social</span>
             <select value={obra} onChange={(e) => setObra(e.target.value)} className="w-full outline-none bg-transparent">
               <option value="">Obra social o prepaga</option>{OBRAS.map((o) => <option key={o}>{o}</option>)}
@@ -122,7 +122,9 @@ export default function Profesionales() {
             </article>
           ))}
           </div>
-          {lista.length === 0 && <p className="text-slate-500">No hay profesionales con esos filtros. Probá sacar alguno.</p>}
+          {lista.length === 0 && ((data.entities || []).some((e) => e.type === "profesional")
+            ? <p className="text-slate-500">No hay profesionales con esos filtros. Probá sacar alguno.</p>
+            : <p className="text-slate-500">Todavía no hay profesionales cargados acá. ¿Sos uno? <a href="/sumate/" className="font-bold underline">Sumate gratis</a>.</p>)}
         </main>
       </div>
     </div>
