@@ -6,6 +6,7 @@ import PieLegal from "../components/PieLegal";
 import BottomBar from "../components/BottomBar";
 import PopUp from "../components/PopUp";
 import Consejo from "../components/Consejo";
+import GuiaBienvenida from "../components/GuiaBienvenida";
 import AdminBarra from "../components/AdminBarra";
 
 export const metadata = {
@@ -45,6 +46,7 @@ export default function RootLayout({ children }) {
         <InstallBanner />
         <PopUp />
         <Consejo />
+        <GuiaBienvenida />
       </body>
     </html>
   );

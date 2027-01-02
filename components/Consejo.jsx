@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Lightbulb, X } from "lucide-react";
+import { guiaPendiente } from "../lib/guia";
 
 // «¿Sabías esto?»: un consejo por día, abajo. Se cierra con la X y ese no vuelve.
 // "No mostrar más" (o el botón de Ajustes) los apaga todos.
@@ -24,6 +25,7 @@ export default function Consejo() {
   const [c, setC] = useState(null);
   useEffect(() => {
     if (/^\/(admin|panel\/superadmin|sumate|panel\/paciente\/remedios)/.test(path)) { setC(null); return; } // en el alta y al cargar un remedio taparía los botones
+    if (guiaPendiente()) return; // primero la guía de bienvenida
     const s = leerConsejos();
     const hoy = new Date().toISOString().slice(0, 10);
     if (s.off || (s.dia === hoy && s.cerrado)) return;
