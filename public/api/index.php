@@ -37,6 +37,7 @@ switch ("$m $r") {
       $d = $e['datos'] ? json_decode($e['datos'], true) : [];
       // El WhatsApp de un profesional sale a la web solo si aceptó mostrarlo en «Mi ficha»
       if ($e['tipo'] === 'profesional' && ($d['waPublico'] ?? null) !== true) unset($d['whatsapp']);
+      if (!empty($d['waOculto'])) unset($d['whatsapp'], $d['waReglas']); // el negocio apagó el botón: el número queda guardado, pero no sale a la web
       return array_merge($d ?: [], [
         'id' => (int)$e['id'], 'type' => $e['tipo'], 'subtipo' => $e['subtipo'], 'name' => $e['nombre'], 'category' => $e['categoria'],
         'matricula' => $e['matricula'], 'phone' => $e['telefono'], 'address' => $e['direccion'], 'zone' => $e['zona'],
@@ -52,6 +53,10 @@ switch ("$m $r") {
     }, db()->query('SELECT * FROM farmacias WHERE NOT ' . EJEMPLOS['farmacias'] . ' ORDER BY nombre')->fetchAll());
     $prods = array_map(fn($p) => array_merge(json_decode((string)($p['datos'] ?? ''), true) ?: [], ['id' => (int)$p['id'], 'sku' => $p['sku'], 'name' => $p['nombre'], 'category' => $p['categoria'],
       'price' => (float)$p['precio'], 'stock' => (int)$p['stock'], 'comercioId' => $p['comercio_id'] !== null ? (int)$p['comercio_id'] : null]), db()->query("SELECT * FROM productos WHERE estado = 'activo' AND NOT " . EJEMPLOS['productos'])->fetchAll());
+    // El número propio de un producto no sale si el botón está apagado, en el producto o en toda la ficha
+    $sinWa = array_flip(array_column(array_filter($ents, fn($e) => !empty($e['waOculto']) || $e['type'] === 'profesional'), 'id'));
+    foreach ($prods as &$p) if (!empty($p['sinWhatsapp']) || isset($sinWa[$p['comercioId'] ?? 0])) unset($p['whatsapp']);
+    unset($p);
     $esp = db()->query('SELECT nombre, rubro FROM especialidades ORDER BY nombre')->fetchAll();
     out(['ok' => true, 'entities' => $ents, 'pharmacies' => $farm, 'products' => $prods, 'especialidades' => $esp, 'demo' => false]);
 
@@ -646,6 +651,8 @@ switch ("$m $r") {
     foreach (['bio' => 3000, 'web' => 255, 'instagram' => 120, 'email' => 190, 'whatsapp' => 40, 'facebook' => 190, 'linkedin' => 255] as $k => $n) if (isset($c[$k])) $d[$k] = mb_substr(trim((string)$c[$k]), 0, $n);
     // Mostrar el WhatsApp lo acepta solo quien administra la ficha. Si el superadmin cambia el número, hay que aceptar de nuevo.
     if (!$admin && isset($c['waPublico'])) $d['waPublico'] = $c['waPublico'] === true;
+    if (isset($c['waOculto'])) $d['waOculto'] = $c['waOculto'] === true;
+    if (isset($c['waReglas']) && is_array($c['waReglas'])) $d['waReglas'] = $e['tipo'] === 'profesional' ? [] : wa_reglas_limpias($c['waReglas']);
     if ($admin && (string)($d['whatsapp'] ?? '') !== $waAntes) $d['waPublico'] = false;
     foreach (['servicios', 'tags', 'insurances', 'mediosPago'] as $k) if (isset($c[$k]) && is_array($c[$k])) $d[$k] = array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter($c[$k], 'is_scalar')), 0, 60));
     if (isset($c['venta']) && is_array($c['venta'])) {
@@ -728,7 +735,8 @@ switch ("$m $r") {
     $nombre = mb_substr(trim((string)($p['name'] ?? '')), 0, 190); if ($nombre === '') fail('Poné un nombre');
     $extra = ['tipo' => ($p['tipo'] ?? '') === 'servicio' ? 'servicio' : 'producto'];
     foreach (ATRIBUTOS_PRODUCTO as $k => $n) if (isset($p[$k]) && is_scalar($p[$k]) && trim((string)$p[$k]) !== '') $extra[$k] = mb_substr(trim((string)$p[$k]), 0, $n);
-    foreach (['cubreObraSocial', 'bajoReceta', 'envio', 'retiro'] as $k) if (!empty($p[$k])) $extra[$k] = true;
+    foreach (['cubreObraSocial', 'bajoReceta', 'envio', 'retiro', 'sinWhatsapp'] as $k) if (!empty($p[$k])) $extra[$k] = true;
+    if (is_scalar($p['whatsapp'] ?? null) && trim((string)$p['whatsapp']) !== '') $extra['whatsapp'] = mb_substr(trim((string)$p['whatsapp']), 0, 40); // número propio; sin él va el del negocio
     // «foto» sigue siendo la portada; «fotos» se guarda solo si hay más de una
     if ($fotos = fotos_producto($p['fotos'] ?? null)) { $extra['foto'] = $fotos[0]; if (count($fotos) > 1) $extra['fotos'] = $fotos; }
     if ($otros = otros_datos($p['atributos'] ?? null)) $extra['atributos'] = $otros;

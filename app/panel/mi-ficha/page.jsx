@@ -23,6 +23,7 @@ import { achicarFoto } from "../../../lib/foto";
 import { CONDICIONES, MARCAS } from "../../../lib/producto";
 import { DEPARTAMENTOS } from "../../../lib/departamentos";
 import { completarUbicacion, lugaresPara } from "../../../lib/dentro";
+import ReglasWhatsapp from "../../../components/ReglasWhatsapp";
 import { soloOnline, ventaDe } from "../../../lib/venta";
 import { linkWhatsapp } from "../../../lib/contacto";
 import { PROVINCIAS } from "../../../lib/provincia";
@@ -96,6 +97,12 @@ export default function MiFicha() {
     const f = ultima.current;
     const campos = {}; ["name", "category", "phone", "address", "zone", "provincia", "lat", "lng", "bio", "web", "instagram", "linkedin", "email", "whatsapp", "facebook", ...(admin ? ["subtipo", "matricula"] : []), "servicios", "tags", "insurances", "horarios", "sedes"].forEach((k) => (campos[k] = f[k] ?? (["servicios", "tags", "insurances", "sedes"].includes(k) ? [] : k === "horarios" ? {} : "")));
     if (!esPro && f.venta) campos.venta = f.venta;
+    if (!esPro) {
+      campos.waOculto = f.waOculto === true;
+      campos.waReglas = (f.waReglas || []).filter((x) => x.valor || x.numero.trim());
+      const mal = campos.waReglas.find((x) => !x.valor || !linkWhatsapp(x.numero));
+      if (mal) { setMsg(mal.valor ? `Revisá el WhatsApp de ${mal.valor}: va con la característica.` : "Elegí el rubro o la marca de cada WhatsApp."); setGuardando(false); return; }
+    }
     if (!esPro) campos.dentro = f.dentro || null;
     if (esPro && !admin) campos.waPublico = f.waPublico === true;
     try { await api("mi/ficha", { method: "POST", admin, body: { id, campos } }); setMsg("✓ Cambios guardados. Ya se ven en tu ficha."); }
@@ -108,7 +115,7 @@ export default function MiFicha() {
   if (fichas && !fichas.length && !admin) return <Marco><div className={card}><h1 className="text-xl font-extrabold">Todavía no administrás ninguna ficha</h1><p className="text-sm">Buscá tu lugar o tu nombre en la guía, entrá a la ficha y tocá <b>"Pedir administrar esta ficha"</b>. Cuando el equipo lo apruebe, la vas a poder editar desde acá.</p><a href="/buscar/" className={`${btn} self-start flex items-center`}>Buscar mi ficha</a><a href="/sumate/" className="text-sm font-bold underline self-start">Soy profesional y no estoy en la guía: crear mi ficha</a></div></Marco>;
   if (!f) return <Marco><p className="text-sm">Cargando...</p></Marco>;
   const recargarProductos = () => api(`mi/ficha&id=${id}`, { admin }).then((r) => setProds(r.productos)).catch((x) => setErr(x.message));
-  if (solo) return <Marco subtitle="Editar producto"><UnProducto id={id} admin={admin} negocio={f.name} pid={solo} lista={prods} onChange={recargarProductos}>{!esPro && <WhatsappNegocio id={id} admin={admin} ficha={f} onGuardado={(v) => set("whatsapp", v)} />}</UnProducto></Marco>;
+  if (solo) return <Marco subtitle="Editar producto"><UnProducto id={id} admin={admin} negocio={f.name} pid={solo} lista={prods} esPro={esPro} onChange={recargarProductos}>{!esPro && <WhatsappNegocio id={id} admin={admin} ficha={f} onGuardado={(c) => setF((x) => ({ ...x, ...c }))} />}</UnProducto></Marco>;
 
   return (
     <Marco>
@@ -145,9 +152,12 @@ export default function MiFicha() {
         {esPro && (admin
           ? <p className="text-sm text-slate-500">{f.waPublico === true ? "El profesional aceptó mostrar su WhatsApp. Si cambiás el número, tiene que aceptarlo de nuevo." : "El WhatsApp no se ve en la ficha: lo tiene que aceptar el profesional desde su cuenta."}</p>
           : <label className="flex items-start gap-3 text-sm font-bold cursor-pointer"><input type="checkbox" checked={f.waPublico === true} onChange={(e) => set("waPublico", e.target.checked)} className="w-5 h-5 mt-0.5 shrink-0 accent-[#0E7A55]" /><span>Mostrar mi WhatsApp en mi ficha<span className="block font-normal text-slate-500">Si no lo marcás, el número no lo ve nadie. Podés cambiarlo cuando quieras.</span></span></label>)}
+        {!esPro && <MostrarWhatsapp visible={f.waOculto !== true} onChange={(v) => set("waOculto", !v)} />}
         <L t={esPro ? "Sobre mí" : "Sobre el lugar"}><textarea rows={4} className={`${inp} h-auto py-2`} value={f.bio || ""} onChange={(e) => set("bio", e.target.value)} placeholder="Contá qué hacés, a quién atendés y qué te diferencia." /></L>
         <L t="Etiquetas (palabras con las que te buscan)"><Etiquetas valor={f.tags || []} onChange={(v) => set("tags", v)} sugerencias={(data.entities || []).flatMap((e) => e.tags || [])} /></L>
       </section>
+
+      {!esPro && f.waOculto !== true && <ReglasWhatsapp valor={f.waReglas || []} onChange={(v) => set("waReglas", v)} productos={prods} className={card} />}
 
       {!esPro && <Venta value={f.venta} onChange={(v) => set("venta", v)} />}
 
@@ -185,7 +195,7 @@ export default function MiFicha() {
       </div>
 
       <Fotos id={id} admin={admin} fotos={f.fotos || []} max={lim.fotos} onChange={(v) => set("fotos", v)} />
-      <Productos id={id} admin={admin} lista={prods} max={admin ? 100000 : lim.productos} onChange={recargarProductos} />
+      <Productos id={id} admin={admin} esPro={esPro} lista={prods} max={admin ? 100000 : lim.productos} onChange={recargarProductos} />
     </Marco>
   );
 }
@@ -376,30 +386,39 @@ function volverA(id, pid) {
   return { href: `/panel/mi-ficha/?id=${id}#productos`, texto: "Ver todos los productos" };
 }
 
+// El botón se puede apagar sin borrar el número
+const MostrarWhatsapp = ({ visible, onChange }) => (
+  <label className="flex items-start gap-3 text-sm font-bold cursor-pointer min-h-11"><input type="checkbox" checked={visible} onChange={(e) => onChange(e.target.checked)} className="w-5 h-5 mt-0.5 shrink-0 accent-[#0E7A55]" /><span>Mostrar el botón de WhatsApp en todo el negocio<span className="block font-normal text-slate-500">Si lo apagás, no sale en la ficha ni en ningún producto. El número queda guardado.</span></span></label>
+);
+
 // El WhatsApp es del negocio, no de cada producto: se carga una vez y sale en todos
 function WhatsappNegocio({ id, admin, ficha, onGuardado }) {
   const [v, setV] = useState(ficha.whatsapp || "");
+  const [visible, setVisible] = useState(ficha.waOculto !== true);
   const [ocupado, setOcupado] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
-  const guardado = ficha.whatsapp || "", numero = guardado || ficha.phone;
+  const prendido = ficha.waOculto !== true, guardado = ficha.whatsapp || "", numero = guardado || ficha.phone;
   const guardar = async (e) => {
     e.preventDefault(); setMsg(""); setErr("");
     const n = v.trim();
     if (n && !linkWhatsapp(n)) { setErr("Escribilo con la característica. Ej: 261 555 1234"); return; }
     setOcupado(true);
-    try { await api("mi/ficha", { method: "POST", admin, body: { id, campos: { whatsapp: n } } }); onGuardado(n); setV(n); setMsg("✓ Guardado"); syncDirectorio(true); }
+    try { await api("mi/ficha", { method: "POST", admin, body: { id, campos: { whatsapp: n, waOculto: !visible } } }); onGuardado({ whatsapp: n, waOculto: !visible }); setV(n); setMsg("✓ Guardado"); syncDirectorio(true); }
     catch (x) { setErr(x.message); }
     setOcupado(false);
   };
   return (
     <form onSubmit={guardar} className={card}>
-      <div><h2 className="font-extrabold">WhatsApp para consultas</h2><p className="text-sm text-slate-500">Es el de {ficha.name} y sale en todos sus productos.</p></div>
-      {!linkWhatsapp(numero) && <p className="text-sm font-bold bg-amber-50 text-amber-800 rounded-xl p-3">Falta cargarlo: hoy sus productos no tienen el botón para consultar.</p>}
-      {!guardado && linkWhatsapp(numero) && <p className="text-sm">Ahora se usa el teléfono del negocio: {ficha.phone}</p>}
+      <div><h2 className="font-extrabold">WhatsApp para consultas</h2><p className="text-sm text-slate-500">Es el de {ficha.name} y sale en todos sus productos, salvo en los que tengan otro número.</p></div>
+      <a href={`/panel/mi-ficha/?id=${id}#whatsapp`} className="self-start min-h-11 flex items-center text-sm font-bold text-celeste-600 dark:text-celeste underline">Poner otro número para un rubro o una marca</a>
+      {!prendido && <p className="text-sm font-bold bg-slate-100 dark:bg-slate-800 rounded-xl p-3">El botón está apagado: no sale en ningún producto.</p>}
+      {prendido && !linkWhatsapp(numero) && <p className="text-sm font-bold bg-amber-50 text-amber-800 rounded-xl p-3">Falta cargarlo: hoy sus productos no tienen el botón para consultar.</p>}
+      {prendido && !guardado && linkWhatsapp(numero) && <p className="text-sm">Ahora se usa el teléfono del negocio: {ficha.phone}</p>}
+      <MostrarWhatsapp visible={visible} onChange={(x) => { setVisible(x); setMsg(""); setErr(""); }} />
       <div className="flex flex-wrap gap-2">
         <input type="tel" maxLength={40} value={v} onChange={(e) => { setV(e.target.value); setMsg(""); setErr(""); }} aria-label="WhatsApp del negocio" placeholder="Ej: 261 555 1234" className={`${inp} !w-auto flex-[1_1_180px] !text-base`} />
-        <button disabled={ocupado || v.trim() === guardado} className={`${btn} !h-11`}>{ocupado ? "Guardando..." : "Guardar WhatsApp"}</button>
+        <button disabled={ocupado || (v.trim() === guardado && visible === prendido)} className={`${btn} !h-11`}>{ocupado ? "Guardando..." : "Guardar WhatsApp"}</button>
       </div>
       {msg && <p role="status" className="text-sm font-bold">{msg}</p>}
       {err && <p role="alert" className="text-sm font-bold text-red-600">{err}</p>}
@@ -408,7 +427,7 @@ function WhatsappNegocio({ id, admin, ficha, onGuardado }) {
 }
 
 // Editar un solo producto: lo que abre «Editar» desde la página del producto o desde la lista del panel
-function UnProducto({ id, admin, negocio, pid, lista, onChange, children }) {
+function UnProducto({ id, admin, negocio, pid, lista, esPro, onChange, children }) {
   const [volver] = useState(() => volverA(id, pid));
   const p = lista.find((x) => x.id === pid);
   return (
@@ -417,7 +436,7 @@ function UnProducto({ id, admin, negocio, pid, lista, onChange, children }) {
       {p ? (
         <>
           <div><h1 className="text-2xl sm:text-3xl font-extrabold break-words">{p.name}</h1><p className="text-sm text-slate-500">{p.tipo === "servicio" ? "Servicio" : "Producto"} de <a href={`/panel/mi-ficha/?id=${id}#productos`} className="font-bold underline">{negocio}</a></p></div>
-          <Productos id={id} admin={admin} lista={lista} max={100000} onChange={onChange} solo={p} />
+          <Productos id={id} admin={admin} lista={lista} max={100000} onChange={onChange} solo={p} esPro={esPro} />
           {children}
         </>
       ) : <div className={card}><p className="font-bold">No encontramos ese producto en {negocio}. Puede que lo hayan borrado.</p></div>}
@@ -427,7 +446,7 @@ function UnProducto({ id, admin, negocio, pid, lista, onChange, children }) {
 
 const sinTildes = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-function Productos({ id, admin, lista, max, onChange, solo }) {
+function Productos({ id, admin, lista, max, onChange, solo, esPro }) {
   const [ed, setEd] = useState(() => (solo ? { ...solo, otros: aOtros(solo.atributos) } : null));
   const [listo, setListo] = useState(false);
   const [q, setQ] = useState("");
@@ -436,6 +455,7 @@ function Productos({ id, admin, lista, max, onChange, solo }) {
   const [ocupado, setOcupado] = useState(false);
   const [err, setErr] = useState("");
   const guardar = async (p) => {
+    if (!esPro && !p.sinWhatsapp && String(p.whatsapp || "").trim() && !linkWhatsapp(p.whatsapp)) { setListo(false); setErr("Escribí el WhatsApp del producto con la característica. Ej: 261 555 1234"); return; }
     setOcupado(true); setErr(""); setListo(false);
     try { await api("mi/producto", { method: "POST", admin, body: { id, producto: { ...p, atributos: deOtros(p.otros) } } }); if (solo) setListo(true); else setEd(null); onChange(); } catch (x) { setErr(x.message); }
     setOcupado(false);
@@ -472,6 +492,8 @@ function Productos({ id, admin, lista, max, onChange, solo }) {
         <input value={p.link || ""} onChange={(e) => set({ ...p, link: e.target.value })} placeholder="Link para comprarlo online" aria-label="Link para comprarlo online" className={t} />
         <div className="col-span-2 flex flex-wrap gap-3">{MARCAS.map(([k, l]) => <label key={k} className="flex items-center gap-1.5"><input type="checkbox" checked={!!p[k]} onChange={(e) => set({ ...p, [k]: e.target.checked })} /> {l}</label>)}</div>
       </DatosProducto>
+      <label className="flex items-start gap-3 text-sm font-bold cursor-pointer min-h-11"><input type="checkbox" checked={p.sinWhatsapp !== true} onChange={(e) => set({ ...p, sinWhatsapp: !e.target.checked })} className="w-5 h-5 mt-0.5 shrink-0 accent-[#0E7A55]" /><span>Botón de WhatsApp en {p.tipo === "servicio" ? "este servicio" : "este producto"}<span className="block font-normal text-slate-500">Destildalo para ocultarlo solo acá.</span></span></label>
+      {!esPro && p.sinWhatsapp !== true && <L t="Otro WhatsApp solo para este (opcional)"><input type="tel" maxLength={40} value={p.whatsapp || ""} onChange={(e) => set({ ...p, whatsapp: e.target.value })} placeholder="Vacío: usa el general" className={`${t} !h-11 !text-base`} /></L>}
     </div>
   );
   if (solo) return (
