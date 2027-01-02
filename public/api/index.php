@@ -37,6 +37,7 @@ switch ("$m $r") {
       $d = $e['datos'] ? json_decode($e['datos'], true) : [];
       // El WhatsApp de un profesional sale a la web solo si aceptó mostrarlo en «Mi ficha»
       if ($e['tipo'] === 'profesional' && ($d['waPublico'] ?? null) !== true) unset($d['whatsapp']);
+      if (!empty($d['waOculto'])) unset($d['whatsapp']); // el negocio apagó el botón: el número queda guardado, pero no sale a la web
       return array_merge($d ?: [], [
         'id' => (int)$e['id'], 'type' => $e['tipo'], 'subtipo' => $e['subtipo'], 'name' => $e['nombre'], 'category' => $e['categoria'],
         'matricula' => $e['matricula'], 'phone' => $e['telefono'], 'address' => $e['direccion'], 'zone' => $e['zona'],
@@ -646,6 +647,7 @@ switch ("$m $r") {
     foreach (['bio' => 3000, 'web' => 255, 'instagram' => 120, 'email' => 190, 'whatsapp' => 40, 'facebook' => 190, 'linkedin' => 255] as $k => $n) if (isset($c[$k])) $d[$k] = mb_substr(trim((string)$c[$k]), 0, $n);
     // Mostrar el WhatsApp lo acepta solo quien administra la ficha. Si el superadmin cambia el número, hay que aceptar de nuevo.
     if (!$admin && isset($c['waPublico'])) $d['waPublico'] = $c['waPublico'] === true;
+    if (isset($c['waOculto'])) $d['waOculto'] = $c['waOculto'] === true;
     if ($admin && (string)($d['whatsapp'] ?? '') !== $waAntes) $d['waPublico'] = false;
     foreach (['servicios', 'tags', 'insurances', 'mediosPago'] as $k) if (isset($c[$k]) && is_array($c[$k])) $d[$k] = array_values(array_slice(array_map(fn($x) => mb_substr(trim((string)$x), 0, 80), array_filter($c[$k], 'is_scalar')), 0, 60));
     if (isset($c['venta']) && is_array($c['venta'])) {
