@@ -52,6 +52,7 @@ export default function Producto() {
   const { t } = useT();
   const { cambiarOrden, cercaSiYaPuede, yo, aviso } = useOrden();
   useEffect(() => { setId(new URLSearchParams(window.location.search).get("id")); cercaSiYaPuede(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (id) window.dispatchEvent(new CustomEvent("sa:producto", { detail: id })); }, [id]); // para el «Editar» del superadmin
 
   const p = (data.products || []).find((x) => String(x.id) === String(id)) || null;
   const c = vendedorDe(p, data);

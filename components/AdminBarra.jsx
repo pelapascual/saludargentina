@@ -16,23 +16,26 @@ export default function AdminBarra() {
   useEffect(() => {
     const a = hasAdminToken(); setAdmin(a);
     if (!a) return;
+    let visto = null; // el producto que está en pantalla: pasar a otro desde la misma página no cambia la ruta
     const calcular = () => {
-      const q = new URLSearchParams(window.location.search);
+      const q = visto || new URLSearchParams(window.location.search).get("id");
       const m = path.match(/^\/ficha\/([ef])(\d+)/);
       if (m) return setEditar(m[1] === "e"
         ? { href: `/panel/mi-ficha/?id=${m[2]}`, que: "esta ficha" }
         : { href: "/panel/superadmin/comercios/", que: "en Comercios" });
       if (path.startsWith("/mercado/producto")) {
-        const p = (loadAppData().products || []).find((x) => String(x.id) === String(q.get("id")));
-        if (p && p.comercioId != null) return setEditar({ href: `/panel/mi-ficha/?id=${p.comercioId}#productos`, que: "este producto" });
+        const p = (loadAppData().products || []).find((x) => String(x.id) === String(q));
+        if (p && p.comercioId != null) return setEditar({ href: `/panel/mi-ficha/?id=${p.comercioId}&producto=${p.id}`, que: "este producto" });
         if (p && p.demo) return setEditar({ href: "/panel/superadmin/", que: "", demo: true });
-        return setEditar({ href: `/panel/superadmin/productos/`, que: "productos" });
+        return setEditar({ href: `/panel/superadmin/productos/${p ? `?q=${encodeURIComponent(p.name)}` : ""}`, que: "productos" });
       }
       setEditar(null);
     };
     calcular();
+    const otro = (e) => { visto = e.detail; calcular(); };
     window.addEventListener("salud:data", calcular);
-    return () => window.removeEventListener("salud:data", calcular);
+    window.addEventListener("sa:producto", otro);
+    return () => { window.removeEventListener("salud:data", calcular); window.removeEventListener("sa:producto", otro); };
   }, [path]);
 
   if (!admin || oculta || path.startsWith("/panel") || path.startsWith("/admin")) return null;
