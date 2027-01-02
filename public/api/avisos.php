@@ -79,6 +79,7 @@ function avisos_ronda(string $via): ?array {
     @file_put_contents($f, json_encode(['ultimo' => date('c'), 'via' => $via, 'ultimo_cron' => $via === 'cron' ? date('c') : ($antes['ultimo_cron'] ?? null)] + $r['push']), LOCK_EX);
   } catch (Throwable $e) { error_log('avisos_ronda (push): ' . $e->getMessage()); }
   try { borrar_visitas_viejas(); } catch (Throwable $e) { error_log('avisos_ronda (visitas): ' . $e->getMessage()); }
+  try { borrar_turnos_viejos(); } catch (Throwable $e) { error_log('avisos_ronda (turnos): ' . $e->getMessage()); }
   flock($lock, LOCK_UN);
   return $r;
 }

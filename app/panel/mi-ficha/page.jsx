@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Plus, Trash2, Upload, ArrowLeft, ArrowRight, ExternalLink, Search } from "lucide-react";
+import { CalendarDays, Plus, Trash2, Upload, ArrowLeft, ArrowRight, ExternalLink, Search } from "lucide-react";
 import SiteHeader from "../../../components/SiteHeader";
 import { api, hasAdminToken } from "../../../lib/api";
 import ListaMarcas from "../../../components/ListaMarcas";
@@ -60,6 +60,7 @@ export default function MiFicha() {
   const [lim, setLim] = useState(limites());
   const [solo, setSolo] = useState(null); // ?producto=5: se edita solo ese, sin el resto de la ficha
   const [err, setErr] = useState("");
+  const [pedidos, setPedidos] = useState(0); // turnos que esperan respuesta
   const [msg, setMsg] = useState("");
   const [guardando, setGuardando] = useState(false);
 
@@ -71,7 +72,7 @@ export default function MiFicha() {
     if (!localStorage.getItem(TK)) { setErr("login"); return; }
     api("mi/fichas").then((r) => { setFichas(r.fichas); if (r.fichas.length) setId(qid && r.fichas.some((x) => +x.id === qid) ? qid : +r.fichas[0].id); }).catch((x) => setErr(x.message));
   }, []);
-  const cargar = (fid) => api(`mi/ficha&id=${fid}`, { admin }).then((r) => { setF({ horarios: {}, servicios: [], insurances: [], sedes: [], tags: [], ...r.ficha }); setProds(r.productos); setLim(r.limites); }).catch((x) => setErr(x.message));
+  const cargar = (fid) => api(`mi/ficha&id=${fid}`, { admin }).then((r) => { setF({ horarios: {}, servicios: [], insurances: [], sedes: [], tags: [], ...r.ficha }); setProds(r.productos); setLim(r.limites); setPedidos(r.turnos_pendientes || 0); }).catch((x) => setErr(x.message));
   useEffect(() => { if (id) cargar(id); }, [id, admin]);
   // La ficha aparece después de cargar: recién ahí se puede bajar a #datos, #donde o #productos.
   const lista = !!f;
@@ -128,6 +129,7 @@ export default function MiFicha() {
           {fichas && fichas.length > 1 && <select value={id} onChange={(e) => setId(+e.target.value)} className={`${inp} w-auto`}>{fichas.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}</select>}
           {fichas && fichas.length > 1 && <a href="/panel/sucursales/" className="text-base font-bold text-celeste-600 underline">Precios y stock de todas tus sucursales juntas →</a>}
           {(admin || lim.productos > 0) && <a href={`/panel/cargar/?id=${id}`} className={`${btn} flex items-center gap-1.5`}><Plus className="w-4 h-4" /> Sumar producto o servicio</a>}
+          {esPro && !admin && <a href={`/panel/turnos/?id=${id}`} className={`${btn} flex items-center gap-1.5`}><CalendarDays className="w-4 h-4" /> Turnos{pedidos > 0 && ` (${pedidos} ${pedidos === 1 ? "nuevo" : "nuevos"})`}</a>}
           <a href={`/ficha/e${id}/`} target="_blank" rel="noopener noreferrer" className={btn2}><ExternalLink className="w-4 h-4" /> Ver mi ficha</a>
         </div>
       </div>

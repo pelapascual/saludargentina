@@ -32,6 +32,7 @@ export default function Privacidad() {
           <li><b>Si creás una cuenta:</b> tu nombre, tu mail, el tipo de cuenta y tu contraseña, guardada de una forma que no podemos leer.</li>
           <li><b>Si activás el ingreso con huella, cara o PIN:</b> una clave técnica que crea tu dispositivo, el tipo de dispositivo y la fecha de uso. Tu huella, tu cara y tu PIN no salen del dispositivo: no los recibimos. Podés quitarlo cuando quieras desde tu cuenta.</li>
           <li><b>Si activás los avisos de remedios:</b> los horarios y días y, según el aviso, tu mail o la dirección técnica que da tu navegador para mandarte notificaciones. No recibimos el nombre del remedio ni la dosis.</li>
+          <li><b>Si pedís un turno:</b> el profesional, el día y la hora, y el nombre, el teléfono, la obra social y si es la primera consulta de quien se atiende. Los ve solo quien administra la ficha de ese profesional. No te pedimos el motivo de la consulta. Te avisamos por mail si lo confirma, lo rechaza o lo cancela.</li>
           <li><b>Si dejás una reseña:</b> el puntaje y el comentario. Cuando se aprueba, el comentario se publica con tu primer nombre.</li>
           <li><b>Si sos profesional y te sumás:</b> tu nombre, especialidad, matrícula, teléfono, lugar de atención, obras sociales y mail. Cuando aprobamos la ficha, esos datos se publican, salvo el mail. Tu WhatsApp se muestra solo si lo aceptás, y podés cambiarlo cuando quieras.</li>
           <li><b>Si pedís administrar una ficha:</b> tu nombre, mail, teléfono, relación con el lugar y el mensaje que escribas. No se publican.</li>
@@ -45,6 +46,7 @@ export default function Privacidad() {
       <Seccion titulo="Para qué los usamos">
         <ul>
           <li>Darte acceso a tu cuenta y mandarte los avisos que actives.</li>
+          <li>Pasarle al profesional tu pedido de turno y avisarte qué respondió.</li>
           <li>Verificar que quien pide una ficha es el profesional o responsable del lugar.</li>
           <li>Publicar las fichas y las reseñas.</li>
           <li>Saber cuánta gente usa el sitio y qué le sirve.</li>
@@ -70,7 +72,7 @@ export default function Privacidad() {
       </Seccion>
 
       <Seccion titulo="Cuánto tiempo los guardamos">
-        <p>Guardamos los datos de tu cuenta mientras la tengas. Los avisos se borran cuando los desactivás. La sesión iniciada vence a los 30 días. Cuando pedís que borremos tus datos lo hacemos, salvo los que una ley nos obligue a conservar.</p>
+        <p>Guardamos los datos de tu cuenta mientras la tengas. Los avisos se borran cuando los desactivás. Los turnos se borran a los 12 meses. La sesión iniciada vence a los 30 días. Cuando pedís que borremos tus datos lo hacemos, salvo los que una ley nos obligue a conservar.</p>
       </Seccion>
 
       <Seccion titulo="Tus derechos">
@@ -80,7 +82,7 @@ export default function Privacidad() {
       </Seccion>
 
       <Seccion titulo="Menores de edad">
-        <p>Las cuentas son para mayores de 18 años. Los datos de chicos los carga su madre, padre o responsable, y quedan solo en su dispositivo.</p>
+        <p>Las cuentas son para mayores de 18 años. Los datos de chicos los carga su madre, padre o responsable, y quedan solo en su dispositivo. Si pedís un turno para un chico, guardamos los datos de ese turno.</p>
       </Seccion>
 
       <Seccion titulo="Cambios">

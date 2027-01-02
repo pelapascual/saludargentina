@@ -12,6 +12,12 @@ import BotonHuella from "../../components/BotonHuella";
 const ROLES = [["paciente", "Paciente"], ["profesional", "Profesional"], ["institucion", "Institución"], ["comercio", "Comercio"]];
 const inp = "h-12 px-4 rounded-xl border border-slate-300 dark:border-noche-3 bg-white dark:bg-noche-2 w-full";
 
+// ?volver=/ficha/e5/: página del sitio a la que se vuelve después de entrar (nunca a otro sitio)
+const destino = () => {
+  const v = new URLSearchParams(window.location.search).get("volver") || "";
+  try { const u = new URL(v, window.location.origin); return v.startsWith("/") && u.origin === window.location.origin ? u.pathname + u.search + u.hash : ""; } catch { return ""; }
+};
+
 export default function Registro() {
   const [modo, setModo] = useState("crear");
   const [f, setF] = useState({ nombre: "", email: "", password: "", rol: "paciente" });
@@ -32,6 +38,7 @@ export default function Registro() {
       setToken(r.token);
       setSessionUser({ name: r.usuario.nombre, email: r.usuario.email, role: r.usuario.rol });
       setDato("nombre", r.usuario.nombre.split(" ")[0]);
+      const volver = destino(); if (volver) { window.location.href = volver; return; }
       // Si administra alguna ficha, va directo a editarla
       const mias = await api("mi/fichas").then((x) => x.fichas || []).catch(() => []);
       window.location.href = mias.length ? "/panel/mi-ficha/" : r.usuario.rol === "profesional" ? "/sumate/" : `/panel/${r.usuario.rol === "superadmin" ? "superadmin" : r.usuario.rol}`;

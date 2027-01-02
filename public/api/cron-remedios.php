@@ -8,4 +8,5 @@ require __DIR__ . '/db.php';
 require __DIR__ . '/push.php';
 require __DIR__ . '/avisos.php';
 require __DIR__ . '/estadisticas.php';
+require __DIR__ . '/turnos.php';
 echo json_encode(avisos_ronda('cron')), "\n";
