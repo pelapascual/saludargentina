@@ -17,6 +17,16 @@ function venta_limpia(array $v): array {
     'costo' => $envio && is_scalar($v['costo'] ?? null) ? mb_substr(trim((string)$v['costo']), 0, 120) : '',
     'tienda' => link_web($v['tienda'] ?? '')];
 }
+// WhatsApp distinto para los productos de una marca o de un rubro
+function wa_reglas_limpias(array $reglas): array {
+  $ok = [];
+  foreach (array_slice($reglas, 0, 50) as $x) {
+    if (!is_array($x) || !in_array($x['por'] ?? '', ['marca', 'rubro'], true) || !is_scalar($x['valor'] ?? null) || !is_scalar($x['numero'] ?? null)) continue;
+    $valor = mb_substr(trim((string)$x['valor']), 0, 120); $numero = mb_substr(trim((string)$x['numero']), 0, 40);
+    if ($valor !== '' && $numero !== '') $ok[] = ['por' => $x['por'], 'valor' => $valor, 'numero' => $numero];
+  }
+  return $ok;
+}
 // Solo direcciones http(s). «mitienda.com.ar» se completa con https://
 function link_web($u): string {
   $u = is_scalar($u) ? trim((string)$u) : '';
