@@ -12,6 +12,7 @@ require __DIR__ . '/lugares.php';
 require __DIR__ . '/direcciones.php';
 require __DIR__ . '/estadisticas.php';
 require __DIR__ . '/huella.php';
+require __DIR__ . '/turnos.php';
 register_shutdown_function('avisos_al_salir'); // respaldo del cron de avisos de remedios
 // Va arriba: las constantes se definen recién cuando PHP llega a esa línea.
 // Mail del dueño del superadmin, guardado solo como huella (el repo es público).
@@ -32,11 +33,14 @@ switch ("$m $r") {
   // ---------- Directorio (público) ----------
   case 'GET directorio':
     $ents = db()->query('SELECT * FROM entidades WHERE NOT ' . EJEMPLOS['entidades'] . ' ORDER BY plan DESC, nombre')->fetchAll();
-    $ents = array_map(function ($e) {
+    $conTurnos = fichas_con_turnos();
+    $ents = array_map(function ($e) use ($conTurnos) {
       $e = ubicar($e);
       $d = $e['datos'] ? json_decode($e['datos'], true) : [];
       // El WhatsApp de un profesional sale a la web solo si aceptó mostrarlo en «Mi ficha»
       if ($e['tipo'] === 'profesional' && ($d['waPublico'] ?? null) !== true) unset($d['whatsapp']);
+      // De los turnos sale solo si se pueden pedir; las fechas en que no atiende quedan adentro
+      if (isset($conTurnos[(int)$e['id']])) $d['turnos'] = ['activo' => true]; else unset($d['turnos']);
       if (!empty($d['waOculto'])) unset($d['whatsapp'], $d['waReglas']); // el negocio apagó el botón: el número queda guardado, pero no sale a la web
       return array_merge($d ?: [], [
         'id' => (int)$e['id'], 'type' => $e['tipo'], 'subtipo' => $e['subtipo'], 'name' => $e['nombre'], 'category' => $e['categoria'],
@@ -536,6 +540,17 @@ switch ("$m $r") {
   case 'GET admin/altas': altas_lista();
   case 'POST admin/alta': alta_resolver();
 
+  // ---------- Turnos con profesionales (turnos.php) ----------
+  case 'GET turnos': turnos_ver();
+  case 'POST turno': turno_pedir();
+  case 'GET mi/turnos': turnos_mios();
+  case 'POST mi/turno-cancelar': turno_cancelar();
+  case 'GET mi/agenda': turnos_agenda();
+  case 'POST mi/agenda-turno': turno_resolver();
+  case 'POST mi/agenda-config': turnos_configurar();
+  case 'POST mi/agenda-codigo': turnos_mail_codigo();
+  case 'POST mi/agenda-confirmar-mail': turnos_mail_confirmar();
+
   // ---------- Mi ficha: el responsable edita su lugar ----------
   case 'GET mi/fichas':
     $s = sesion(); if (!$s) fail('Ingresá con tu cuenta', 401);
@@ -633,7 +648,7 @@ switch ("$m $r") {
     $e = mi_entidad((int)($_GET['id'] ?? 0));
     $q = db()->prepare('SELECT id, nombre, categoria, precio, stock, datos FROM productos WHERE comercio_id = ? ORDER BY nombre'); $q->execute([(int)$e['id']]);
     $prods = array_map(fn($p) => array_merge(['tipo' => 'producto'], json_decode((string)$p['datos'], true) ?: [], ['id' => (int)$p['id'], 'name' => $p['nombre'], 'category' => $p['categoria'], 'price' => (float)$p['precio'], 'stock' => (int)$p['stock']]), $q->fetchAll());
-    out(['ok' => true, 'ficha' => ent_front($e), 'productos' => $prods, 'limites' => limites($e['plan'])]);
+    out(['ok' => true, 'ficha' => ent_front($e), 'productos' => $prods, 'limites' => limites($e['plan'])] + ($e['tipo'] === 'profesional' ? ['turnos_pendientes' => turnos_pendientes((int)$e['id'])] : []));
 
   case 'POST mi/ficha':
     $b = body(); $e = mi_entidad((int)($b['id'] ?? 0)); $c = is_array($b['campos'] ?? null) ? $b['campos'] : [];

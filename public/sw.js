@@ -11,6 +11,7 @@ self.addEventListener("activate", (e) => e.waitUntil(
 ));
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  if (/^\?r=mi(%2F|\/)/i.test(new URL(e.request.url).search)) return; // lo de cada cuenta (turnos, ficha) no queda guardado en el dispositivo
   e.respondWith(
     fetch(e.request)
       .then((res) => {

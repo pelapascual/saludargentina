@@ -19,6 +19,7 @@ import { separarCategoria } from "../../../lib/categorias";
 import Avisarme from "../../../components/Avisarme";
 import MediosPago from "../../../components/MediosPago";
 import PedirAdministrar from "../../../components/PedirAdministrar";
+import PedirTurno from "../../../components/PedirTurno";
 import Resenas from "../../../components/Resenas";
 import { linkMatricula } from "../../../lib/matricula";
 import { estadoAhora, filasHorario, DIAS, franjas } from "../../../lib/horarios";
@@ -168,6 +169,7 @@ export default function FichaView({ id: idBuild }) {
               {servicios.length > 0 && <div className="flex flex-wrap gap-2 mt-1">{servicios.map((x) => <span key={x} className="text-sm px-3 py-1 rounded-full border border-slate-300 dark:border-slate-700">✓ {x}</span>)}</div>}
             </div>
 
+            {item.turnos?.activo && <PedirTurno key={item.id} item={item} className={B} />}
             {item.bio && <div className={B}><h2 className="font-extrabold">Sobre {item.type === "profesional" ? "mí" : "el lugar"}</h2><p className="leading-relaxed text-sm">{item.bio}</p></div>}
             {esLugar && rubros.length > 0 && (
               <div className={B}><h2 className="font-extrabold">Especialidades y servicios</h2>
