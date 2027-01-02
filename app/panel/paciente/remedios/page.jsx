@@ -224,6 +224,7 @@ export default function Remedios() {
               : <><p className="text-base">Te avisamos con un mensaje en el teléfono a la hora de cada remedio.</p>
                 <button className="min-h-[52px] px-6 rounded-xl text-lg font-extrabold bg-noche text-white dark:bg-menta dark:text-noche w-full sm:w-fit" disabled={push.cargando || !lista.length} onClick={activarAvisos}>{lista.length ? "Avisarme" : "Primero cargá un remedio"}</button></>}
           {push.msg && <p className="text-sm">{push.msg}</p>}
+          <p className="text-base">¿Usás reloj inteligente? <a href="/panel/paciente/reloj" className="font-bold text-celeste-600">Que el aviso también te llegue al reloj</a></p>
           <div className="border-t border-slate-100 dark:border-slate-800 pt-3 text-base">
             <b>Avisos por mail</b> <span className="text-slate-500">(se activan aparte de los del teléfono)</span>
             {mail.estado === "sin-cuenta" && <p>Para recibirlos por mail, <a href="/registro/" className="font-bold text-celeste-600">creá una cuenta o ingresá</a>.</p>}

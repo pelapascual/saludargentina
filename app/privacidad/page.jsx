@@ -20,6 +20,7 @@ export default function Privacidad() {
           <li>Tu perfil y tus hábitos: fecha de nacimiento, peso, altura, actividad física y las demás respuestas que cargues.</li>
           <li>Los datos de tus hijos: nombre, fecha de nacimiento, vacunas, peso y talla.</li>
           <li>Tus remedios: nombre, dosis y tomas.</li>
+          <li>Si traés datos de tu reloj: un resumen por día de pasos, distancia, sueño, pulso y deporte. El archivo de tu reloj se lee en tu dispositivo.</li>
           <li>Tus alertas y preferencias, como el idioma, el tamaño de letra o la provincia.</li>
           <li>Tu ubicación, si la autorizás. Se usa en tu dispositivo para ordenar los resultados por cercanía.</li>
         </ul>
