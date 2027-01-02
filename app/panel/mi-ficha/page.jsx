@@ -24,6 +24,7 @@ import { CONDICIONES, MARCAS } from "../../../lib/producto";
 import { DEPARTAMENTOS } from "../../../lib/departamentos";
 import { completarUbicacion, lugaresPara } from "../../../lib/dentro";
 import { soloOnline, ventaDe } from "../../../lib/venta";
+import { linkWhatsapp } from "../../../lib/contacto";
 import { PROVINCIAS } from "../../../lib/provincia";
 import { SERVICIOS_INFANTIL } from "../../../lib/infantil";
 import { CompletarDesdeLink } from "../../../components/CargarDesdeLink";
@@ -107,7 +108,7 @@ export default function MiFicha() {
   if (fichas && !fichas.length && !admin) return <Marco><div className={card}><h1 className="text-xl font-extrabold">Todavía no administrás ninguna ficha</h1><p className="text-sm">Buscá tu lugar o tu nombre en la guía, entrá a la ficha y tocá <b>"Pedir administrar esta ficha"</b>. Cuando el equipo lo apruebe, la vas a poder editar desde acá.</p><a href="/buscar/" className={`${btn} self-start flex items-center`}>Buscar mi ficha</a><a href="/sumate/" className="text-sm font-bold underline self-start">Soy profesional y no estoy en la guía: crear mi ficha</a></div></Marco>;
   if (!f) return <Marco><p className="text-sm">Cargando...</p></Marco>;
   const recargarProductos = () => api(`mi/ficha&id=${id}`, { admin }).then((r) => setProds(r.productos)).catch((x) => setErr(x.message));
-  if (solo) return <Marco subtitle="Editar producto"><UnProducto id={id} admin={admin} negocio={f.name} pid={solo} lista={prods} onChange={recargarProductos} /></Marco>;
+  if (solo) return <Marco subtitle="Editar producto"><UnProducto id={id} admin={admin} negocio={f.name} pid={solo} lista={prods} onChange={recargarProductos}>{!esPro && <WhatsappNegocio id={id} admin={admin} ficha={f} onGuardado={(v) => set("whatsapp", v)} />}</UnProducto></Marco>;
 
   return (
     <Marco>
@@ -375,8 +376,39 @@ function volverA(id, pid) {
   return { href: `/panel/mi-ficha/?id=${id}#productos`, texto: "Ver todos los productos" };
 }
 
+// El WhatsApp es del negocio, no de cada producto: se carga una vez y sale en todos
+function WhatsappNegocio({ id, admin, ficha, onGuardado }) {
+  const [v, setV] = useState(ficha.whatsapp || "");
+  const [ocupado, setOcupado] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const guardado = ficha.whatsapp || "", numero = guardado || ficha.phone;
+  const guardar = async (e) => {
+    e.preventDefault(); setMsg(""); setErr("");
+    const n = v.trim();
+    if (n && !linkWhatsapp(n)) { setErr("Escribilo con la característica. Ej: 261 555 1234"); return; }
+    setOcupado(true);
+    try { await api("mi/ficha", { method: "POST", admin, body: { id, campos: { whatsapp: n } } }); onGuardado(n); setV(n); setMsg("✓ Guardado"); syncDirectorio(true); }
+    catch (x) { setErr(x.message); }
+    setOcupado(false);
+  };
+  return (
+    <form onSubmit={guardar} className={card}>
+      <div><h2 className="font-extrabold">WhatsApp para consultas</h2><p className="text-sm text-slate-500">Es el de {ficha.name} y sale en todos sus productos.</p></div>
+      {!linkWhatsapp(numero) && <p className="text-sm font-bold bg-amber-50 text-amber-800 rounded-xl p-3">Falta cargarlo: hoy sus productos no tienen el botón para consultar.</p>}
+      {!guardado && linkWhatsapp(numero) && <p className="text-sm">Ahora se usa el teléfono del negocio: {ficha.phone}</p>}
+      <div className="flex flex-wrap gap-2">
+        <input type="tel" maxLength={40} value={v} onChange={(e) => { setV(e.target.value); setMsg(""); setErr(""); }} aria-label="WhatsApp del negocio" placeholder="Ej: 261 555 1234" className={`${inp} !w-auto flex-[1_1_180px] !text-base`} />
+        <button disabled={ocupado || v.trim() === guardado} className={`${btn} !h-11`}>{ocupado ? "Guardando..." : "Guardar WhatsApp"}</button>
+      </div>
+      {msg && <p role="status" className="text-sm font-bold">{msg}</p>}
+      {err && <p role="alert" className="text-sm font-bold text-red-600">{err}</p>}
+    </form>
+  );
+}
+
 // Editar un solo producto: lo que abre «Editar» desde la página del producto o desde la lista del panel
-function UnProducto({ id, admin, negocio, pid, lista, onChange }) {
+function UnProducto({ id, admin, negocio, pid, lista, onChange, children }) {
   const [volver] = useState(() => volverA(id, pid));
   const p = lista.find((x) => x.id === pid);
   return (
@@ -386,6 +418,7 @@ function UnProducto({ id, admin, negocio, pid, lista, onChange }) {
         <>
           <div><h1 className="text-2xl sm:text-3xl font-extrabold break-words">{p.name}</h1><p className="text-sm text-slate-500">{p.tipo === "servicio" ? "Servicio" : "Producto"} de <a href={`/panel/mi-ficha/?id=${id}#productos`} className="font-bold underline">{negocio}</a></p></div>
           <Productos id={id} admin={admin} lista={lista} max={100000} onChange={onChange} solo={p} />
+          {children}
         </>
       ) : <div className={card}><p className="font-bold">No encontramos ese producto en {negocio}. Puede que lo hayan borrado.</p></div>}
     </>
