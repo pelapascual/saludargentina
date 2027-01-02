@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getPerfil, setDato, PREGUNTAS } from "../lib/perfil";
+import { trasGuia } from "../lib/guia";
 
 // Primera visita: pregunta el nombre. Después, cada 3 días, una pregunta opcional más.
 export default function PedirNombre({ onNombre }) {
@@ -10,11 +11,13 @@ export default function PedirNombre({ onNombre }) {
   useEffect(() => {
     const p = getPerfil();
     if (p.nombre) onNombre && onNombre(p.nombre);
-    if (!p.nombre && !p.nombreOmitido) return setPaso({ k: "nombre", q: "¡Hola! ¿Cómo te llamás?", tipo: "texto", ph: "Tu nombre" });
-    const ultima = Number(p.ultimaPregunta || 0);
-    if (!p.nombre || Date.now() - ultima < 3 * 864e5 || p.noPreguntar) return;
-    const sig = PREGUNTAS.find((x) => p[x.k] === undefined && !(p.omitidas || []).includes(x.k));
-    if (sig) setPaso(sig);
+    return trasGuia(() => {
+      if (!p.nombre && !p.nombreOmitido) return setPaso({ k: "nombre", q: "¡Hola! ¿Cómo te llamás?", tipo: "texto", ph: "Tu nombre" });
+      const ultima = Number(p.ultimaPregunta || 0);
+      if (!p.nombre || Date.now() - ultima < 3 * 864e5 || p.noPreguntar) return;
+      const sig = PREGUNTAS.find((x) => p[x.k] === undefined && !(p.omitidas || []).includes(x.k));
+      if (sig) setPaso(sig);
+    });
   }, []);
   if (!paso) return null;
   const cerrar = (omitir) => {

@@ -12,6 +12,7 @@ import PedirNombre from "../components/PedirNombre";
 import ProductosTienda, { CategoriasTienda, LoNuevo } from "../components/TiendaInicio";
 import Banner from "../components/Banner";
 import HealthSearchBot from "../components/HealthSearchBot";
+import { abrirGuia } from "../lib/guia";
 import { logueado } from "../lib/api";
 import { useT } from "../lib/i18n";
 
@@ -147,6 +148,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-8 flex justify-between flex-wrap gap-4 text-sm">
           <img src="/logo.svg" alt="Salud Argentina" className="h-10 w-auto" />
           <nav className="flex flex-wrap gap-x-4 gap-y-1">
+            <button type="button" onClick={abrirGuia} className="hover:text-white">{t("Cómo funciona el sitio")}</button>
             <a href="/guia/" className="hover:text-white">{t("Guía de salud")}</a>
             <a href="/profesionales/" className="hover:text-white">{t("Profesionales")}</a>
           </nav>

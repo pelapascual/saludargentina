@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Home, Search, Map, User, Type, Moon, Sun, SlidersHorizontal, ShoppingBag, Download, Lightbulb, Bell, LayoutDashboard } from "lucide-react";
+import { Home, Search, Map, User, Type, Moon, Sun, SlidersHorizontal, ShoppingBag, Download, Lightbulb, Bell, LayoutDashboard, CircleHelp } from "lucide-react";
 import { leerConsejos, guardarConsejos } from "./Consejo";
 import { hasAdminToken } from "../lib/api";
 import { activarNotificaciones, permisoNotif } from "../lib/notificaciones";
+import { abrirGuia } from "../lib/guia";
 import { KEYS } from "../lib/store";
 import { useT } from "../lib/i18n";
 import LangSelect from "./LangSelect";
@@ -80,6 +81,8 @@ export default function BottomBar() {
         <button onClick={avisos} className={`${ctl} relative sm:hidden`} aria-label={t("Activar notificaciones")} title={t("Notificaciones")}>
           <Bell className="w-4 h-4" />{notif !== "granted" && <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-celeste-600" />}
         </button>
+        {/* En la compu está en el pie del inicio */}
+        <button onClick={() => { setAjustes(false); abrirGuia(); }} className={`${ctl} sm:hidden`} aria-label={t("Cómo funciona el sitio")} title={t("Cómo funciona el sitio")}><CircleHelp className="w-4 h-4" /></button>
         {admin && <a href="/panel/superadmin/" className="sm:hidden h-11 px-3 rounded-full bg-menta text-noche shadow-lg flex items-center gap-1.5 text-xs font-extrabold"><LayoutDashboard className="w-4 h-4" />Panel</a>}
         {/* Desde 768 px, instalar la app está en el encabezado (SiteHeader): acá solo en pantallas chicas */}
         {!instalada && <button onClick={instalar} className="md:hidden h-10 px-3 rounded-full bg-menta text-noche border border-menta shadow-lg flex items-center gap-1.5 text-xs font-extrabold" aria-label={t("Descargar la app")} title={t("Descargar la app")}><Download className="w-4 h-4" />App</button>}
